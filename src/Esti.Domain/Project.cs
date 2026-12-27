@@ -49,6 +49,9 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     string SanctionReference = "", string RateBasis = "")
 {
     public string Contractor { get; init; } = "";
+    public const string Metric = "metric", Imperial = "imperial";
+    /// <summary>Metric or imperial, fixed once chosen; empty for a project made before the choice.</summary>
+    public string UnitSystem { get; init; } = "";
     /// <summary>The unit the project's CAD drawings are drawn in: mm, cm, m, in or ft.</summary>
     public string DrawingUnit { get; init; } = "m";
     public ProjectProperty Property { get; init; } = new();
@@ -90,12 +93,16 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public ProjectPerson? PreparedByDetails { get; init; }
     public ProjectPerson? CheckedByDetails { get; init; }
 
+    /// <summary>The file shared with ARTO CAD, the standards drawn to and the drawings whose quantities are kept.</summary>
+    public ProjectSync? Sync { get; init; }
+
     public ProjectProfile Trimmed() => new(SiteAddress.Trim(), Scope.Trim(), ClientAddress.Trim(),
         ClientContact.Trim(), ClientReference.Trim(), Company.Trim(), CompanyAddress.Trim(), Engineer.Trim(),
         Designation.Trim(), Registration.Trim(), CheckedBy.Trim(), SanctionReference.Trim(), RateBasis.Trim())
         {
             Contractor = Contractor.Trim(),
             DrawingUnit = DrawingUnit,
+            UnitSystem = UnitSystem is "" or Metric or Imperial ? UnitSystem : throw new ArgumentException("The project units are metric or imperial."),
             Property = Property.Validated(),
             Zoning = Zoning?.Validated(),
             ZoningAuthority = ZoningAuthority,
@@ -113,6 +120,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             CadTakeoffImports = CadTakeoffImports,
             CadDrawing = CadDrawing?.Validated(),
             CadTakeoffDrawings = CadTakeoffDrawings,
+            Sync = Sync?.Validated(),
             AdoptedStandards = ValidateStandards(AdoptedStandards),
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             Transmittals = Transmittal.Validate(Transmittals),

@@ -52,8 +52,11 @@ public sealed partial class ProjectWindow : Window
             AutomationProperties.SetName(BrandImage, ProductName);
         }
         Activated += CheckCadPush;
+        StartSync();
         Activated += ShowMeasured;
-        Title = IsBuilder ? ProductName : "ARTO · WinUI 3 preview";
+        Title = ProductName;
+        CompanyIcon.Content = CarbonActionIcons.NavigationIcon("enterprise");
+        ReferenceIcon.Content = CarbonActionIcons.NavigationIcon("book");
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
                 DoNotRoundWindow, sizeof(int));
@@ -201,6 +204,7 @@ public sealed partial class ProjectWindow : Window
         bool showProjectTabs = true, Estimate? estimateTabContext = null)
     {
         activeSection = section;
+        estimateOpen = estimateTabContext is not null;
         CloseTakeoffOfOtherProject();
         tabEstimate = estimateTabContext;
         TimeFirstFrame(section);
@@ -398,6 +402,7 @@ public sealed partial class ProjectWindow : Window
         Status.Text = $"Opened{(readOnly ? " read-only" : "")} · {file}";
         if (checkpointFailed) Status.Text += " · Recovery copy failed. Use Create backup.";
         ReportPendingCadPush();
+        KeepInStep(false);
         if (project.Details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase))
             RecordCommittedNumber(NumberedEntity.Project, project.Details.Number, project.Id);
         history.Record(new RecentProject(file, project.Id, project.Details.Name), recent?.Path);
@@ -432,6 +437,7 @@ public sealed partial class ProjectWindow : Window
             if (!readOnly) files.Children.Add(Command("Save project as…", DuplicateProject));
             files.Children.Add(Command("Close project", CloseProject));
             var exchange = DetailCard("Import and export", out var exchangeCard);
+            var sync = SyncSection();
             exchange.Children.Add(Command("Export project package…", ExportProjectPackage));
             exchange.Children.Add(Command("Export pinned resources…", ExportResourcePackage));
             if (!readOnly) exchange.Children.Add(Command("Import pinned resources…", ImportResourcePackage));
@@ -444,7 +450,8 @@ public sealed partial class ProjectWindow : Window
                 return body;
             }
             var projectCard = Section("Identity and site", [("Project name", details.Name), ("Project code", details.Number), .. BuilderCodeRow(details),
-                ("Location", details.Location), ("Planning authority", AuthorityName(p.ZoningAuthority))]);
+                ("Location", details.Location), ("Planning authority", AuthorityName(p.ZoningAuthority)),
+                ("Project units", p.UnitSystem == ProjectProfile.Imperial ? "Imperial" : p.UnitSystem == ProjectProfile.Metric ? "Metric" : "Not set")]);
             var scopeCard = Section("Description", [("Scope and exclusions", p.Scope)]);
             var clientCard = Section("Client", [("Client", details.Client), ("Address", p.ClientAddress), ("Contact person", p.ClientContact),
                 ("Requisition reference", p.ClientReference), .. PartyRows(p.ClientDirectoryDetails, withAddressAndContact: false)],
@@ -454,7 +461,7 @@ public sealed partial class ProjectWindow : Window
             var checkerCard = Section("Checked by", [("Assigned engineer", p.CheckedBy)]);
             page.Children.Add(WorkspaceTabs("Project detail sections",
                 ("Overview", Compose(WorkspaceComposition.MainAndAside, projectCard, scopeCard)), ("Client and contractor", SectionLayout(clientCard, contractorCard)),
-                ("Property and survey", SectionLayout(ShowProperty(p.Property, p.SiteAddress))), ("Office and engineers", SectionLayout(engineerCard, checkerCard)), ("Files and backups", SectionLayout(filesCard, exchangeCard))));
+                ("Property and survey", SectionLayout(ShowProperty(p.Property, p.SiteAddress))), ("Office and engineers", SectionLayout(engineerCard, checkerCard)), ("Files and backups", SectionLayout(filesCard, exchangeCard, sync))));
             return;
         }
 
@@ -486,6 +493,13 @@ public sealed partial class ProjectWindow : Window
         authority.PlaceholderText = "Select an authority";
         var site = AddText(property.Sections[0], "Site address", details.Profile.SiteAddress);
         var drawingUnit = AddChoice(identity, "Drawing units", details.Profile.DrawingUnit, ["m", "mm", "cm", "ft", "in"]);
+        // Metric or imperial is chosen once, when the project is made; ARTO CAD draws to it.
+        var imperial = new ToggleSwitch
+        {
+            Header = "Project units", OffContent = "Metric", OnContent = "Imperial (feet and inches)",
+            IsOn = details.Profile.UnitSystem == ProjectProfile.Imperial, IsEnabled = details.Profile.UnitSystem.Length == 0
+        };
+        identity.Children.Add(imperial);
         var scope = AddText(description, "Scope and exclusions", details.Profile.Scope);
         scope.AcceptsReturn = true;
         scope.TextWrapping = TextWrapping.Wrap;
@@ -537,6 +551,7 @@ public sealed partial class ProjectWindow : Window
                 Profile = details.Profile with
                 {
                     DrawingUnit = (string?)drawingUnit.SelectedItem ?? "m",
+                    UnitSystem = imperial.IsOn ? ProjectProfile.Imperial : ProjectProfile.Metric,
                     Contractor = (string?)contractor.SelectedItem ?? "", SiteAddress = site.Text, Scope = scope.Text,
                     BuilderCode = builderCode?.Text ?? details.Profile.BuilderCode,
                     ZoningAuthority = AuthorityIndex() is var authorityIndex && authorityIndex >= 0
@@ -743,6 +758,7 @@ public sealed partial class ProjectWindow : Window
         else CarbonButtons.Apply(button, kind);
         if (icon)
         {
+            // The 16 epx icon is centred in the control height, so the height stays the same as a text button's.
             button.Padding = new Thickness(WorkspaceSpacing.Related, 0, WorkspaceSpacing.Related, 0);
             button.HorizontalContentAlignment = HorizontalAlignment.Center;
         }
