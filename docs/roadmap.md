@@ -15,7 +15,7 @@ Updated 2026-12-26. This is the single list of what is left; the sections below 
 | N3 Shared company records | Built: connected PCs receive the company profile, clients, contractors, rate lists, mapped items, saved mapper groups and link chains. Open: the check from a second PC, with N1. ARTO has no library of specification templates to share. | A change on the main PC appears on a connected PC. |
 | N4 Windows service | Serve, and make the daily backup, while ARTO is closed. | Sharing survives sign-out and restart of the main PC. |
 | A2 Signed file checks | The signed additional work exchange is checked on screen (2026-12-26). Open: decide whether to keep received bills. | The decision on received bills is recorded. |
-| N6 ARTO on site | Built: site records and running bills both ways on the office network ([ADR 0045](decisions/0045-site-records-from-arto.md)). Open: a check over real office Wi-Fi with Windows Firewall, a fix in ARTO for a snag closed offline that opens again when the office replied meanwhile, and the optional Supabase route for use away from the office. | A record made away from the office reaches ARTO without the office network. |
+| N6 ARTO on site | Built: site records and running bills both ways on the office network ([ADR 0045](decisions/0045-site-records-from-arto.md)). Open: a check over real office Wi-Fi with Windows Firewall, a fix in ARTO for a snag closed offline that opens again when the office replied meanwhile. | A record reaches ARTO over the office network. |
 | A3 Server version | The same service on a hosted server. | Later. |
 
 ### Product

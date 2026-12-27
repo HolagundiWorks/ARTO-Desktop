@@ -30,7 +30,11 @@ public sealed partial class ProjectWindow
         Sidebar.MenuItems.Clear();
         menuStates.Clear();
         menuCommands.Clear();
-        var items = Sidebar.MenuItems;
+        Fill(menu, Sidebar.MenuItems);
+    }
+
+    private void Fill(string menu, IList<object> items)
+    {
         if (menu == "Help") { AddHelpItems(items); return; }
         switch (menu)
         {

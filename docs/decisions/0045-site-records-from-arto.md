@@ -1,6 +1,6 @@
 # ADR 0045: Site records and running bills from ARTO on the phone
 
-Status: accepted, December 2026. The office network route is built; the Supabase route is not.
+Status: accepted, December 2026. The office network route is built; the Supabase route is dropped: sync is by IP address only.
 Supersedes two points of [ADR 0040](0040-connector-app-and-storage-modes.md): that the Android site app is dropped, and
 that Supabase is ruled out altogether.
 
@@ -28,9 +28,8 @@ time through Supabase.
 
 ## Supabase
 
-It is a second, optional route for the same records with the same revisions, for use away from the office. It needs
-the owner's choice of project and permission to create its table and users, with row-level security, before it is
-built. The office network route does not depend on it.
+Dropped by the owner in December 2026. The apps sync only by IP address on the office network; there is no cloud
+route.
 
 ## Consequences
 

@@ -44,6 +44,7 @@ public sealed partial class ProjectWindow : Window
     {
         InitializeComponent();
         BuildMenus();
+        BuildCommandBar();
         if (IsBuilder)
         {
             ShellTitleBar.Title = BrandLabel.Text = ProductName;

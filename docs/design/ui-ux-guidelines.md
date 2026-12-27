@@ -104,6 +104,7 @@ Company, then project, then the work in it. An app opens on what needs attention
 | Part | Windows | Phone | PC page |
 | --- | --- | --- | --- |
 | Main places | Top tabs, with the tab's pages in the side panel | Side panel in ARTO, bottom bar in COBIT | Header tabs |
+| App shell | Menu across the top; side panes that float over the workspace and open under the pointer; rounded workspace frame; command box below it in ARTO and ARTO Draft (Ctrl+K). No buttons that fold the panes | — | — |
 | Where am I | Breadcrumb over the page title | Way back and title in the top bar | Breadcrumb |
 | Page actions | Top right, main action last, at most three, then More actions | Top bar icons, then More | Beside the title |
 | Finish a form | Bottom right: Cancel, then Save | The same order at the foot | The same order at the foot |
