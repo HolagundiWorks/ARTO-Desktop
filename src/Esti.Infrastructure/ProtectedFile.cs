@@ -35,7 +35,7 @@ internal static class ProtectedFile
         }
     }
 
-    private static byte[] Transform(byte[] input, bool protect)
+    internal static byte[] Transform(byte[] input, bool protect)
     {
         var handle = GCHandle.Alloc(input, GCHandleType.Pinned);
         var output = default(Blob);

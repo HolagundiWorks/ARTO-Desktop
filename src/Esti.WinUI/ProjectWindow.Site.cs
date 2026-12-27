@@ -51,9 +51,9 @@ public sealed partial class ProjectWindow
         var page = Show("site", "From site", ProjectBreadcrumbs());
         if (all.Length == 0)
         {
-            page.Children.Add(EmptyState("documentation", "Nothing from site yet. Turn on Network sharing under Administration, " + (IsBuilder
-                ? "sign in from the phone app under More, COBIT on the PC, and add this project's agreement there."
-                : "connect ARTO on the phone to it, and join this project there.")));
+            page.Children.Add(EmptyState("documentation", IsBuilder
+                ? "Nothing from site yet. Connect the phone under File, Phone. Then measure a bill for this project's agreement there and send it."
+                : "Nothing from site yet. Turn on Network sharing under Administration, connect ARTO on the phone to it, and join this project there."));
             page.Children.Add(Action("Refresh", () => ShowSite()));
             return;
         }

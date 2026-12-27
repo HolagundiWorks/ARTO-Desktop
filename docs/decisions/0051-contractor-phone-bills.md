@@ -1,6 +1,6 @@
 # ADR 0051: Bills from the contractor's phone
 
-Status: accepted, December 2026. Owner: the project owner. Extends [ADR 0045](0045-site-records-from-arto.md).
+Status: accepted, December 2026. Owner: the project owner. Extends [ADR 0045](0045-site-records-from-arto.md). [ADR 0052](0052-phone-sync-by-address.md) replaces the connection; the rules for agreements and bills stay.
 
 ## Problem
 

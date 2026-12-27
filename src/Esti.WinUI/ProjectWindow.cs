@@ -79,6 +79,7 @@ public sealed partial class ProjectWindow : Window
         InitializeAppearance();
         WatchDailyBackup();
         WatchRecords();
+        WatchPhones();
     }
 
     private async void GuardClose(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
@@ -304,6 +305,7 @@ public sealed partial class ProjectWindow : Window
                 else ShowSharing();
             }
             else if (section == "office-server") ShowOfficeServer();
+            else if (section == "phone") ShowPhone();
             else if (section == "home") ShowHome();
             else if (section == "company-tenders") ShowCompanyTenders();
             else if (section == "company-documents") ShowCompanyDocuments();
