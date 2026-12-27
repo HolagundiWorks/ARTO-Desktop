@@ -42,8 +42,8 @@ public sealed partial class ProjectWindow
         page.Children.Add(Label($"{RuntimeInformation.OSDescription} · {RuntimeInformation.ProcessArchitecture} · {RuntimeInformation.FrameworkDescription}"));
         page.Children.Add(Actions(Action("Export diagnostics…", ExportDiagnostics),
             Action("Verify update checksum…", VerifyUpdateChecksum),
-            Action("Open release page", () => Launch("https://github.com/HolagundiWorks/ARTO-Desktop/releases")),
-            Action("Report a problem", () => Launch("https://github.com/HolagundiWorks/ARTO-Desktop/issues/new/choose"))));
+            Action("Open release page", () => Launch($"{Repository}/releases")),
+            Action("Report a problem", () => Launch($"{Repository}/issues/new/choose"))));
         if (Directory.Exists(Path.Combine(AppContext.BaseDirectory, "licenses")))
             page.Children.Add(Action("Licences", () =>
             {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- COBIT is released from its own repository, COBIT-Desktop, and its Support page opens that one.
+
 - **Side pane and command box**: the side panel is a strip of icons that opens under the pointer, the workspace is framed, and a box below it (Ctrl+K) opens a page or runs a menu command.
 - **Sync by IP address only**: the planned Supabase route is dropped.
 - **One ARTO app**: ARTO Admin and ARTO Takeoff are now part of ARTO. The **Administration** tab holds the database, backups, users and network sharing; managers and administrators edit the company profile, clients and contractors under **Company**; **Drawing takeoff** opens from **Project, Quantities** or an estimate. COBIT has the Administration tab too. Installing ARTO removes the two separate apps and keeps all data.

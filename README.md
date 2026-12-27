@@ -4,7 +4,7 @@ The repository includes the five `2026-Q1` RateCard CSVs in `Esti_SOR_CSV` for l
 
 ARTO is a Windows-native, offline-first application for construction estimation and quantity takeoff. The WPF release baseline supports workbook management, resource libraries, measurements, pricing, approved estimates, drawing takeoff, assemblies and tender review. The WinUI 3 preview provides the new desktop shell and the workflows listed in the [migration roadmap](docs/roadmap.md#winui-3-migration).
 
-The WinUI application ships in two editions: **ARTO** for the engineer's office and **COBIT** for the contractor. Both manage their company and can share its projects on the office network. ARTO also measures DXF drawings. No online account or cloud service is involved.
+The WinUI application ships in two editions: **ARTO** for the engineer's office and **COBIT** for the contractor. Both manage their company and can share its projects on the office network. ARTO also measures DXF drawings. No online account or cloud service is involved. COBIT is released from [COBIT-Desktop](https://github.com/HolagundiWorks/COBIT-Desktop).
 
 ## Documentation
 

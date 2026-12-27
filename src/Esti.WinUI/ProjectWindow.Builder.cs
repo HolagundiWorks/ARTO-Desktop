@@ -14,6 +14,9 @@ public sealed partial class ProjectWindow
 {
     private const string OwnRatesId = ContractorRateStore.OwnRates;
 
+    // Each edition has its own releases and issues; the code of both is in ARTO-Desktop.
+    private static string Repository => $"https://github.com/HolagundiWorks/{(IsBuilder ? "COBIT" : "ARTO")}-Desktop";
+
     internal static bool IsBuilder { get; } = Environment.GetCommandLineArgs().Skip(1).Contains("--builder")
         || File.Exists(Path.Combine(AppContext.BaseDirectory, "builder.mode"));
 
