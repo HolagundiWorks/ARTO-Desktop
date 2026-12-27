@@ -1,4 +1,4 @@
-# ADR 0052: Sync with the contractor's phone by its address
+# ADR 0055: Sync with the contractor's phone by its address
 
 Status: accepted, December 2026. Owner: the project owner. Replaces the connection of [ADR 0051](0051-contractor-phone-bills.md) for the phone apps made from COBIT. ADR 0045 still holds for ARTO on the phone.
 
