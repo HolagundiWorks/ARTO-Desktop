@@ -1,6 +1,6 @@
 # Using ARTO
 
-[ARTO, COBIT and ARTO Admin](#arto-cobit-and-arto-admin) and the [earlier ARTO desktop app](#earlier-arto-desktop-app) use the same project files.
+[ARTO and COBIT](#arto-and-cobit) and the [earlier ARTO desktop app](#earlier-arto-desktop-app) use the same project files.
 
 ## Administration
 
@@ -45,7 +45,7 @@ ARTO also has a phone app for site work. It signs in to the same office server.
 
 The amount on site is a guide: the phone rounds quantities to two decimals, so the desktop's amount can differ by a few paise. A bill already taken cannot be changed from the phone. Photos and fees are not sent.
 
-## ARTO, COBIT and ARTO Admin
+## ARTO and COBIT
 
 ARTO and COBIT are the same application in two editions. Company setup is under [Administration](#administration); sign-in and roles are under [Sign-in](#sign-in).
 
