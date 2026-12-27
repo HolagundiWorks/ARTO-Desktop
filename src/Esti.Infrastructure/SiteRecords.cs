@@ -45,7 +45,12 @@ public sealed record SiteAgreement(string Contractor, string Version, int NextBi
 public sealed record SiteBillSummary(string Contractor, int Number, string Date, bool Final, decimal? Amount);
 
 public sealed record SiteProject(string Id, string Number, string Name, string Location, string Client,
-    SiteAgreement[] Agreements, SiteBillSummary[] Bills);
+    SiteAgreement[] Agreements, SiteBillSummary[] Bills)
+{
+    /// <summary>The builder's own code for the project.</summary>
+    public string Code { get; init; } = "";
+    public string SiteAddress { get; init; } = "";
+}
 
 public static class SiteJson
 {
@@ -248,7 +253,8 @@ public static class SiteProjects
         }
         return new(project.Id, project.Details.Number, project.Details.Name, project.Details.Location, project.Details.Client, [.. agreements],
             bills.Select(bill => new SiteBillSummary(bill.Contractor, bill.Number, bill.BillDate, bill.Final,
-                bill.Final ? bill.Lines.Sum(line => line.ThisAmount ?? 0) : null)).ToArray());
+                bill.Final ? bill.Lines.Sum(line => line.ThisAmount ?? 0) : null)).ToArray())
+            { Code = project.Details.Profile.BuilderCode, SiteAddress = project.Details.Profile.SiteAddress };
     }
 
     /// <summary>

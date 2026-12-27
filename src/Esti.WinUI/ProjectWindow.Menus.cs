@@ -74,6 +74,7 @@ public sealed partial class ProjectWindow
             () => HasWorkbook || SaveEditor is not null));
         Separate(items);
         items.Add(Page("Office server", "office-server"));
+        if (IsBuilder) items.Add(Page("Phone", "phone"));
         Separate(items);
         items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
         items.Add(Command("Exit", "Alt+F4", async () => await CloseWhenReady()));
@@ -162,7 +163,7 @@ public sealed partial class ProjectWindow
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
         ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
-        ["More help topics"] = "information", ["Back up company…"] = "save", ["Restore company…"] = "upload", ["Network sharing"] = "partnership", ["Office server"] = "enterprise", ["Setup"] = "information", ["Quantities"] = "ruler",
+        ["More help topics"] = "information", ["Back up company…"] = "save", ["Restore company…"] = "upload", ["Network sharing"] = "partnership", ["Office server"] = "enterprise", ["Phone"] = "link", ["Setup"] = "information", ["Quantities"] = "ruler",
         ["Estimating"] = "calculator", ["Execution"] = "receipt", ["Catalogues"] = "catalog", ["Regulations"] = "book", ["Database"] = "catalog", ["Drawing takeoff"] = "ruler", ["Support and about"] = "information"
     };
 
@@ -224,7 +225,7 @@ public sealed partial class ProjectWindow
                 => "Company",
             "settings" => "File",
             "database" or "users" or "sharing" => "Administration",
-            "office-server" => "File",
+            "office-server" or "phone" => "File",
             "zoning" or "materials" or "branded-works" or "library" or "is-standards" or "rates" or "market-rates" or "rate-card-unavailable" or "mapped-items" or "mapped-item-edit" => "Reference",
             "support" => "Help",
             _ when section.StartsWith("stores-", StringComparison.Ordinal) => "Stores",

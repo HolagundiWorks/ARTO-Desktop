@@ -111,7 +111,7 @@ Company, then project, then the work in it. An app opens on what needs attention
 
 ### Order of steps
 
-- **Find, open, change, save.** A list leads to a record. A saved record that is edited in place opens read-only on Windows, with Edit as the first command.
+- **Find, open, change, save.** A list leads to a record. Saved details, such as those of the company, a client, a project, a bill or a contract, open read-only in every app, on the phone and on the pages the phone serves to the PC. Edit unlocks them. On Windows it is the first command, and Cancel and Save close the form. On the phone and its PC pages Save or Done locks them again, and so does leaving the page. A new record opens ready to fill in. Measurements, bill items and other entries in a record are work, not details, and stay open until it is finalised.
 - **Measuring** is always: item, then specification, then description, Nos, length, breadth, height, deduction, quantity. The columns and keys follow that order in every app.
 - **A menu** lists what changes the document first, then what is made from it, such as a PDF, and Delete last.
 - **Settings** go: company or contractor, how the app looks and works, backup, use on PC, About last.

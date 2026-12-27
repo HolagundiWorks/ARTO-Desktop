@@ -12,6 +12,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 - [ADR 0049 Work calendar](0049-work-calendar.md) counts schedule durations in working days.
 - [ADR 0053 Live drawing database](0053-project-exchange-file.md) keeps ARTO and ARTO CAD in step through one database beside the drawings.
 - [ADR 0054 Drawing tree and transmittals](0054-drawing-tree-and-transmittals.md) lets ARTO send the drawings ARTO Sheets issues, with a logged transmittal.
+- [ADR 0055 Sync with the contractor's phone by its address](0055-phone-sync-by-address.md) replaces its connection: the desktop connects to the address the phone shows for a browser.
 - [ADR 0052 Component codes across the apps](0052-component-codes.md) names doors and windows `D1` by type and `GF-D03` by item in every app.
 - [ADR 0051 Bills from the contractor's phone](0051-contractor-phone-bills.md) connects a phone app made from COBIT to COBIT on the desktop.
 - [ADR 0050 Baselines, suppliers, stock value and material requirements](0050-site-planning.md) adds site planning to COBIT and stores schema 2.
