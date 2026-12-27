@@ -32,7 +32,7 @@ Do not rename these. Installed copies, saved work or the sync depend on them.
 | Daily backup files, `ESTI company daily …zip` | Older backups are found and thinned out by this name. |
 | In CAD: commands `ESTITAKEOFF` and `ESTIPUSH`, layers `ESTI-…`, `Esti-CAD-Kit.dll` and its bundle, `%APPDATA%` settings folders | Drawings, scripts and saved settings use them. |
 | The stored formula text `Esti CAD Kit area × count` | Saved in estimates. |
-| Code names: `Esti.*` projects and namespaces, resource keys such as `EstiBackground`, the `Esti-Desktop` repository | Not seen by users. Renaming them would conflict with all work in progress. |
+| Code names: `Esti.*` projects and namespaces, resource keys such as `EstiBackground`, the `Esti.slnx` solution | Not seen by users. Renaming them would conflict with all work in progress. |
 | On the phone: package names, provider names `local.arto.handover` and `local.cobit.bills`, the store `esti`, record IDs starting `esti-`, the `"site": 2` file format | Updates, saved data and exchanged files depend on them. |
 
 **The web version over IP stays as it is.** This is **Use on a PC** in the phone apps: HTTPS on the same Wi-Fi with a six-digit
