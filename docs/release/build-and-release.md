@@ -35,3 +35,16 @@ For signing, use an approved Authenticode identity and Windows SDK SignTool. Sig
 Keep test evidence for a clean install, same-build repair, cross-version upgrade, rollback, and uninstall with project data verified after each step. The [verification matrix](../quality-release.md) owns platform coverage.
 
 Generate a synthetic, approved workbook with `dotnet run --project tools/Esti.Benchmarks -c Release -- --release-fixture <temporary-file.esti>`. Pass it as `-WorkbookFixture` to the installer smoke test. The test verifies the workbook's SHA-256 after upgrade, repair, uninstall and rollback. Use `-PreviousSetup` with an installer from an earlier build of the same desktop host.
+
+## ARTO suite setup
+
+[Build-Suite.ps1](../../packaging/Build-Suite.ps1) makes `artifacts/ARTO-Suite-Setup-x64.exe`, one per-user setup for ARTO, ARTO Draft and ARTO Sheets. It needs clones of [ARTO-Draft](https://github.com/HolagundiWorks/ARTO-Draft) and [ARTO-Sheets](https://github.com/HolagundiWorks/ARTO-Sheets) (with its submodule) beside this repository, or their paths in `-Draft` and `-Sheets`.
+
+```powershell
+./packaging/Build-Suite.ps1
+```
+
+The setup runs each app's own installer, so an installed ARTO WinUI is upgraded in place and each app is removed on its own. ARTO Draft and ARTO Sheets are installed under `%LOCALAPPDATA%\Programs\ARTO Suite`. The rate catalogue is left out unless `-IncludeCatalogue` is given. The setup is unsigned.
+
+`ARTO-Suite-Setup-x64.exe /S /Smoke /D=<empty folder>` installs all three into a test folder without shortcuts or registry entries.
+
