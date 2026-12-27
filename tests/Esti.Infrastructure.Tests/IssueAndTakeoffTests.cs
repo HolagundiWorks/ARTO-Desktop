@@ -243,6 +243,18 @@ public sealed class IssueAndTakeoffTests : IDisposable
         new("item","Shell","Walls","Fixture",template,null,null,[new("row","",false,"1","2","1","1","","")]);
 
     [Fact]
+    public void DxfReadsAnR12PolylineAsOneClosedOutline()
+    {
+        string[] pairs = ["0", "SECTION", "2", "ENTITIES", "0", "POLYLINE", "8", "Walls", "66", "1", "70", "1",
+            "0", "VERTEX", "8", "Walls", "10", "0", "20", "0", "0", "VERTEX", "8", "Walls", "10", "4", "20", "0",
+            "0", "VERTEX", "8", "Walls", "10", "4", "20", "3", "0", "SEQEND", "0", "ENDSEC", "0", "EOF"];
+        var path = Assert.Single(DxfTakeoff.Read(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', pairs))).Paths);
+        Assert.Equal("Walls", path.Layer);
+        Assert.True(path.Closed);
+        Assert.Equal(4, path.Points.Count);
+    }
+
+    [Fact]
     public void DxfAcceptsBomWithoutChangingItsMeasurementPaths()
     {
         var payload = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(Dxf)).ToArray();

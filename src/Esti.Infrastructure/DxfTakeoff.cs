@@ -34,6 +34,9 @@ public sealed record DxfTakeoff(IReadOnlyList<DrawingPath> Paths, string UnitHin
         var unitsIndex = pairs.FindIndex(pair => pair == (9,"$INSUNITS")) + 1;
         var units = unitsIndex > 0 && unitsIndex < pairs.Count && pairs[unitsIndex].Code == 70 ? pairs[unitsIndex].Value : "";
         List<Entity>? block = null;
+        // An R12 POLYLINE keeps its points in the VERTEX entities after it; they are gathered into one outline.
+        Entity? polyline = null;
+        var vertexValues = new List<(int Code,string Value)>();
         for (var i = 0; i < pairs.Count;)
         {
             var (code, value) = pairs[i++];
@@ -43,6 +46,25 @@ public sealed record DxfTakeoff(IReadOnlyList<DrawingPath> Paths, string UnitHin
             var entity = new Entity(value, pairs.GetRange(start,i-start).ToArray());
             if (value == "SECTION") { section = entity.Get(2); continue; }
             if (value == "ENDSEC") { section = ""; continue; }
+            // Meshes and 3D polylines (flags 8, 16 and 64) stay as they are and are counted as left out.
+            if (value == "POLYLINE" && (((int)entity.Number(70)) & 88) == 0)
+            {
+                polyline = entity;
+                vertexValues = [];
+                continue;
+            }
+            if (polyline is not null)
+            {
+                if (value == "VERTEX")
+                {
+                    vertexValues.AddRange(entity.Values.Where(x => x.Code is 10 or 20 or 42));
+                    continue;
+                }
+                if (value == "SEQEND")
+                    entity = new("LWPOLYLINE", [.. polyline.Values.Where(x => x.Code is not (10 or 20 or 30)), .. vertexValues]);
+                value = entity.Kind;
+                polyline = null;
+            }
             if (section == "ENTITIES") entities.Add(entity);
             if (section != "BLOCKS") continue;
             if (value == "BLOCK")
