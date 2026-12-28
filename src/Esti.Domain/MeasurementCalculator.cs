@@ -38,6 +38,12 @@ public static class MeasurementCalculator
         "no" or "nos" or "nos." or "unit" or "ea" => "each",
         "hr" or "hrs" or "hour" or "hours" => "h", _ => unit.Trim()
     };
+    /// <summary>Areas and volumes are written one way, m² and m³, however a catalogue or a typed rate spells them.</summary>
+    public static string ShownUnit(string unit) => unit.Trim().ToLowerInvariant() switch
+    {
+        "m2" or "sqm" or "sq m" => "m²", "m3" or "cum" or "cu m" => "m³", _ => unit
+    };
+
     public static bool Compatible(string unit, MeasurementTemplate template) =>
         Units.TryGetValue(Canonical(unit), out var actual) && actual.Dimension == Units[template.Unit].Dimension;
 

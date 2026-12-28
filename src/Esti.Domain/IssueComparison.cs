@@ -20,7 +20,7 @@ public static class IssueComparison
             var b = current.GetValueOrDefault(id);
             var change = a is null ? "Added" : b is null ? "Removed" :
                 a.Description != b.Description || a.Package != b.Package || a.Chapter != b.Chapter || a.QuantityUnit != b.QuantityUnit
-                    ? "Scope changed" : a.Quantity != b.Quantity || a.Rate != b.Rate || a.Amount != b.Amount || a.PricingUnit != b.PricingUnit
+                    ? "Scope changed" : a.Quantity != b.Quantity || a.Rate != b.Rate || a.Amount != b.Amount || MeasurementCalculator.ShownUnit(a.PricingUnit) != MeasurementCalculator.ShownUnit(b.PricingUnit)
                         ? "Quantity or pricing changed" : "Unchanged";
             return new RevisionDelta(id,(b ?? a)!.Description,change,a?.Quantity,b?.Quantity,(b?.Amount ?? 0)-(a?.Amount ?? 0));
         }).ToArray();

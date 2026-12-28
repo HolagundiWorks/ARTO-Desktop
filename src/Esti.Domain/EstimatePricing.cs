@@ -88,7 +88,7 @@ public static class EstimatePricing
             var quote = default(Quote);
             PricedLine Line(string status, decimal? amount = null, IReadOnlyList<ComponentUse>? use = null) =>
                 new(item.Id, item.Package, item.Chapter, definition?.Code ?? "", item.Description, unit,
-                    quantity.Net, quote?.Unit ?? unit, quote?.Rate, amount, status, use ?? []);
+                    quantity.Net, MeasurementCalculator.ShownUnit(quote?.Unit ?? unit), quote?.Rate, amount, status, use ?? []);
             if (quantity.Diagnostic is not null || quantity.Net is not decimal net)
                 return Line(quantity.Diagnostic ?? "Incomplete measurements.");
             if (item.CoveredBy is { } coverage)

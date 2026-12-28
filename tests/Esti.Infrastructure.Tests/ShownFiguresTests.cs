@@ -37,4 +37,12 @@ public sealed class ShownFiguresTests
         Assert.Equal(1.235m, MoneyRounding.Quantity(1.2345m, "t"));
         Assert.Equal(1.23m, MoneyRounding.Quantity(1.2345m, "kg"));
     }
+
+    [Fact]
+    public void ATypedRateUnitIsShownAsSquareOrCubicMetres()
+    {
+        var item = new DraftItem("item", "", "", "Slab", "volume", null, null,
+            [new("row", "Slab", false, "1", "2", "", "", "", "")]) { Pricing = new(100, "Test", 1, [], []) { ManualUnit = "m3" } };
+        Assert.Equal("m³", Assert.Single(EstimatePricing.Calculate(new(0, [item]), []).Lines).PricingUnit);
+    }
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Units are written m² and m³ on priced lines, however the rate's unit was typed.
 - **Amounts can be checked by hand**: an amount is the shown quantity times the rate. Approved revisions keep their amounts.
 - A takeoff from ARTO Draft no longer repeats the item's name, the estimate that follows an approved one is numbered, and the measurement sheet no longer prints direct areas and volumes under Length.
 - **ARTO Launcher as server or client**: one office PC keeps the company, users and projects, and other PCs sign in to it.
