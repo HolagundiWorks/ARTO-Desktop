@@ -33,3 +33,9 @@ The launcher manages the company's accounts, the same ones ARTO's Administration
 ## Not covered
 
 A PC that works only on projects served by another PC in the office has none of its own to list in the launcher, and ARTO no longer offers its project pages once the launcher is installed. ARTO Model is not opened by the launcher.
+
+## Later
+
+ARTO Sheets left the suite on 2026-12-28: title blocks and plotting are in ARTO Draft. The setup and the launcher no
+longer carry it. ARTO still shows and sends a drawing tree already made with it ([ADR 0054](0054-drawing-tree-and-transmittals.md)),
+but nothing in the suite makes new sheets.

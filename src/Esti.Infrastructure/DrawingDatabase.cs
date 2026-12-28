@@ -26,9 +26,9 @@ public static class DrawingDatabase
         {
             db.Open();
             if (db.ExecuteScalar<int>("PRAGMA application_id") != ApplicationId)
-                throw new InvalidDataException("That is not an ARTO CAD drawing database.");
+                throw new InvalidDataException("That is not an ARTO Draft drawing database.");
             if (db.ExecuteScalar<int>("PRAGMA user_version") != Version)
-                throw new InvalidDataException("That drawing database was made by a newer version of ARTO CAD.");
+                throw new InvalidDataException("That drawing database was made by a newer version of ARTO Draft.");
             return db;
         }
         catch
@@ -38,7 +38,7 @@ public static class DrawingDatabase
         }
     }
 
-    /// <summary>A new, empty database in the form ARTO Draft and ARTO Sheets make. An existing file is left alone.</summary>
+    /// <summary>A new, empty database in the form ARTO Draft makes. An existing file is left alone.</summary>
     public static void Create(string path)
     {
         if (File.Exists(path)) throw new IOException($"{path} is there already.");
@@ -204,7 +204,7 @@ public static class DrawingSync
                 mine["level/" + level.Name] = Json(Tidy(new Level(level.Name, resolved[level.Id] - setup.Datum)));
         }
 
-        // Only what ARTO and ARTO Draft both keep. The drawing tree and its issues belong to ARTO Sheets; merged here
+        // Only what ARTO and ARTO Draft both keep. A drawing tree and its issues, made by ARTO Sheets, are left alone; merged here
         // they would be taken for rows ARTO had removed, and deleted.
         static bool Kept(string id) => id[..id.IndexOf('/', StringComparison.Ordinal)] is "project" or "level" or "height"
             or "wall" or "type" or "spec";

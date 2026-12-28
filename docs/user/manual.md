@@ -151,10 +151,10 @@ ARTO opens editors and workspaces inside its main window. Choose **Back** or pre
 
 ## ARTO Launcher
 
-The suite setup installs ARTO Launcher with ARTO, ARTO Draft and ARTO Sheets. Projects are created and chosen there.
+The suite setup installs ARTO Launcher with ARTO and ARTO Draft. Projects are created and chosen there.
 
 - **New project** asks for the project name, code and site; the client's name, address and contact; then the units and the folder. It makes one project folder holding the project file and the folders Drawings, Documents, Estimates, Site, Visualisation and Correspondence, with the drawing database in Drawings, already linked.
-- Choose a project and select **Open in ARTO**, **Open in ARTO Draft** or **Open in ARTO Sheets**. All three work on the same project, and changes pass between them without setting anything up.
+- Choose a project and select **Open in ARTO** or **Open in ARTO Draft**. Both work on the same project, and changes pass between them without setting anything up.
 - **Edit details…** changes the name, site and client, and sends them to the drawings. Units cannot be changed. Close the project in ARTO before editing it here.
 - **Add existing…** lists a `.esti` file from elsewhere; it gets a drawing folder the first time a drawing app opens it. Choose a `.artodb` file instead to make a project of a folder of drawings that has none. The drawings stay where they are. **Remove from list** leaves its files.
 - **Company…** changes to another company folder, or sets one up. A company with users asks you to sign in.
@@ -173,7 +173,7 @@ One office PC that stays on is the **server**: it holds the company, its users a
 
 **On each client** (tick **This PC is a client of an ARTO server** in the setup): enter the address, port, your user name and password. The first time, compare the fingerprint with the server's before saying it matches. The password is asked each time and not stored.
 
-- Clients create, edit and open the same projects. The files are not copied: ARTO, ARTO Draft and ARTO Sheets work on them in the shared folder.
+- Clients create, edit and open the same projects. The files are not copied: ARTO and ARTO Draft work on them in the shared folder.
 - The server's company name, rates, logos and mapped items are brought to each client's ARTO. A client with records of its own is asked first, and they are copied aside.
 - **Users…** works from a client too: an administrator manages accounts, everyone changes their own password.
 - **Server…** also shows recent activity and backs up the company records and project files. Back up the projects folder for the drawings.
@@ -182,7 +182,7 @@ One office PC that stays on is the **server**: it holds the company, its users a
 
 When someone already has a project open in an app, the launcher says who and asks before opening it too; two people changing one drawing overwrite each other. Sign-in and roles control the launcher, not the files: who can open or change the shared folder is set with Windows permissions.
 
-With the launcher installed, ARTO and ARTO Sheets opened by themselves start the launcher. ARTO Draft still opens by itself for loose drawings. The next section, and the project lists described later, apply to COBIT and to ARTO without the launcher.
+With the launcher installed, ARTO opened by itself starts the launcher. ARTO Draft still opens by itself for loose drawings. The next section, and the project lists described later, apply to COBIT and to ARTO without the launcher.
 
 ## Create and open a project
 

@@ -1,10 +1,9 @@
 #Requires -Version 7.2
-# Builds one setup that installs ARTO Launcher, ARTO, ARTO Draft and ARTO Sheets. ARTO Draft and ARTO Sheets are built from their own
-# repositories, which by default sit beside this one.
+# Builds one setup that installs ARTO Launcher, ARTO and ARTO Draft. ARTO Draft is built from its own
+# repository, which by default sits beside this one.
 param(
     [string]$MakeNsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe",
     [string]$Draft,
-    [string]$Sheets,
     [string]$Output,
     [string]$Dotnet = "dotnet",
     # The rate catalogue is left out unless asked for: its redistribution is still under review.
@@ -14,7 +13,6 @@ param(
 $ErrorActionPreference = "Stop"
 $repo = Split-Path $PSScriptRoot -Parent
 if (!$Draft) { $Draft = Join-Path (Split-Path $repo -Parent) "ARTO-CAD" }
-if (!$Sheets) { $Sheets = Join-Path (Split-Path $repo -Parent) "ARTO-Sheets" }
 if (!$Output) { $Output = Join-Path $repo "artifacts/ARTO-Suite-Setup-x64.exe" }
 [xml]$settings = Get-Content -LiteralPath (Join-Path $repo "Directory.Build.props") -Raw
 $version = $settings.Project.PropertyGroup.Version.'#text'
@@ -32,7 +30,6 @@ try {
         @{ Name = "Launcher"; Root = $repo; Project = "src/Arto.Launcher/Arto.Launcher.csproj"; Exe = "ArtoLauncher"
             Define = @("/DLAUNCHER=1"); Fonts = "src/Esti.UI.Carbon/Fonts"; Properties = @("-p:EstiInstaller=true", "-p:Version=$version") }
         @{ Name = "Draft"; Root = $Draft; Project = "src/Arto.Cad/Arto.Cad.csproj"; Exe = "ArtoDraft"; Define = @(); Fonts = "assets/fonts"; Properties = @() }
-        @{ Name = "Sheets"; Root = $Sheets; Project = "src/Arto.Sheets/Arto.Sheets.csproj"; Exe = "ArtoSheets"; Define = @("/DSHEETS=1"); Fonts = "draft/assets/fonts"; Properties = @() }
     )
     $setups = @{}
     foreach ($app in $apps) {
@@ -67,7 +64,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "ARTO $($app.Name) installer compilation failed." }
     }
 
-    & $MakeNsis /V2 "/DSETUP=$setup" "/DLAUNCHERSETUP=$($setups.Launcher)" "/DARTOSETUP=$artoSetup" "/DDRAFTSETUP=$($setups.Draft)" "/DSHEETSSETUP=$($setups.Sheets)" `
+    & $MakeNsis /V2 "/DSETUP=$setup" "/DLAUNCHERSETUP=$($setups.Launcher)" "/DARTOSETUP=$artoSetup" "/DDRAFTSETUP=$($setups.Draft)" `
         "/DAPPVERSION=$version" "/DFILEVERSION=$fileVersion" (Join-Path $PSScriptRoot "Suite.nsi")
     if ($LASTEXITCODE -ne 0) { throw "Suite installer compilation failed." }
     $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()

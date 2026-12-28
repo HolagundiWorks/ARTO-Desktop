@@ -4,13 +4,13 @@ namespace Esti.Infrastructure;
 
 /// <summary>
 /// A project as ARTO Launcher keeps it: a folder for the drawings, and the drawing database in it that ARTO, ARTO Draft
-/// and ARTO Sheets share. The project file is linked to that database when it is made, so nobody links it by hand.
+/// share. The project file is linked to that database when it is made, so nobody links it by hand.
 /// </summary>
 public static class ProjectFolders
 {
     public const string Drawings = "Drawings";
 
-    /// <summary>The folders every new project is given. ARTO Draft and ARTO Sheets work in the first.</summary>
+    /// <summary>The folders every new project is given. ARTO Draft works in the first.</summary>
     public static readonly string[] Subfolders = [Drawings, "Documents", "Estimates", "Site", "Visualisation", "Correspondence"];
 
     /// <summary>Where the project's drawings belong: beside its database. Null until the project is linked to one.</summary>

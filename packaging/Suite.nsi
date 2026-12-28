@@ -65,10 +65,6 @@ SectionEnd
 Section "ARTO Draft (2D drawing)" SecDraft
   !insertmacro RunSetup "${DRAFTSETUP}" "Arto.Cad" "ARTO Draft"
 SectionEnd
-Section "ARTO Sheets (sheet sets and PDF issues)" SecSheets
-  !insertmacro RunSetup "${SHEETSSETUP}" "Arto.Sheets" "ARTO Sheets"
-SectionEnd
-
 ; /CLIENT sets up a client PC in a silent install. A PC already set up as one stays one.
 Function .onInit
   ${IfNot} ${IsNativeAMD64}

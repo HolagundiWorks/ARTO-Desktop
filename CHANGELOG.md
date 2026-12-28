@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The live sync panel and its messages name ARTO Draft, not ARTO CAD.
+- ARTO Sheets is no longer in the suite setup or ARTO Launcher. ARTO Draft designs title blocks and plots, and keeps a project as separate drawing files.
 - Units are written m² and m³ on priced lines, however the rate's unit was typed.
 - **Amounts can be checked by hand**: an amount is the shown quantity times the rate. Approved revisions keep their amounts.
 - A takeoff from ARTO Draft no longer repeats the item's name, the estimate that follows an approved one is numbered, and the measurement sheet no longer prints direct areas and volumes under Length.

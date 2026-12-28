@@ -219,7 +219,7 @@ internal sealed partial class MainWindow : Window
         }
 
         var apps = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new(0, 8, 0, 8) };
-        foreach (var (app, label) in new[] { (SuiteApp.Arto, "ARTO"), (SuiteApp.Draft, "ARTO Draft"), (SuiteApp.Sheets, "ARTO Sheets") })
+        foreach (var (app, label) in new[] { (SuiteApp.Arto, "ARTO"), (SuiteApp.Draft, "ARTO Draft") })
         {
             var installed = SuiteApps.Find(app, AppContext.BaseDirectory) is not null;
             var button = Command($"Open in {label}", () => _ = Launch(app, entry), primary: app == SuiteApp.Arto,
