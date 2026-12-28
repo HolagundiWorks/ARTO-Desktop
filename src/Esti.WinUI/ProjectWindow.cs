@@ -361,6 +361,11 @@ public sealed partial class ProjectWindow : Window
 
     private async Task ChooseProject(bool inspection)
     {
+        if (Launched)
+        {
+            StartLauncher();
+            return;
+        }
         if (!await CanLeave()) return;
         var file = await PickOpen(ProjectExtension);
         if (file is not null) Open(file, inspection);
@@ -413,6 +418,11 @@ public sealed partial class ProjectWindow : Window
 
     private async Task CreateProject()
     {
+        if (Launched)
+        {
+            StartLauncher();
+            return;
+        }
         RequireRole(UserRole.Estimator, "create projects");
         if (!await CanLeave()) return;
         var details = new ProjectDetails("", "", "", "");
@@ -435,7 +445,7 @@ public sealed partial class ProjectWindow : Window
             }, true));
             var files = DetailCard("Project file", out var filesCard);
             files.Children.Add(Command("Create backup…", BackupProject));
-            if (!readOnly) files.Children.Add(Command("Save project as…", DuplicateProject));
+            if (!readOnly && !Launched) files.Children.Add(Command("Save project as…", DuplicateProject));
             files.Children.Add(Command("Close project", CloseProject));
             var exchange = DetailCard("Import and export", out var exchangeCard);
             var sync = SyncSection();
@@ -791,6 +801,12 @@ public sealed partial class ProjectWindow : Window
         InvokeShortcut(args, HasWorkbook || SaveEditor is not null, CloseProject);
     private async void CloseProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
+        // The window was opened for this project, so closing the project closes it.
+        if (Launched)
+        {
+            await CloseWhenReady();
+            return;
+        }
         if (!await CanLeave()) return;
         project = null;
         projectPath = null;
@@ -800,7 +816,7 @@ public sealed partial class ProjectWindow : Window
     });
     private async void DuplicateProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
-        if (project is null || projectPath is null || readOnly || !await CanLeave()) return;
+        if (Launched || project is null || projectPath is null || readOnly || !await CanLeave()) return;
         var destination = await PickSave(ProjectExtension, "ARTO project", $"{project.Details.Name} copy");
         if (destination is null) return;
         workbook.Duplicate(projectPath, destination, project);

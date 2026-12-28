@@ -149,6 +149,26 @@ WinUI assigns new master records a number on save. Projects use `PRJ-YYYY-NNNN` 
 
 ARTO opens editors and workspaces inside its main window. Choose **Back** or press Alt+Left to return to the previous workspace. Windows still provides file pickers and confirmation prompts.
 
+## ARTO Launcher
+
+The suite setup installs ARTO Launcher with ARTO, ARTO Draft and ARTO Sheets. Projects are created and chosen there.
+
+- **New project** asks for the project name, code and site; the client's name, address and contact; then the units and the folder. It makes one project folder holding the project file and the folders Drawings, Documents, Estimates, Site, Visualisation and Correspondence, with the drawing database in Drawings, already linked.
+- Choose a project and select **Open in ARTO**, **Open in ARTO Draft** or **Open in ARTO Sheets**. All three work on the same project, and changes pass between them without setting anything up.
+- **Edit details…** changes the name, site and client, and sends them to the drawings. Units cannot be changed. Close the project in ARTO before editing it here.
+- **Add existing…** lists a `.esti` file from elsewhere; it gets a drawing folder the first time a drawing app opens it. Choose a `.artodb` file instead to make a project of a folder of drawings that has none. The drawings stay where they are. **Remove from list** leaves its files.
+- **Company…** changes to another company folder, or sets one up. A company with users asks you to sign in.
+- **Users…** is the admin panel. An administrator adds users, sets roles and passwords, removes users or turns sign-in off; everyone can change their own password. A viewer opens projects; an estimator or manager can also create and edit them. The accounts are kept in the company folder and nowhere else.
+
+### Working from several PCs on a shared drive
+
+1. On one PC, choose **Company…** and pick an empty folder on the shared drive. Its projects go in its `Projects` folder.
+2. On each other PC, choose **Company…** and pick the same folder.
+
+Accounts and the project list are then the same for everyone. When someone already has a project open in an app, the launcher says who and asks before opening it too; two people changing one drawing overwrite each other. The launcher stays open, minimised if closed, while apps it started are open. Sign-in controls the apps, not the files: anyone who can open the shared folder can read them, so limit the folder with Windows permissions. ARTO asks you to sign in again; ARTO Draft and ARTO Sheets do not ask.
+
+With the launcher installed, ARTO and ARTO Sheets opened by themselves start the launcher. ARTO Draft still opens by itself for loose drawings. The next section, and the project lists described later, apply to COBIT and to ARTO without the launcher.
+
 ## Create and open a project
 
 1. Select **New project** or press Ctrl+N. Enter a name and any optional project code, location and client.

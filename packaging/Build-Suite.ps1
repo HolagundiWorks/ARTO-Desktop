@@ -1,5 +1,5 @@
 #Requires -Version 7.2
-# Builds one setup that installs ARTO, ARTO Draft and ARTO Sheets. ARTO Draft and ARTO Sheets are built from their own
+# Builds one setup that installs ARTO Launcher, ARTO, ARTO Draft and ARTO Sheets. ARTO Draft and ARTO Sheets are built from their own
 # repositories, which by default sit beside this one.
 param(
     [string]$MakeNsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe",
@@ -29,24 +29,27 @@ try {
         -Dotnet $Dotnet -Output $artoSetup | Out-Null
 
     $apps = @(
-        @{ Name = "Draft"; Root = $Draft; Project = "src/Arto.Cad/Arto.Cad.csproj"; Exe = "ArtoDraft"; Define = @() }
-        @{ Name = "Sheets"; Root = $Sheets; Project = "src/Arto.Sheets/Arto.Sheets.csproj"; Exe = "ArtoSheets"; Define = @("/DSHEETS=1") }
+        @{ Name = "Launcher"; Root = $repo; Project = "src/Arto.Launcher/Arto.Launcher.csproj"; Exe = "ArtoLauncher"
+            Define = @("/DLAUNCHER=1"); Fonts = "src/Esti.UI.Carbon/Fonts"; Properties = @("-p:EstiInstaller=true", "-p:Version=$version") }
+        @{ Name = "Draft"; Root = $Draft; Project = "src/Arto.Cad/Arto.Cad.csproj"; Exe = "ArtoDraft"; Define = @(); Fonts = "assets/fonts"; Properties = @() }
+        @{ Name = "Sheets"; Root = $Sheets; Project = "src/Arto.Sheets/Arto.Sheets.csproj"; Exe = "ArtoSheets"; Define = @("/DSHEETS=1"); Fonts = "draft/assets/fonts"; Properties = @() }
     )
     $setups = @{}
     foreach ($app in $apps) {
         $project = Join-Path $app.Root $app.Project
         if (!(Test-Path -LiteralPath $project)) { throw "ARTO $($app.Name) was not found at $($app.Root)." }
         $publish = Join-Path $scratch "$($app.Name)-publish"
-        & $Dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path (Join-Path $scratch "$($app.Name)-build") -o $publish
+        & $Dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path (Join-Path $scratch "$($app.Name)-build") -o $publish $app.Properties
         if ($LASTEXITCODE -ne 0) { throw "ARTO $($app.Name) publish failed." }
+        # Debug symbols of the native libraries are larger than the libraries and nothing reads them on a user's PC.
+        Get-ChildItem -LiteralPath $publish -Filter *.pdb -File -Recurse | Remove-Item -Force
         foreach ($file in "$($app.Exe).exe", "$($app.Exe).pri", "App.xbf") {
             if (!(Test-Path -LiteralPath (Join-Path $publish $file))) { throw "ARTO $($app.Name) publish is missing $file." }
         }
         foreach ($notice in "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md") {
             Copy-Item -LiteralPath (Join-Path $app.Root $notice) -Destination $publish
         }
-        $fonts = Join-Path $app.Root $(if ($app.Name -eq "Sheets") { "draft/assets/fonts" } else { "assets/fonts" })
-        Copy-Item -LiteralPath (Join-Path $fonts "OFL.txt") -Destination (Join-Path $publish "Noto-Sans-OFL.txt")
+        Copy-Item -LiteralPath (Join-Path $app.Root "$($app.Fonts)/OFL.txt") -Destination (Join-Path $publish "Noto-Sans-OFL.txt")
 
         $uninstall = Join-Path $scratch "$($app.Name)-uninstall.nsh"
         $commands = @(Get-ChildItem -LiteralPath $publish -File -Recurse | ForEach-Object {
@@ -64,7 +67,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "ARTO $($app.Name) installer compilation failed." }
     }
 
-    & $MakeNsis /V2 "/DSETUP=$setup" "/DARTOSETUP=$artoSetup" "/DDRAFTSETUP=$($setups.Draft)" "/DSHEETSSETUP=$($setups.Sheets)" `
+    & $MakeNsis /V2 "/DSETUP=$setup" "/DLAUNCHERSETUP=$($setups.Launcher)" "/DARTOSETUP=$artoSetup" "/DDRAFTSETUP=$($setups.Draft)" "/DSHEETSSETUP=$($setups.Sheets)" `
         "/DAPPVERSION=$version" "/DFILEVERSION=$fileVersion" (Join-Path $PSScriptRoot "Suite.nsi")
     if ($LASTEXITCODE -ne 0) { throw "Suite installer compilation failed." }
     $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()

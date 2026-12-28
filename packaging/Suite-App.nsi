@@ -1,9 +1,15 @@
 Unicode true
-; Installer for one drawing app of the ARTO suite: ARTO Draft, or ARTO Sheets with /DSHEETS. Build-Suite.ps1 compiles it.
+; Installer for one app of the ARTO suite: ARTO Draft, ARTO Sheets with /DSHEETS, or ARTO Launcher with /DLAUNCHER.
+; Build-Suite.ps1 compiles it.
 ; ARTO Draft and ARTO Sheets open each other. Their Sibling lookup accepts <root>\Arto.Cad\<x> beside
 ; <root>\Arto.Sheets\<x>, so both are installed under one root in folders of those names. They are kept apart because
 ; the two publishes hold different files of the same name.
-!ifdef SHEETS
+!ifdef LAUNCHER
+  !define APPNAME "ARTO Launcher"
+  !define APPKEY "HolagundiWorks.ArtoLauncher"
+  !define APPEXE "ArtoLauncher.exe"
+  !define APPFOLDER "Arto.Launcher"
+!else ifdef SHEETS
   !define APPNAME "ARTO Sheets"
   !define APPKEY "HolagundiWorks.ArtoSheets"
   !define APPEXE "ArtoSheets.exe"
@@ -79,7 +85,7 @@ Section "Uninstall"
   !include "${FILES}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
-  ; The folders above go only when empty, so the other app stays.
+  ; The folders above go only when empty, so the other apps stay.
   RMDir "$INSTDIR\.."
   RMDir "$INSTDIR\..\.."
 SectionEnd

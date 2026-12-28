@@ -87,6 +87,22 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
         return project;
     }
 
+    /// <summary>
+    /// A shared folder has a different path on each PC. When the linked drawing database is not where it was, one of the
+    /// same name in the project's own folder is it.
+    /// </summary>
+    private static Project Relocated(Project project, string workbook)
+    {
+        if (project.Details.Profile.Sync is not { File: { Length: > 0 } linked } sync || File.Exists(linked)) return project;
+        var folder = Path.GetDirectoryName(Path.GetFullPath(workbook))!;
+        var name = Path.GetFileName(linked);
+        var found = new[] { Path.Combine(folder, ProjectFolders.Drawings, name), Path.Combine(folder, name) }.FirstOrDefault(File.Exists);
+        return found is null ? project : project with
+        {
+            Details = project.Details with { Profile = project.Details.Profile with { Sync = sync with { File = found } } }
+        };
+    }
+
     private static Project ReadProject(SqliteConnection connection, SqliteTransaction transaction)
     {
         if (connection.ExecuteScalar<string>("PRAGMA quick_check;", transaction: transaction) != "ok")
@@ -102,7 +118,7 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
             connection.ExecuteScalar<string>("SELECT payload FROM project_profile WHERE singleton=1",transaction: transaction);
         var details = new ProjectDetails(row.Number,row.Name,row.Location,row.Client)
         { Profile = profile is null ? new() : Stored<ProjectProfile>(profile, "profile") };
-        return new Project(row.Id,details,row.Version);
+        return Relocated(new Project(row.Id,details,row.Version), connection.DataSource);
     }
 
     /// <summary>

@@ -43,6 +43,7 @@ public sealed class CompanyWorkspace(string folder, string projectsFolder)
 
     public void Add(string project)
     {
+        using var held = Hold();
         var list = Read();
         var stored = Stored(project);
         Write(new([.. list.Added.Where(item => !Same(item, stored)), stored], list.Removed.Where(item => !Same(item, stored)).ToArray()));
@@ -51,6 +52,7 @@ public sealed class CompanyWorkspace(string folder, string projectsFolder)
     /// <summary>Takes a project off the company's list. Its file is not touched.</summary>
     public void Remove(string project)
     {
+        using var held = Hold();
         var list = Read();
         var stored = Stored(project);
         Write(new(list.Added.Where(item => !Same(item, stored)).ToArray(), [.. list.Removed.Where(item => !Same(item, stored)), stored]));
@@ -67,6 +69,24 @@ public sealed class CompanyWorkspace(string folder, string projectsFolder)
         var path = Path.Combine(ProjectsFolder, name + Extension);
         for (var number = 2; File.Exists(path); number++) path = Path.Combine(ProjectsFolder, $"{name} ({number}){Extension}");
         return path;
+    }
+
+    // Held from reading the list to writing it, so that two PCs adding projects at once both keep theirs.
+    private FileStream Hold()
+    {
+        Directory.CreateDirectory(Folder);
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return new FileStream(ListPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1,
+                    FileOptions.DeleteOnClose);
+            }
+            catch (Exception error) when (attempt < 100 && error is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(50);
+            }
+        }
     }
 
     private static bool Same(string left, string right) => left.Equals(right, StringComparison.OrdinalIgnoreCase);

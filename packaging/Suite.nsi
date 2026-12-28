@@ -39,6 +39,11 @@ Page instfiles
 
 Var SmokeRoot
 
+Section "ARTO Launcher (projects and apps)" SecLauncher
+  ; The other apps take their project from the launcher.
+  SectionIn RO
+  !insertmacro RunSetup "${LAUNCHERSETUP}" "Arto.Launcher" "ARTO Launcher"
+SectionEnd
 Section "ARTO (estimates, quantities and drawing register)" SecArto
   !insertmacro RunSetup "${ARTOSETUP}" "Arto" "ARTO"
 SectionEnd

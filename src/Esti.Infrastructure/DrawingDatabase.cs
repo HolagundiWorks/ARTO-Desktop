@@ -38,6 +38,44 @@ public static class DrawingDatabase
         }
     }
 
+    /// <summary>A new, empty database in the form ARTO Draft and ARTO Sheets make. An existing file is left alone.</summary>
+    public static void Create(string path)
+    {
+        if (File.Exists(path)) throw new IOException($"{path} is there already.");
+        using var db = new SqliteConnection(new SqliteConnectionStringBuilder
+        { DataSource = Path.GetFullPath(path), Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false }.ToString());
+        db.Open();
+        // SQLite's default rollback journal stays: write-ahead logging does not work when other PCs reach the file
+        // through a shared folder.
+        using var transaction = db.BeginTransaction();
+        db.Execute($"""
+            PRAGMA application_id = {ApplicationId};
+            PRAGMA user_version = {Version};
+            CREATE TABLE item (section TEXT NOT NULL, key TEXT NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)),
+                PRIMARY KEY (section, key)) STRICT;
+            CREATE TABLE revision (value INTEGER NOT NULL) STRICT;
+            INSERT INTO revision VALUES (0);
+            CREATE TRIGGER item_added AFTER INSERT ON item BEGIN UPDATE revision SET value = value + 1; END;
+            CREATE TRIGGER item_changed AFTER UPDATE ON item BEGIN UPDATE revision SET value = value + 1; END;
+            CREATE TRIGGER item_removed AFTER DELETE ON item BEGIN UPDATE revision SET value = value + 1; END;
+            """, transaction: transaction);
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Moves a database made with write-ahead logging to the rollback journal, so that other PCs can use it through a
+    /// shared folder. While an application has it open nothing changes, and it is tried again the next time.
+    /// </summary>
+    public static void UseRollbackJournal(string path)
+    {
+        try
+        {
+            using var db = Connect(path);
+            db.Execute("PRAGMA journal_mode = DELETE");
+        }
+        catch (SqliteException) { }
+    }
+
     /// <summary>Goes up with every change either application makes.</summary>
     public static long Revision(string path)
     {

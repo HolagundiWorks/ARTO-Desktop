@@ -32,6 +32,11 @@ public sealed partial class ProjectWindow
 
     private void ShowHome()
     {
+        if (Launched)
+        {
+            ShowLaunched();
+            return;
+        }
 
         var page = CompanyPage("home", "Dashboard");
         page.Children.Add(IsBuilder
@@ -113,6 +118,11 @@ public sealed partial class ProjectWindow
 
     private void ShowProjects()
     {
+        if (Launched)
+        {
+            ShowLaunched();
+            return;
+        }
         var page = CompanyPage("projects", "Projects");
         page.Children.Add(Actions(Action("New project", CreateProject, true), Action("Add existing project…", () => ChooseProject(false)),
             Command("Open as read-only…", OpenReadOnly)));

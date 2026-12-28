@@ -1,7 +1,7 @@
 # Quick start
 
 1. Install ARTO. Fill in **Company → Company profile** and add your clients and contractors.
-2. Choose **New project** and give it a name. It is saved in the company's projects folder with a project code.
+2. Open **ARTO Launcher** and choose **New project**. Three steps ask for the project, the client, and the units and folder. Then choose **Open in ARTO**. Without the launcher (a copy of ARTO installed on its own), choose **New project** in ARTO.
 3. Save the building and levels. Open **Project → Quantities → Scope of work**, tick the BIM items and choose **Save and select specifications**.
 4. Pick a specification for each item. Use **Browse specifications** to add catalogue or custom work. Choose **Save and enter measurements**, fill in the measurement rows, then save them.
 5. Choose **New estimate** and review quantities, specification sources and rates by building and level. Create the draft, then use **Pricing and issue** to resolve any missing rates before approval or export.

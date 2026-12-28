@@ -61,6 +61,12 @@ public sealed partial class ProjectWindow
 
     private async Task SwitchCompany(bool create)
     {
+        // Another company's projects are chosen in the launcher.
+        if (Launched)
+        {
+            StartLauncher();
+            return;
+        }
         if (create) RequireAdministrator();
         if (!await CanLeave()) return;
         var picked = await new FolderPicker(AppWindow.Id).PickSingleFolderAsync();

@@ -66,6 +66,17 @@ public sealed partial class ProjectWindow
     /// <summary>Everything that opens, saves or closes, in the same order in ARTO and COBIT.</summary>
     private void AddFileItems(IList<object> items)
     {
+        if (Launched)
+        {
+            items.Add(Command("Projects (ARTO Launcher)", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
+            Separate(items);
+            items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
+            Separate(items);
+            items.Add(Page("Office server", "office-server"));
+            items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
+            items.Add(Command("Exit", "Alt+F4", async () => await CloseWhenReady()));
+            return;
+        }
         items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
         if (IsBuilder) items.Add(Command("Open tender…", null, async () => await Run(OpenTender)));
         items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
@@ -87,12 +98,16 @@ public sealed partial class ProjectWindow
     /// <summary>What runs across all projects, then the registers.</summary>
     private void AddCompanyItems(IList<object> items)
     {
-        items.Add(Page("Dashboard", "home"));
-        items.Add(Page("Projects", "projects"));
-        items.Add(Page("Tenders", "company-tenders"));
-        items.Add(Page("Transmittals", "company-documents"));
-        if (IsBuilder) items.Add(Page("Schedule", "company-schedule"));
-        Separate(items);
+        if (!Launched)
+        {
+            // These list other projects, which the launcher does instead.
+            items.Add(Page("Dashboard", "home"));
+            items.Add(Page("Projects", "projects"));
+            items.Add(Page("Tenders", "company-tenders"));
+            items.Add(Page("Transmittals", "company-documents"));
+            if (IsBuilder) items.Add(Page("Schedule", "company-schedule"));
+            Separate(items);
+        }
         items.Add(Page("Company profile", CompanySection));
         items.Add(Page("Clients", "Clients"));
         if (!IsBuilder) items.Add(Page("Contractors", "Contractors"));
@@ -215,7 +230,7 @@ public sealed partial class ProjectWindow
         // File is a list of commands, so choosing it opens no page.
         var first = menu switch
         {
-            "File" => null, "Administration" => "database", "Company" => "home", "Project" => HasWorkbook ? "dashboard" : "projects", "Stores" => "stores-orders", "Rates" => "my-rates",
+            "File" => null, "Administration" => "database", "Company" => Launched ? CompanySection : "home", "Project" => HasWorkbook ? "dashboard" : "projects", "Stores" => "stores-orders", "Rates" => "my-rates",
             "Reference" => "zoning", _ => "support"
         };
         if (first is not null) await NavigateToSection(first);

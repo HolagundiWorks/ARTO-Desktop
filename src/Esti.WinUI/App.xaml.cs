@@ -92,6 +92,15 @@ public partial class App : Microsoft.UI.Xaml.Application
             return;
         }
 
+        // With the launcher installed, ARTO is only ever opened on a project.
+        if (ProjectWindow.Launcher is not null &&
+            !(commandLine is [_, var given] && string.Equals(Path.GetExtension(given), ".esti", StringComparison.OrdinalIgnoreCase)))
+        {
+            ProjectWindow.StartLauncher();
+            Exit();
+            return;
+        }
+
         var clock = System.Diagnostics.Stopwatch.StartNew();
         Log.Info("app", $"Start {typeof(App).Assembly.GetName().Version} on {Environment.OSVersion.VersionString}");
         window = new ProjectWindow();
