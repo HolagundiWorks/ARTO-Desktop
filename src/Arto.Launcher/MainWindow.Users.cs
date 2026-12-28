@@ -4,99 +4,97 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Arto.Launcher;
 
-/// <summary>The admin panel: who may sign in to the company, kept in the company folder and nowhere else.</summary>
+/// <summary>The admin panel: who may sign in to the company. Accounts are kept in the company folder and nowhere else.</summary>
 internal sealed partial class MainWindow
 {
     private static readonly string[] Roles = ["Viewer", "Estimator", "Manager", "Administrator"];
 
-    private bool Administrator => user is null ? !data.Accounts.Required : user.Administrator;
-
-    private void ShowUsers() => Try(() =>
+    private async Task ShowUsers()
     {
-        if (data is null) return;
-        var accounts = data.Accounts;
-        var users = accounts.Users();
-        list.SelectedItem = null;
-        managingUsers = true;
-        detail.Children.Clear();
-        detail.Children.Add(Text("Users", heading: true));
-        detail.Children.Add(Command("Back to projects", () => Reload(null)));
-
-        if (users.Count == 0)
+        if (desk is null) return;
+        try
         {
-            detail.Children.Add(Text("This company has no users, so it opens without signing in. Add an administrator to turn sign-in on."));
-            AddUserForm(accounts, first: true);
-            return;
-        }
+            var users = (await desk.Read()).Users;
+            Page("Users");
 
-        if (user is { } me)
-        {
-            Section("My password");
-            var changed = Password("New password");
-            var again = Password("New password again");
-            Act("Change my password", async () =>
+            if (users.Length == 0)
             {
-                var password = Matching(changed, again);
-                await Task.Run(() => accounts.SetPassword(me.Name, password));
-                return "Your password is changed.";
+                detail.Children.Add(Text("This company has no users, so it opens without signing in. Add an administrator to turn sign-in on."));
+                AddUserForm(first: true);
+                return;
+            }
+
+            if (desk.User is { Length: > 0 } me)
+            {
+                Section("My password");
+                var changed = Password("New password");
+                var again = Password("New password again");
+                Act("Change my password", async () =>
+                {
+                    await desk.ChangeUser(new(DeskUserChange.SetPassword, me, Matching(changed, again)));
+                    return "Your password is changed.";
+                });
+            }
+            if (desk.Role != UserRole.Administrator) return;
+
+            Section("Accounts");
+            var names = new ListView
+            {
+                ItemsSource = users.Select(item => $"{item.Name} · {item.Role}").ToList(), MaxHeight = 220, Width = 420,
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
+            detail.Children.Add(names);
+            var chosen = new StackPanel { Spacing = 8 };
+            detail.Children.Add(chosen);
+            names.SelectionChanged += (_, _) =>
+            {
+                chosen.Children.Clear();
+                if (names.SelectedIndex < 0) return;
+                var picked = users[names.SelectedIndex];
+                var role = new ComboBox { Header = $"Role of {picked.Name}", ItemsSource = Roles, SelectedIndex = (int)picked.Role, Width = 320 };
+                chosen.Children.Add(role);
+                Act("Change role", async () =>
+                {
+                    await desk.ChangeUser(new(DeskUserChange.SetRole, picked.Name, Role: (UserRole)role.SelectedIndex));
+                    return $"{picked.Name} is now {Roles[role.SelectedIndex]}.";
+                }, chosen);
+                var changed = Password("New password", chosen);
+                var again = Password("New password again", chosen);
+                Act("Set password", async () =>
+                {
+                    await desk.ChangeUser(new(DeskUserChange.SetPassword, picked.Name, Matching(changed, again)));
+                    return $"The password of {picked.Name} is changed.";
+                }, chosen);
+                Act("Remove user", async () =>
+                {
+                    if (!await Confirm("Remove user", $"{picked.Name} will no longer be able to sign in.", "Remove")) return "";
+                    await desk.ChangeUser(new(DeskUserChange.Remove, picked.Name));
+                    return $"{picked.Name} is removed.";
+                }, chosen);
+            };
+
+            AddUserForm(first: false);
+            // Turning sign-in off is done at the company itself, and ends serving it.
+            if (desk is not LocalDesk local) return;
+            Section("Sign-in");
+            Act("Turn sign-in off", async () =>
+            {
+                if (!await Confirm("Turn sign-in off",
+                    "This removes every user. Anyone who can open the company folder can then use it, and other PCs can no longer connect.",
+                    "Turn off")) return "";
+                StopServing();
+                local.Accounts.TurnOff();
+                local.SignedIn(null);
+                return "Sign-in is off.";
             });
         }
-        if (!Administrator) return;
+        catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
+    }
 
-        Section("Accounts");
-        var names = new ListView
-        {
-            ItemsSource = users.Select(item => $"{item.Name} · {item.Role}").ToList(), MaxHeight = 220, Width = 420,
-            HorizontalAlignment = HorizontalAlignment.Left
-        };
-        detail.Children.Add(names);
-        var chosen = new StackPanel { Spacing = 8 };
-        detail.Children.Add(chosen);
-        names.SelectionChanged += (_, _) =>
-        {
-            chosen.Children.Clear();
-            if (names.SelectedIndex < 0) return;
-            var picked = users[names.SelectedIndex];
-            var role = new ComboBox { Header = $"Role of {picked.Name}", ItemsSource = Roles, SelectedIndex = (int)picked.Role, Width = 320 };
-            chosen.Children.Add(role);
-            Act("Change role", () =>
-            {
-                accounts.SetRole(picked.Name, (UserRole)role.SelectedIndex);
-                return Task.FromResult($"{picked.Name} is now {Roles[role.SelectedIndex]}.");
-            }, chosen);
-            var changed = Password("New password", chosen);
-            var again = Password("New password again", chosen);
-            Act("Set password", async () =>
-            {
-                var password = Matching(changed, again);
-                await Task.Run(() => accounts.SetPassword(picked.Name, password));
-                return $"The password of {picked.Name} is changed.";
-            }, chosen);
-            Act("Remove user", async () =>
-            {
-                if (!await Confirm("Remove user", $"{picked.Name} will no longer be able to sign in.", "Remove")) return "";
-                accounts.Remove(picked.Name);
-                return $"{picked.Name} is removed.";
-            }, chosen);
-        };
-
-        AddUserForm(accounts, first: false);
-        Section("Sign-in");
-        Act("Turn sign-in off", async () =>
-        {
-            if (!await Confirm("Turn sign-in off",
-                "This removes every user. Anyone who can open the company folder can then use it.", "Turn off")) return "";
-            accounts.TurnOff();
-            user = null;
-            return "Sign-in is off.";
-        });
-    });
-
-    private void AddUserForm(CompanyAccounts accounts, bool first)
+    private void AddUserForm(bool first)
     {
         Section(first ? "Administrator" : "Add a user");
-        var name = new TextBox { Header = "User name", Width = 320, HorizontalAlignment = HorizontalAlignment.Left, MaxLength = 80 };
-        detail.Children.Add(name);
+        var name = Box("User name");
         var password = Password($"Password ({CompanyAccounts.MinimumPassword} characters or more)");
         var again = Password("Password again");
         var role = new ComboBox { Header = "Role", ItemsSource = Roles, SelectedIndex = first ? 3 : 1, IsEnabled = !first, Width = 320 };
@@ -105,12 +103,20 @@ internal sealed partial class MainWindow
             detail.Children.Add(Text("Viewer: opens projects. Estimator and Manager: also create and edit them. Administrator: also manages users.", caption: true));
         Act(first ? "Add administrator" : "Add user", async () =>
         {
-            var (typed, secret, level) = (name.Text, Matching(password, again), (UserRole)role.SelectedIndex);
-            await Task.Run(() => accounts.Add(typed, secret, level));
-            // Whoever turns sign-in on is its first administrator, and stays signed in.
-            if (first) user = accounts.Users()[0];
-            return $"{typed.Trim()} can now sign in.";
+            var typed = name.Text.Trim();
+            await desk!.ChangeUser(new(DeskUserChange.Add, typed, Matching(password, again), (UserRole)role.SelectedIndex));
+            return $"{typed} can now sign in.";
         });
+    }
+
+    /// <summary>Takes the right-hand side for a page of its own, with the way back to the projects.</summary>
+    private void Page(string title)
+    {
+        list.SelectedItem = null;
+        onPage = true;
+        detail.Children.Clear();
+        detail.Children.Add(Text(title, heading: true));
+        detail.Children.Add(Command("Back to projects", () => _ = Reload(null)));
     }
 
     private void Section(string title)
@@ -119,6 +125,17 @@ internal sealed partial class MainWindow
         heading.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         heading.Margin = new(0, 16, 0, 0);
         detail.Children.Add(heading);
+    }
+
+    private TextBox Box(string header, string value = "")
+    {
+        var box = new TextBox
+        {
+            Header = header, Text = value, Width = 320, HorizontalAlignment = HorizontalAlignment.Left, MaxLength = 200,
+            IsSpellCheckEnabled = false
+        };
+        detail.Children.Add(box);
+        return box;
     }
 
     private PasswordBox Password(string header, Panel? panel = null)
@@ -141,11 +158,11 @@ internal sealed partial class MainWindow
             {
                 if (await act() is { Length: > 0 } said)
                 {
-                    ShowUsers();
+                    await ShowUsers();
                     status.Text = said;
                 }
             }
-            catch (Exception error) when (Company.Expected(error)) { status.Text = error.Message; }
+            catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
             finally { button.IsEnabled = true; }
         };
         (panel ?? detail).Children.Add(button);

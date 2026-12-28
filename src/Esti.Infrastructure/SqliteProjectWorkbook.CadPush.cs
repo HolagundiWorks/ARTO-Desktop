@@ -63,8 +63,12 @@ public sealed partial class SqliteProjectWorkbook
                 throw new InvalidOperationException("The estimate draft changed on disk. Apply the drawing again.");
             return open.Estimate;
         }
+        // The approved estimate keeps its name; the one that follows it is numbered.
+        var taken = ReadEstimates(db, transaction, projectId).Select(line => line.Details.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var free = name;
+        for (var number = 2; taken.Contains(free); number++) free = $"{name} ({number})";
         var estimate = new Estimate(Guid.NewGuid().ToString("D"), projectId,
-            new EstimateDetails(name, EstimateType.Detailed, "Linked CAD drawing").Validated(), 1);
+            new EstimateDetails(free, EstimateType.Detailed, "Linked CAD drawing").Validated(), 1);
         db.Execute("""
             INSERT INTO estimate (id, project_id, name, type, purpose, version)
             VALUES (@Id, @ProjectId, @Name, @Type, @Purpose, @Version);

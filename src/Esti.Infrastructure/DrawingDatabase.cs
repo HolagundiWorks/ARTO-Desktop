@@ -291,7 +291,7 @@ public static class DrawingSync
             if (sheet.DrawingId == Guid.Empty || string.IsNullOrWhiteSpace(sheet.Drawing) || sheet.Rows is not { Count: <= 5_000 } || takeoffs.Count >= 500)
                 throw new InvalidDataException($"The quantities of {id} are incomplete.");
             takeoffs.Add(new(sheet.DrawingId, sheet.Drawing, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant(),
-                sheet.Rows.Select(row => new CadTakeoffRow(row.Mark, "", row.Mark, "ARTO CAD takeoff", row.Unit, row.Quantity, row.Source,
+                sheet.Rows.Select(row => new CadTakeoffRow(row.Mark, "", row.Mark, "", row.Unit, row.Quantity, row.Source,
                     row.Geometry, "", row.Inputs ?? "", string.IsNullOrWhiteSpace(row.Basis) ? "ARTO CAD" : row.Basis)).ToList()));
         }
         return new(merged, standards, takeoffs, writes, agreed);

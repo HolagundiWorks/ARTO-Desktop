@@ -35,6 +35,7 @@ public sealed class CadPushTests
             var first = Push(("S1", "10", 'a'), ("S2", "4", 'b'));
             Assert.Equal(2, store.PreviewCadPush(path, project, first).Added.Count);
             var estimate = store.ApplyCadPush(path, project, first);
+            Assert.Equal("Concrete · S1 · M25", store.ReadDraft(path, project.Id, estimate.Id).Items[0].Description);
             Assert.Throws<InvalidOperationException>(() => store.ApplyCadPush(path, project, first)); // stale project
             project = store.Open(path);
             Assert.Equal(first.ContentHash, project.Details.Profile.CadDrawing!.AppliedHash);
@@ -60,7 +61,16 @@ public sealed class CadPushTests
 
             // The same drawing pushed again after a revert is still applied.
             store.ApplyCadPush(path, project, Push(("S1", "10", 'a'), ("S2", "4", 'b')));
-            Assert.Single(store.ListEstimates(path, project.Id));
+            var only = Assert.Single(store.ListEstimates(path, project.Id));
+
+            // After approval the next push starts a numbered estimate, so the two are told apart.
+            var current = store.ReadDraft(path, project.Id, only.Id);
+            current = store.SaveDraft(path, project.Id, only.Id, current with
+                { Items = current.Items.Select(item => item with { Pricing = new(10, "Fixture", 1, [], []) }).ToArray() });
+            store.Approve(path, project.Id, only.Id, current.Version, "Fixture");
+            project = store.Open(path);
+            var next = store.ApplyCadPush(path, project, Push(("S1", "11", 'e'), ("S2", "4", 'b')));
+            Assert.Equal(only.Details.Name + " (2)", next.Details.Name);
         }
         finally
         {

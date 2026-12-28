@@ -382,11 +382,13 @@ public sealed partial class ProjectWindow
                 status.Foreground = (Microsoft.UI.Xaml.Media.Brush)Microsoft.UI.Xaml.Application.Current.Resources["SystemFillColorCriticalBrush"];
                 text.Children.Add(status);
             }
-            string[] cells = [line.Code, "", line.Unit, MeasurementBook.Money(line.Rate), MeasurementBook.Quantity(line.PreviousQuantity),
-                MeasurementBook.Quantity(line.ThisQuantity), MeasurementBook.Quantity(line.UpToDateQuantity()),
+            var places = "F" + MoneyRounding.QuantityDecimals(line.Unit);
+            string Billed(decimal? value) => value?.ToString(places, System.Globalization.CultureInfo.InvariantCulture) ?? "—";
+            string[] cells = [line.Code, "", line.Unit, MeasurementBook.Money(line.Rate), Billed(line.PreviousQuantity),
+                Billed(line.ThisQuantity), Billed(line.UpToDateQuantity()),
                 MeasurementBook.Money(line.PreviousAmount), MeasurementBook.Money(line.ThisAmount), MeasurementBook.Money(line.UpToDateAmount()),
-                line.AgreedQuantity is { } agreed ? MeasurementBook.Quantity(agreed) : "",
-                line.ExcessQuantity > 0 ? MeasurementBook.Quantity(line.ExcessQuantity) : ""];
+                line.AgreedQuantity is { } agreed ? Billed(agreed) : "",
+                line.ExcessQuantity > 0 ? Billed(line.ExcessQuantity) : ""];
             for (var column = 0; column < cells.Length; column++)
                 row.Children.Add(MeasurementBook.Cell(column == 1 ? text : MeasurementBook.Text(cells[column], column == 0), column, right: column >= 3));
             table.Children.Add(row);

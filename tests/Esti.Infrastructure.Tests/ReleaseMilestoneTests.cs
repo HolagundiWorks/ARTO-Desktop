@@ -63,7 +63,7 @@ public sealed class ReleaseMilestoneTests : IDisposable
         Assert.Equal(second.Pricing.Total,approvals[0].Pricing.Total);
         Assert.Equal(276m,IssueComparison.Compare(approvals[1],approvals[0]).Single().AmountChange);
         var tender = IssueComparison.Tender(approvals[1],[new("work",200),new("extra",1)]);
-        Assert.Equal(1482.12m,tender[0].Amount);
+        Assert.Equal(1482.00m,tender[0].Amount); // 7.41 m³ as shown, at 200
         Assert.Equal("Unmatched return",tender[1].Status);
         Assert.Equal("Missing return",Assert.Single(IssueComparison.Tender(approvals[1],[])).Status);
         Assert.Equal("generated",approvals[0].Draft.Items.Single().Rows.Single().Id);

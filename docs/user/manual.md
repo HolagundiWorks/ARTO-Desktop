@@ -160,12 +160,27 @@ The suite setup installs ARTO Launcher with ARTO, ARTO Draft and ARTO Sheets. Pr
 - **Company…** changes to another company folder, or sets one up. A company with users asks you to sign in.
 - **Users…** is the admin panel. An administrator adds users, sets roles and passwords, removes users or turns sign-in off; everyone can change their own password. A viewer opens projects; an estimator or manager can also create and edit them. The accounts are kept in the company folder and nowhere else.
 
-### Working from several PCs on a shared drive
+### Working from several PCs: server and client
 
-1. On one PC, choose **Company…** and pick an empty folder on the shared drive. Its projects go in its `Projects` folder.
-2. On each other PC, choose **Company…** and pick the same folder.
+One office PC that stays on is the **server**: it holds the company, its users and its projects. The other PCs are **clients**. Everything stays on the office network.
 
-Accounts and the project list are then the same for everyone. When someone already has a project open in an app, the launcher says who and asks before opening it too; two people changing one drawing overwrite each other. The launcher stays open, minimised if closed, while apps it started are open. Sign-in controls the apps, not the files: anyone who can open the shared folder can read them, so limit the folder with Windows permissions. ARTO asks you to sign in again; ARTO Draft and ARTO Sheets do not ask.
+**On the server** (run the suite setup and leave the client box unticked):
+
+1. Choose **Users…** and add the administrator, then a user for each person.
+2. In Windows, share the projects folder (**Server…** shows which) with the people who work on projects, with permission to change files. Share only that folder: the company folder holds the accounts.
+3. Choose **Server…**, enter the folder's network path, such as `\\OFFICE-PC\Projects`, and choose **Start serving**. If Windows Firewall asks, allow ARTO Launcher for the kind of network the office uses; Windows Settings shows whether that is private or public.
+4. Note the address, port and fingerprint the page shows.
+
+**On each client** (tick **This PC is a client of an ARTO server** in the setup): enter the address, port, your user name and password. The first time, compare the fingerprint with the server's before saying it matches. The password is asked each time and not stored.
+
+- Clients create, edit and open the same projects. The files are not copied: ARTO, ARTO Draft and ARTO Sheets work on them in the shared folder.
+- The server's company name, rates, logos and mapped items are brought to each client's ARTO. A client with records of its own is asked first, and they are copied aside.
+- **Users…** works from a client too: an administrator manages accounts, everyone changes their own password.
+- **Server…** also shows recent activity and backs up the company records and project files. Back up the projects folder for the drawings.
+- Keep the launcher open on the server; it minimises instead of closing while serving. After a restart, open it and sign in, and it serves again.
+- Company changes and projects from other folders are done on the server. Clients open only projects kept in the shared projects folder.
+
+When someone already has a project open in an app, the launcher says who and asks before opening it too; two people changing one drawing overwrite each other. Sign-in and roles control the launcher, not the files: who can open or change the shared folder is set with Windows permissions.
 
 With the launcher installed, ARTO and ARTO Sheets opened by themselves start the launcher. ARTO Draft still opens by itself for loose drawings. The next section, and the project lists described later, apply to COBIT and to ARTO without the launcher.
 
@@ -417,7 +432,7 @@ To check the conversion, map a `cum` specification to a volume activity such as 
 
 In a new building-item draft, open **Estimates → Measurements** and expand a work item. Edit **Nos** and the dimensions enabled for that item. Volume rows use three dimensions, and area rows retain their selected orientation. Positioned wall openings appear as separate deduction rows. Activities with only a documented net quantity and approved contract quantity overrides use a direct quantity field. Existing estimate revisions retain their saved rows.
 
-When the units differ, a priced Excel or PDF estimate includes both measurement and billing quantities. Pricing and issue and the formatted reports display quantities to two decimal places. Amounts use the full converted quantity before rounding. After export, the status bar shows the file location and offers **Open export**.
+When the units differ, a priced Excel or PDF estimate includes both measurement and billing quantities. Pricing and issue and the formatted reports display quantities to two decimal places, and tonnes to three. An amount is that shown quantity times the rate, so it can be checked by hand. Revisions approved earlier keep the amounts they were approved with. After export, the status bar shows the file location and offers **Open export**.
 
 | Activity | Dimensions in metres | Measured quantity | Billing quantity |
 | --- | --- | ---: | ---: |

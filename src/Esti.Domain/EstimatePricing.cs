@@ -22,6 +22,12 @@ public sealed record PricingPolicy(string Currency = Rupee.Code, int Decimals = 
 public static class MoneyRounding
 {
     public static decimal Round(decimal value, int decimals = 2) => decimal.Round(value, decimals, MidpointRounding.AwayFromZero);
+
+    /// <summary>The decimals a billing quantity is shown with: three for tonnes, so steel keeps its kilograms, otherwise two.</summary>
+    public static int QuantityDecimals(string unit) => unit.Trim().Equals("t", StringComparison.OrdinalIgnoreCase) ? 3 : 2;
+
+    /// <summary>A quantity as it is shown and multiplied by its rate, so the printed figures give the printed amount.</summary>
+    public static decimal Quantity(decimal value, string unit) => Round(value, QuantityDecimals(unit));
 }
 
 public sealed record RateComponent(string ResourceId, long Version, decimal Consumption, string Unit)
@@ -39,7 +45,7 @@ public sealed record PricedLine(string ItemId, string Package, string Chapter, s
     IReadOnlyList<ComponentUse> Resources)
 {
     public decimal? PricingQuantity => Amount is not null && Quantity is decimal quantity
-        ? MeasurementCalculator.ConvertQuantity(quantity, QuantityUnit, PricingUnit) : null;
+        ? MoneyRounding.Quantity(MeasurementCalculator.ConvertQuantity(quantity, QuantityUnit, PricingUnit), PricingUnit) : null;
 }
 public sealed record ComponentUse(string ResourceId, long Version, string Description, decimal Quantity, string Unit);
 public sealed record PricedEstimate(PricingPolicy Policy, IReadOnlyList<PricedLine> Lines, decimal? Total)
@@ -103,7 +109,7 @@ public static class EstimatePricing
             {
                 quote = QuoteItem(item);
                 var billingQuantity = MeasurementCalculator.ConvertQuantity(net, unit, quote.Unit);
-                var amount = MoneyRounding.Round(billingQuantity * quote.Rate, policy.Decimals);
+                var amount = MoneyRounding.Round(MoneyRounding.Quantity(billingQuantity, quote.Unit) * quote.Rate, policy.Decimals);
                 return Line("Ready", amount, quote.Resources.Select(use => use with
                     { Quantity = use.Quantity * billingQuantity }).ToArray());
             }

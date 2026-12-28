@@ -195,6 +195,7 @@ public sealed class OfficeServer : IDisposable
 
     private (OfficeReply, byte[]?) Handle(CompanyUser user, OfficeRequest request, byte[]? sent, string from)
     {
+        if (request.Command.StartsWith("desk", StringComparison.Ordinal)) return Desk(user, request, sent, from);
         if (request.Command == "records")
         {
             var records = OfficeRecords.Read(company.Folder);
@@ -293,6 +294,76 @@ public sealed class OfficeServer : IDisposable
                 return (new(), JsonSerializer.SerializeToUtf8Bytes(saved));
             default:
                 throw new InvalidOperationException("The server does not know that request. Update the app on the main PC.");
+        }
+    }
+
+    // What ARTO Launcher on another PC asks. Project files and drawings reach that PC through the shared projects
+    // folder; only their places relative to it are sent, never where the company is kept.
+    private (OfficeReply, byte[]?) Desk(CompanyUser user, OfficeRequest request, byte[]? sent, string from)
+    {
+        var desk = new CompanyDesk(company, workbook as SqliteProjectWorkbook
+            ?? throw new InvalidOperationException("This server cannot do that."));
+        var projects = Allowed(user, Projects());
+        string Held() => projects.TryGetValue(request.Name, out var path) ? path
+            : throw new InvalidOperationException("That project is no longer on the server.");
+        string Shared(string path)
+        {
+            var relative = Path.GetRelativePath(company.ProjectsFolder, path);
+            return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? "" : relative;
+        }
+        T Sent<T>() => (sent is null ? default : JsonSerializer.Deserialize<T>(sent))
+            ?? throw new InvalidDataException("Nothing arrived to work with.");
+        void Estimator()
+        {
+            if (user.Role < UserRole.Estimator) throw new InvalidOperationException("A viewer can only read projects.");
+        }
+        void Done(string action, string name) => Record(user.Name, action, name, from);
+
+        switch (request.Command)
+        {
+            case "desk":
+                var entries = projects.Select(item =>
+                {
+                    var read = desk.Read(item.Key, item.Value);
+                    var shared = Shared(item.Value);
+                    var problem = shared.Length == 0 ? "This project is kept outside the shared folder, so only the server can open it."
+                        : read.Project is null ? "The server cannot read this project." : "";
+                    return read with { File = shared, Problem = problem };
+                }).OrderByDescending(entry => entry.Title, StringComparer.OrdinalIgnoreCase).ToArray();
+                var users = new CompanyAccounts(company.Folder).Users()
+                    .Where(other => user.Administrator || other.Name == user.Name)
+                    .Select(other => new DeskUser(other.Name, other.Role)).ToArray();
+                return (new(), JsonSerializer.SerializeToUtf8Bytes(
+                    new DeskState(desk.Name, entries, users, LauncherServer.Read(company.Folder).Share)));
+            case "desk-create":
+                Estimator();
+                var file = desk.Create(Sent<Domain.ProjectDetails>(), company.ProjectsFolder);
+                Done("Created", Path.GetFileNameWithoutExtension(file));
+                return (new(Version: Path.GetFileNameWithoutExtension(file)), null);
+            case "desk-save":
+                Estimator();
+                desk.Save(Held(), Sent<Domain.ProjectDetails>());
+                Done("Edited details", request.Name);
+                return (new(), null);
+            case "desk-folder":
+                var held = Held();
+                // A viewer opens what is there; making a drawing folder changes the project.
+                if (desk.Read(request.Name, held).Project is not { } project
+                    || ProjectFolders.DrawingFolder(project) is not { } folder || !Directory.Exists(folder))
+                {
+                    Estimator();
+                    folder = desk.DrawingFolder(held);
+                }
+                var place = Shared(folder);
+                if (place.Length == 0) throw new InvalidOperationException("The drawings are kept outside the shared folder.");
+                return (new(Version: place), null);
+            case "desk-user":
+                var change = Sent<DeskUserChange>();
+                change.Apply(new CompanyAccounts(company.Folder), user);
+                Done($"Users: {change.Action} {change.Name}", "");
+                return (new(), null);
+            default:
+                throw new InvalidOperationException("The server does not know that request. Update the server.");
         }
     }
 

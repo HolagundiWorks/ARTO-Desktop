@@ -9,7 +9,10 @@ public sealed partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        window = new MainWindow();
+        // One program serves and connects. The setup marks a client PC with a file beside it.
+        var client = Environment.GetCommandLineArgs().Contains("--client")
+            || File.Exists(Path.Combine(AppContext.BaseDirectory, "client.mode"));
+        window = new MainWindow(client);
         window.Activate();
     }
 }

@@ -36,8 +36,8 @@ public static partial class ProjectReports
                 var cells = new List<ReportCell> { (++number).ToString(CultureInfo.InvariantCulture), line.Code, line.Description,
                     line.QuantityUnit, ReportCell.Quantity(line.Quantity) };
                 if (showBillingQuantity)
-                    cells.AddRange([line.PricingUnit, ReportCell.Quantity(line.PricingQuantity is { } billing
-                        ? Math.Round(billing, 2, MidpointRounding.AwayFromZero) : null, Qty)]);
+                    cells.AddRange([line.PricingUnit, ReportCell.Quantity(line.PricingQuantity,
+                        MoneyRounding.QuantityDecimals(line.PricingUnit) == 3 ? "0.000" : Qty)]);
                 if (priced) cells.AddRange([ReportCell.Money(line.Rate), ReportCell.Money(line.Amount)]);
                 rows.Add(new ReportRow(cells));
             }
@@ -146,7 +146,7 @@ public static partial class ProjectReports
         [
             (index + 1).ToString(CultureInfo.InvariantCulture), line.Code, Clean(line.Specification) + (line.Status.Length > 0 ? $" ({line.Status})" : ""),
             Unit(line.Unit), ReportCell.Money(line.Rate),
-            ReportCell.Quantity(line.PreviousQuantity), ReportCell.Quantity(line.ThisQuantity), ReportCell.Quantity(line.UpToDateQuantity()),
+            Billed(line.PreviousQuantity, line.Unit), Billed(line.ThisQuantity, line.Unit), Billed(line.UpToDateQuantity(), line.Unit),
             ReportCell.Money(line.PreviousAmount), ReportCell.Money(line.ThisAmount), ReportCell.Money(line.UpToDateAmount())
         ])).ToList();
         abstractRows.Add(new ReportRow(["", "", "Total (₹)", "", "", "", "", "",
@@ -169,8 +169,8 @@ public static partial class ProjectReports
                 beyond.Select(line => new ReportRow(
                 [
                     line.Code, Clean(line.Specification), Unit(line.Unit), line.Additional ? "Additional item" : "Additional quantity", line.Reference,
-                    ReportCell.Quantity(line.AgreedQuantity), ReportCell.Quantity(line.UpToDateQuantity()),
-                    ReportCell.Quantity(line.Additional ? line.UpToDateQuantity() : line.ExcessQuantity), ReportCell.Money(line.Rate),
+                    Billed(line.AgreedQuantity, line.Unit), Billed(line.UpToDateQuantity(), line.Unit),
+                    Billed(line.Additional ? line.UpToDateQuantity() : line.ExcessQuantity, line.Unit), ReportCell.Money(line.Rate),
                     ReportCell.Money(line.Additional ? line.UpToDateAmount() : line.ExcessAmount)
                 ])).ToList()));
         var works = BillPricing.Works(bill, agreement, []).ToDictionary(work => work.SourceId);
@@ -219,6 +219,10 @@ public static partial class ProjectReports
 
     // ---------------------------------------------------------------------------------------------- Shared
 
+    /// <summary>A billed quantity to the decimals it is multiplied by its rate with.</summary>
+    private static ReportCell Billed(decimal? value, string unit) =>
+        ReportCell.Quantity(value, MoneyRounding.QuantityDecimals(unit) == 3 ? "0.000" : Qty);
+
     /// <summary>Measurement book table: an item heading, then Sl, description, Nos, L, B, H and signed quantity rows, then the net.</summary>
     private static ReportTable Measurements(string title, IEnumerable<(string Code, DraftItem Item)> items)
     {
@@ -234,10 +238,15 @@ public static partial class ProjectReports
                 IReadOnlyList<string> values = row.Evidence is { Xref: not null } ? XrefMeasure.Sizes(item, row) : [row.A, row.B, row.C];
                 var slots = Slots(template);
                 var placed = new string[3];
-                for (var field = 0; field < slots.Length; field++) placed[slots[field]] = values[field];
+                var direct = "";
+                for (var field = 0; field < slots.Length; field++)
+                    if (slots[field] >= 0) placed[slots[field]] = values[field];
+                    // The Quantity column shows a direct value; with several numbers, say what each one is.
+                    else if (row.Count.Trim() != "1" && decimal.TryParse(values[field], NumberStyles.Number, CultureInfo.InvariantCulture, out var each))
+                        direct = $" ({each.ToString(Qty, CultureInfo.InvariantCulture)} {Unit(template.Fields[field].Unit)} each)";
                 rows.Add(new ReportRow(
                 [
-                    index.ToString(CultureInfo.InvariantCulture), (row.Deduct ? "Less: " : "") + row.Description, row.Count,
+                    index.ToString(CultureInfo.InvariantCulture), (row.Deduct ? "Less: " : "") + row.Description + direct, row.Count,
                     placed[0] ?? "", placed[1] ?? "", placed[2] ?? "",
                     ReportCell.Quantity(sheet.Rows.GetValueOrDefault(row.Id)?.Quantity, Qty)
                 ]));
@@ -255,6 +264,7 @@ public static partial class ProjectReports
         var used = new bool[3];
         return template.Fields.Select(field =>
         {
+            if (field.Label is "Area" or "Volume" or "Mass") return -1;
             int? slot = field.Label switch
             {
                 "Length" => 0, "Breadth" or "Width" => 1, "Height" or "Depth" => 2, "Thickness" => hasHeight ? 1 : 2, _ => null

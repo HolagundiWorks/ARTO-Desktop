@@ -156,7 +156,7 @@ public static class BillPricing
                 if (sheet.Net is not { } net) { quantity = null; status = sheet.Diagnostic ?? "Resolve the invalid or incomplete rows."; }
                 else
                 {
-                    try { quantity = MeasurementCalculator.ConvertQuantity(net, MeasurementTemplate.Find(item.Template).Unit, work.Unit); }
+                    try { quantity = MoneyRounding.Quantity(MeasurementCalculator.ConvertQuantity(net, MeasurementTemplate.Find(item.Template).Unit, work.Unit), work.Unit); }
                     catch (ArgumentException error) { quantity = null; status = error.Message; }
                     if (sheet.Diagnostic is { } warning) status = warning;
                 }

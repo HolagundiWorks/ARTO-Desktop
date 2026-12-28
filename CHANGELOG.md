@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Amounts can be checked by hand**: an amount is the shown quantity times the rate. Approved revisions keep their amounts.
+- A takeoff from ARTO Draft no longer repeats the item's name, the estimate that follows an approved one is numbered, and the measurement sheet no longer prints direct areas and volumes under Length.
+- **ARTO Launcher as server or client**: one office PC keeps the company, users and projects, and other PCs sign in to it.
 - COBIT is released from its own repository, COBIT-Desktop, and its Support page opens that one.
 
 - **Side pane and command box**: the side panel is a strip of icons that opens under the pointer, the workspace is framed, and a box below it (Ctrl+K) opens a page or runs a menu command.

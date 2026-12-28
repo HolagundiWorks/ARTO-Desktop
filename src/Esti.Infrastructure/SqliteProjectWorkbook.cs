@@ -96,7 +96,9 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
         if (project.Details.Profile.Sync is not { File: { Length: > 0 } linked } sync || File.Exists(linked)) return project;
         var folder = Path.GetDirectoryName(Path.GetFullPath(workbook))!;
         var name = Path.GetFileName(linked);
-        var found = new[] { Path.Combine(folder, ProjectFolders.Drawings, name), Path.Combine(folder, name) }.FirstOrDefault(File.Exists);
+        var found = new[] { Path.Combine(folder, ProjectFolders.Drawings, name), Path.Combine(folder, name) }.FirstOrDefault(File.Exists)
+            // An older project's drawing folder has a name of its own.
+            ?? (Directory.Exists(folder) ? Directory.GetDirectories(folder).Select(inner => Path.Combine(inner, name)).FirstOrDefault(File.Exists) : null);
         return found is null ? project : project with
         {
             Details = project.Details with { Profile = project.Details.Profile with { Sync = sync with { File = found } } }

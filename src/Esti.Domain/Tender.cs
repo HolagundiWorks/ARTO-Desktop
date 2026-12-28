@@ -36,7 +36,7 @@ public sealed record TenderPackage(string TenderId, string ProjectName, string E
                 sheet = sheet with { Rows = [new MeasurementRow("1", "Quantity as issued", false, "1", "", "", "",
                     $"{quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)} {MeasurementTemplate.Find(sheet.Template).Unit}", "")] };
             return new TenderItem(sheet, line.Code, line.Description, line.PricingUnit,
-                decimal.Round(MeasurementCalculator.ConvertQuantity(quantity, line.QuantityUnit, line.PricingUnit), 3, MidpointRounding.AwayFromZero));
+                MoneyRounding.Quantity(MeasurementCalculator.ConvertQuantity(quantity, line.QuantityUnit, line.PricingUnit), line.PricingUnit));
         }).ToArray();
         return new TenderPackage(Guid.NewGuid().ToString("D"), issue.Project.Details.Name, issue.EstimateId, issue.Estimate.Name,
             issue.Revision, issuedBy.Trim(), dueDate.Trim(), instructions.Trim(), items)

@@ -82,6 +82,7 @@ Section "Uninstall"
   DeleteRegKey HKCU "${UNINSTKEY}"
  files:
   Delete "$INSTDIR\suite-smoke.flag"
+  Delete "$INSTDIR\client.mode"
   !include "${FILES}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

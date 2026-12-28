@@ -87,6 +87,25 @@ public sealed class OfficeClient
     public async Task<SiteProject[]> SiteProjects(CancellationToken cancel = default) =>
         SiteJson.Read<SiteProject[]>(Encoding.UTF8.GetString((await Send(new("site-projects"), null, cancel)).File), "reply of the office server");
 
+    /// <summary>The company as ARTO Launcher shows it. Project places are relative to the shared projects folder.</summary>
+    public async Task<DeskState> Desk(CancellationToken cancel = default) =>
+        JsonSerializer.Deserialize<DeskState>((await Send(new("desk"), null, cancel)).File)
+        ?? throw new InvalidDataException("The server sent nothing.");
+
+    /// <summary>Creates a project on the server and returns the name it is listed by.</summary>
+    public async Task<string> CreateProject(Domain.ProjectDetails details, CancellationToken cancel = default) =>
+        (await Send(new("desk-create"), JsonSerializer.SerializeToUtf8Bytes(details), cancel)).Reply.Version;
+
+    public Task SaveProject(string name, Domain.ProjectDetails details, CancellationToken cancel = default) =>
+        Send(new("desk-save", Name: name), JsonSerializer.SerializeToUtf8Bytes(details), cancel);
+
+    /// <summary>A project's drawing folder, relative to the shared projects folder.</summary>
+    public async Task<string> DrawingFolder(string name, CancellationToken cancel = default) =>
+        (await Send(new("desk-folder", Name: name), null, cancel)).Reply.Version;
+
+    public Task ChangeUser(DeskUserChange change, CancellationToken cancel = default) =>
+        Send(new("desk-user"), JsonSerializer.SerializeToUtf8Bytes(change), cancel);
+
     private async Task<(OfficeReply Reply, byte[] File)> Send(OfficeRequest request, byte[]? file, CancellationToken cancel)
     {
         (OfficeReply, byte[]) result = default;

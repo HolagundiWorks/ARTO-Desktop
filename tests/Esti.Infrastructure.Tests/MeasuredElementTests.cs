@@ -305,10 +305,10 @@ public sealed class MeasuredElementTests
             Assert.Equal(3.0153m, MeasurementCalculator.Calculate(item).Net);
             Assert.Equal(work, Assert.Single(workbook.OpenReadOnly(path).Resources));
             var approval = workbook.Approve(path, saved.Id, estimate.Id, draft.Version, "Fixture approver");
-            Assert.Equal(301.53m, approval.Pricing.Total);
+            Assert.Equal(302.00m, approval.Pricing.Total); // 3.02 m³ as shown, at 100
             workbook.Save(path, saved with { Details = saved.Details with { Profile = profile with { BuildingSetup = Buildings(4m) } } });
             Assert.Equal(3.0153m, MeasurementCalculator.Calculate(Assert.Single(workbook.ReadDraft(path, saved.Id, estimate.Id).Items)).Net);
-            Assert.Equal(301.53m, Assert.Single(workbook.ReadApprovals(path, saved.Id, estimate.Id)).Pricing.Total);
+            Assert.Equal(302.00m, Assert.Single(workbook.ReadApprovals(path, saved.Id, estimate.Id)).Pricing.Total);
             Assert.Throws<InvalidOperationException>(() => workbook.CreateEstimateFromElements(path, saved, estimate.Details));
         }
         finally { root.Delete(recursive: true); }

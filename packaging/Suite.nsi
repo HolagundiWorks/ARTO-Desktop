@@ -44,6 +44,21 @@ Section "ARTO Launcher (projects and apps)" SecLauncher
   SectionIn RO
   !insertmacro RunSetup "${LAUNCHERSETUP}" "Arto.Launcher" "ARTO Launcher"
 SectionEnd
+; Unticked, this PC holds the company itself and can serve it to the others.
+Section /o "This PC is a client of an ARTO server" SecClient
+SectionEnd
+Section "-launcher mode"
+  StrCpy $2 "$LOCALAPPDATA\Programs\ARTO Suite\Arto.Launcher\app"
+  ${If} $SmokeRoot != ""
+    StrCpy $2 "$SmokeRoot\Arto.Launcher\app"
+  ${EndIf}
+  ${If} ${SectionIsSelected} ${SecClient}
+    FileOpen $3 "$2\client.mode" w
+    FileClose $3
+  ${Else}
+    Delete "$2\client.mode"
+  ${EndIf}
+SectionEnd
 Section "ARTO (estimates, quantities and drawing register)" SecArto
   !insertmacro RunSetup "${ARTOSETUP}" "Arto" "ARTO"
 SectionEnd
@@ -54,6 +69,7 @@ Section "ARTO Sheets (sheet sets and PDF issues)" SecSheets
   !insertmacro RunSetup "${SHEETSSETUP}" "Arto.Sheets" "ARTO Sheets"
 SectionEnd
 
+; /CLIENT sets up a client PC in a silent install. A PC already set up as one stays one.
 Function .onInit
   ${IfNot} ${IsNativeAMD64}
     SetErrorLevel 2
@@ -70,5 +86,13 @@ Function .onInit
       SetErrorLevel 2
       Abort "/Smoke needs /D=<folder>."
     ${EndIf}
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $0 "/CLIENT" $1
+  ${IfNot} ${Errors}
+    !insertmacro SelectSection ${SecClient}
+  ${ElseIf} $SmokeRoot == ""
+  ${AndIf} ${FileExists} "$LOCALAPPDATA\Programs\ARTO Suite\Arto.Launcher\app\client.mode"
+    !insertmacro SelectSection ${SecClient}
   ${EndIf}
 FunctionEnd

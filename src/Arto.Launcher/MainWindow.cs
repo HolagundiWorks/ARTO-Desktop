@@ -20,17 +20,21 @@ internal sealed partial class MainWindow : Window
     private readonly TextBlock company = new();
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(16, 4, 16, 6) };
     private readonly Dictionary<(SuiteApp, string), (Process Process, ProjectUse? Use)> running = [];
-    private Company data = null!;
-    private IReadOnlyList<Entry> projects = [];
-    private CompanyUser? user;
+    private IDesk? desk;
+    private StackPanel actions = null!;
+    private IReadOnlyList<DeskProject> projects = [];
+    private readonly bool isClient;
+    private bool started;
     private bool dialog;
-    private bool managingUsers;
+    private bool onPage;
 
-    private bool CanEdit => user is null || user.Role != UserRole.Viewer;
+    private bool CanEdit => desk is not null && desk.Role != UserRole.Viewer;
 
-    public MainWindow()
+    /// <param name="client">A client PC connects to a server; otherwise the company is on this PC.</param>
+    public MainWindow(bool client)
     {
-        Title = "ARTO Launcher";
+        isClient = client;
+        Title = client ? "ARTO Launcher" : "ARTO Launcher Server";
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "arto.ico"));
         AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.Light;
         AppWindow.Resize(new(1180, 760));
@@ -39,17 +43,19 @@ internal sealed partial class MainWindow : Window
         // The launcher holds the mark that says a project is open here, so it stays until its apps are closed.
         AppWindow.Closing += (_, args) =>
         {
-            if (!running.Values.Any(open => !open.Process.HasExited)) return;
+            var apps = running.Values.Any(open => !open.Process.HasExited);
+            if (!apps && server is null) return;
             args.Cancel = true;
             if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter window) window.Minimize();
-            status.Text = "ARTO Launcher stays open while the apps it started are open.";
+            status.Text = apps ? "ARTO Launcher stays open while the apps it started are open."
+                : "ARTO Launcher stays open while it is serving other PCs. To close it, choose Server, then Stop serving.";
         };
         root.Loaded += async (_, _) => await Start();
         // Another app may have changed a project while the launcher was in the background.
-        Activated += (_, args) => { if (args.WindowActivationState != WindowActivationState.Deactivated && data is not null && !dialog && !managingUsers) Reload(Selected?.File); };
+        Activated += (_, args) => { if (args.WindowActivationState != WindowActivationState.Deactivated && desk is not null && !dialog && !onPage) _ = Reload(Selected?.Key); };
     }
 
-    private Entry? Selected => list.SelectedItem as Entry;
+    private DeskProject? Selected => list.SelectedItem as DeskProject;
 
     private static object Resource(string key) => Application.Current.Resources[key];
 
@@ -72,7 +78,7 @@ internal sealed partial class MainWindow : Window
     private void Try(Action act)
     {
         try { act(); }
-        catch (Exception error) when (Company.Expected(error)) { status.Text = error.Message; }
+        catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
     }
 
     private void Build()
@@ -91,11 +97,15 @@ internal sealed partial class MainWindow : Window
         company.Foreground = (Brush)Resource("EstiTextSecondary");
         title.Children.Add(company);
         header.Children.Add(title);
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         actions.Children.Add(Command("New project", () => _ = NewProject(), primary: true));
-        actions.Children.Add(Command("Add existing…", () => _ = AddExisting()));
-        actions.Children.Add(Command("Company…", () => _ = ChangeCompany()));
-        actions.Children.Add(Command("Users…", ShowUsers));
+        if (!isClient)
+        {
+            actions.Children.Add(Command("Add existing…", () => _ = AddExisting()));
+            actions.Children.Add(Command("Company…", () => _ = ChangeCompany()));
+        }
+        actions.Children.Add(Command("Users…", () => _ = ShowUsers()));
+        actions.Children.Add(isClient ? Command("Disconnect", ShowConnect) : Command("Server…", ShowServer));
         Grid.SetColumn(actions, 1);
         header.Children.Add(actions);
         root.Children.Add(header);
@@ -107,7 +117,7 @@ internal sealed partial class MainWindow : Window
         left.RowDefinitions.Add(new() { Height = GridLength.Auto });
         left.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         search.Margin = new(8);
-        search.TextChanged += (_, _) => Filter(Selected?.File);
+        search.TextChanged += (_, _) => Filter(Selected?.Key);
         AutomationProperties.SetName(list, "Projects");
         list.SelectionChanged += (_, _) => ShowDetail();
         Grid.SetRow(list, 1);
@@ -125,30 +135,57 @@ internal sealed partial class MainWindow : Window
 
     private async Task Start()
     {
-        if (data is not null) return;
+        if (started) return;
+        started = true;
         try
         {
-            var arto = SuiteApps.Find(SuiteApp.Arto, AppContext.BaseDirectory);
-            data = new Company(arto is null ? null : Path.GetDirectoryName(arto));
-            if (data.Accounts.Required && !await SignIn(data.Accounts)) { Close(); return; }
-            Reload(null);
+            if (isClient)
+            {
+                ShowConnect();
+                return;
+            }
+            var local = NewLocalDesk();
+            if (local.Accounts.Required)
+            {
+                if (await SignIn(local.Accounts) is not { } who) { Close(); return; }
+                local.SignedIn(who);
+            }
+            desk = local;
+            StartIfServing();
+            await Reload(null);
         }
-        catch (Exception error) when (Company.Expected(error)) { status.Text = error.Message; }
+        catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
     }
 
-    private void Reload(string? select)
+    private static LocalDesk NewLocalDesk()
     {
-        Try(() =>
+        var arto = SuiteApps.Find(SuiteApp.Arto, AppContext.BaseDirectory);
+        return new(arto is null ? null : Path.GetDirectoryName(arto));
+    }
+
+    private void Enable(bool on)
+    {
+        foreach (var button in actions.Children.OfType<Button>()) button.IsEnabled = on;
+    }
+
+    private async Task Reload(string? select)
+    {
+        if (desk is not { } from) return;
+        try
         {
-            var name = data.Name;
+            var state = await from.Read();
+            // Another server or company may have been chosen while this one was read.
+            if (from != desk) return;
             company.Text = string.Join(" · ", new[]
             {
-                name, data.Folder, data.OnNetwork ? "network folder" : "",
-                user is null ? "" : $"signed in as {user.Name} ({user.Role})"
+                state.Company, from is LocalDesk local ? local.Folder : ((RemoteDesk)from).Address,
+                from is LocalDesk { OnNetwork: true } ? "network folder" : "", server is null ? "" : "serving",
+                from.User.Length == 0 ? "" : $"signed in as {from.User} ({from.Role})"
             }.Where(part => part.Length > 0));
-            projects = data.Projects();
+            projects = state.Projects;
             Filter(select);
-        });
+        }
+        catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
     }
 
     private void Filter(string? select)
@@ -157,13 +194,14 @@ internal sealed partial class MainWindow : Window
         var shown = projects.Where(entry => wanted.Length == 0 || entry.Title.Contains(wanted, StringComparison.OrdinalIgnoreCase)
             || (entry.Project?.Details.Client.Contains(wanted, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
         list.ItemsSource = shown;
-        list.SelectedItem = shown.FirstOrDefault(entry => entry.File == select) ?? shown.FirstOrDefault();
+        list.SelectedItem = shown.FirstOrDefault(entry => entry.Key == select) ?? shown.FirstOrDefault();
         ShowDetail();
     }
 
     private void ShowDetail()
     {
-        managingUsers = false;
+        if (desk is null) return;
+        onPage = false;
         detail.Children.Clear();
         if (Selected is not { } entry)
         {
@@ -171,11 +209,12 @@ internal sealed partial class MainWindow : Window
             return;
         }
         detail.Children.Add(Text(entry.Title, heading: true));
+        if (entry.Problem.Length > 0) detail.Children.Add(Text(entry.Problem));
         if (entry.Project is not { } project)
         {
-            detail.Children.Add(Text(entry.Problem));
             detail.Children.Add(Text(entry.File, caption: true));
-            detail.Children.Add(Command("Remove from list", () => { data.Remove(entry.File); Reload(null); }, enabled: CanEdit));
+            if (desk is LocalDesk broken)
+                detail.Children.Add(Command("Remove from list", () => { broken.Company.Workspace.Remove(entry.File); _ = Reload(null); }, enabled: CanEdit));
             return;
         }
 
@@ -183,7 +222,8 @@ internal sealed partial class MainWindow : Window
         foreach (var (app, label) in new[] { (SuiteApp.Arto, "ARTO"), (SuiteApp.Draft, "ARTO Draft"), (SuiteApp.Sheets, "ARTO Sheets") })
         {
             var installed = SuiteApps.Find(app, AppContext.BaseDirectory) is not null;
-            var button = Command($"Open in {label}", () => _ = Launch(app, entry), primary: app == SuiteApp.Arto, enabled: installed);
+            var button = Command($"Open in {label}", () => _ = Launch(app, entry), primary: app == SuiteApp.Arto,
+                enabled: installed && entry.File.Length > 0);
             if (!installed) ToolTipService.SetToolTip(button, $"{label} is not installed.");
             apps.Children.Add(button);
         }
@@ -198,8 +238,7 @@ internal sealed partial class MainWindow : Window
             ("Project code", about.Number), ("Location", about.Location), ("Client", about.Client),
             ("Client address", about.Profile.ClientAddress), ("Client contact", about.Profile.ClientContact),
             ("Units", about.Profile.UnitSystem.Length == 0 ? "Not chosen" : $"{about.Profile.UnitSystem}, drawings in {about.Profile.DrawingUnit}"),
-            ("Drawing folder", ProjectFolders.DrawingFolder(project) ?? "Made when a drawing app first opens the project"),
-            ("Project file", entry.File)
+            ("Project folder", entry.File.Length == 0 ? "" : Path.GetDirectoryName(entry.File)!)
         })
         {
             rows.RowDefinitions.Add(new() { Height = GridLength.Auto });
@@ -219,58 +258,55 @@ internal sealed partial class MainWindow : Window
         manage.Children.Add(Command("Edit details…", () => _ = Edit(entry), enabled: CanEdit));
         manage.Children.Add(Command("Open folder", () =>
         {
-            var folder = Path.GetDirectoryName(entry.File)!;
-            using var opened = Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
-        }));
-        manage.Children.Add(Command("Remove from list", () => _ = Remove(entry), enabled: CanEdit));
+            using var opened = Process.Start(new ProcessStartInfo(Path.GetDirectoryName(entry.File)!) { UseShellExecute = true });
+        }, enabled: entry.File.Length > 0));
+        if (desk is LocalDesk) manage.Children.Add(Command("Remove from list", () => _ = Remove(entry), enabled: CanEdit));
         detail.Children.Add(manage);
     }
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr window);
 
-    private async Task Launch(SuiteApp app, Entry entry)
+    private async Task Launch(SuiteApp app, DeskProject entry)
     {
+        if (desk is not { } from) return;
         try
         {
             // A second copy of an app on the same project would fight the first over its changes.
-            if (running.TryGetValue((app, entry.File), out var open) && !open.Process.HasExited)
+            if (running.TryGetValue((app, entry.Key), out var open) && !open.Process.HasExited)
             {
                 open.Process.Refresh();
                 SetForegroundWindow(open.Process.MainWindowHandle);
                 return;
             }
             var program = SuiteApps.Find(app, AppContext.BaseDirectory) ?? throw new InvalidOperationException("That app is not installed.");
+            if (!File.Exists(entry.File))
+                throw new InvalidOperationException($"This PC cannot reach the project at {entry.File}. Check the shared folder.");
             var use = ProjectUse.Take(Path.GetDirectoryName(entry.File)!, app,
-                $"{user?.Name ?? Environment.UserName} on {Environment.MachineName}", out var holder);
+                $"{(from.User.Length > 0 ? from.User : Environment.UserName)} on {Environment.MachineName}", out var holder);
             if (use is null && !await Confirm("Already open",
                 $"{holder} has this project open in the same app. Changes made by one of you can overwrite the other's.",
                 "Open anyway")) return;
             try
             {
-                var target = entry.File;
-                if (app != SuiteApp.Arto)
-                {
-                    var linked = entry.Project is { } known && ProjectFolders.DrawingFolder(known) is { } there && Directory.Exists(there);
-                    if (!linked && !CanEdit) throw new InvalidOperationException("This project has no drawing folder yet, and a viewer cannot make one.");
-                    target = data.DrawingFolder(entry.File);
-                }
+                if (app == SuiteApp.Arto) await TakeRecords();
+                var target = app == SuiteApp.Arto ? entry.File : await from.DrawingFolder(entry);
                 var start = new ProcessStartInfo(program) { WorkingDirectory = Path.GetDirectoryName(program)! };
                 start.ArgumentList.Add(target);
-                var started = Process.Start(start) ?? throw new InvalidOperationException("The app did not start.");
-                running[(app, entry.File)] = (started, use);
-                started.EnableRaisingEvents = true;
-                started.Exited += (_, _) => use?.Dispose();
+                var begun = Process.Start(start) ?? throw new InvalidOperationException("The app did not start.");
+                running[(app, entry.Key)] = (begun, use);
+                begun.EnableRaisingEvents = true;
+                begun.Exited += (_, _) => use?.Dispose();
             }
             catch
             {
                 use?.Dispose();
                 throw;
             }
-            Reload(entry.File);
+            await Reload(entry.Key);
             status.Text = $"Opening {entry.Title}…";
         }
-        catch (Exception error) when (Company.Expected(error)) { status.Text = error.Message; }
+        catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
     }
 
     private async Task<ContentDialogResult> Show(ContentDialog shown)
@@ -281,7 +317,7 @@ internal sealed partial class MainWindow : Window
         finally { dialog = false; }
     }
 
-    private async Task<bool> SignIn(CompanyAccounts accounts)
+    private async Task<CompanyUser?> SignIn(CompanyAccounts accounts)
     {
         var name = new TextBox { Header = "User name" };
         var password = new PasswordBox { Header = "Password" };
@@ -311,20 +347,19 @@ internal sealed partial class MainWindow : Window
             }
             deferral.Complete();
         };
-        if (await Show(ask) != ContentDialogResult.Primary || found is null) return false;
-        user = found;
-        return true;
+        return await Show(ask) == ContentDialogResult.Primary ? found : null;
     }
 
     private async Task ChangeCompany()
     {
+        if (desk is not LocalDesk local) return;
         try
         {
             if (await new FolderPicker(AppWindow.Id).PickSingleFolderAsync() is not { } picked) return;
             var create = !CompanyWorkspace.IsCompany(picked.Path);
             if (create)
             {
-                if (user is not null && user.Role != UserRole.Administrator)
+                if (local.Role != UserRole.Administrator)
                     throw new InvalidOperationException("Only an administrator can set up a new company.");
                 if (await Show(new ContentDialog
                 {
@@ -333,18 +368,21 @@ internal sealed partial class MainWindow : Window
                 }) != ContentDialogResult.Primary) return;
             }
             var accounts = new CompanyAccounts(picked.Path);
-            var before = user;
-            user = null;
+            CompanyUser? who = null;
             // A protected company is signed in to before it replaces the open one.
-            if (!create && accounts.Required && !await SignIn(accounts)) { user = before; return; }
-            data.Use(picked.Path, create);
-            Reload(null);
+            if (!create && accounts.Required && (who = await SignIn(accounts)) is null) return;
+            StopServing();
+            local.Use(picked.Path, create);
+            local.SignedIn(who);
+            StartIfServing();
+            await Reload(null);
         }
-        catch (Exception error) when (Company.Expected(error)) { status.Text = error.Message; }
+        catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
     }
 
     private async Task AddExisting()
     {
+        if (desk is not LocalDesk local) return;
         try
         {
             if (!CanEdit) throw new InvalidOperationException("A viewer cannot add projects.");
@@ -353,19 +391,20 @@ internal sealed partial class MainWindow : Window
             picker.FileTypeFilter.Add(".esti");
             picker.FileTypeFilter.Add(ProjectSync.Extension);
             if (await picker.PickSingleFileAsync() is not { } picked) return;
-            Reload(data.Add(picked.Path));
+            await Reload(local.Company.Add(picked.Path));
         }
-        catch (Exception error) when (Company.Expected(error)) { status.Text = error.Message; }
+        catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
     }
 
-    private async Task Remove(Entry entry)
+    private async Task Remove(DeskProject entry)
     {
+        if (desk is not LocalDesk local) return;
         if (await Show(new ContentDialog
         {
             Title = "Remove from list", Content = Text($"Take {entry.Title} off the company's list? Its files stay where they are."),
             PrimaryButtonText = "Remove", CloseButtonText = "Cancel"
         }) != ContentDialogResult.Primary) return;
-        Try(() => { data.Remove(entry.File); Reload(null); });
+        Try(() => { local.Company.Workspace.Remove(entry.File); _ = Reload(null); });
     }
 
     private static TextBox Field(Panel panel, string header, string value = "")
@@ -375,14 +414,9 @@ internal sealed partial class MainWindow : Window
         return box;
     }
 
-    private async Task Edit(Entry entry)
+    private async Task Edit(DeskProject entry)
     {
-        // ARTO holds the project's version while it has it open, so a change from here would make its next save fail.
-        if (running.TryGetValue((SuiteApp.Arto, entry.File), out var open) && !open.Process.HasExited)
-        {
-            status.Text = "Close this project in ARTO before editing its details here.";
-            return;
-        }
+        if (desk is not { } from) return;
         var about = entry.Project!.Details;
         var panel = new StackPanel { Spacing = 8, Width = 420 };
         var name = Field(panel, "Project name", about.Name);
@@ -397,29 +431,31 @@ internal sealed partial class MainWindow : Window
             Title = "Edit details", Content = new ScrollViewer { Content = panel }, PrimaryButtonText = "Save",
             CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary
         };
-        edit.PrimaryButtonClick += (_, args) =>
+        edit.PrimaryButtonClick += async (_, args) =>
         {
+            var deferral = args.GetDeferral();
             try
             {
-                data.Save(entry.File, about with
+                await from.Save(entry, about with
                 {
                     Name = name.Text, Location = location.Text, Client = client.Text,
                     Profile = about.Profile with { ClientAddress = address.Text, ClientContact = contact.Text }
                 });
             }
-            catch (Exception error) when (Company.Expected(error))
+            catch (Exception error) when (CompanyDesk.Expected(error))
             {
                 said.Text = error.Message;
                 args.Cancel = true;
             }
+            deferral.Complete();
         };
-        if (await Show(edit) == ContentDialogResult.Primary) Reload(entry.File);
+        if (await Show(edit) == ContentDialogResult.Primary) await Reload(entry.Key);
     }
 
     /// <summary>Three steps: the project, the client, then units and where it is kept.</summary>
     private async Task NewProject()
     {
-        if (data is null) return;
+        if (desk is not { } from) return;
         if (!CanEdit) { status.Text = "A viewer cannot create projects."; return; }
         var steps = new[] { new StackPanel { Spacing = 8 }, new StackPanel { Spacing = 8 }, new StackPanel { Spacing = 8 } };
         var name = Field(steps[0], "Project name");
@@ -437,15 +473,20 @@ internal sealed partial class MainWindow : Window
         };
         steps[2].Children.Add(system);
         steps[2].Children.Add(unit);
-        var parent = Field(steps[2], "Make the project folder in", data.ProjectsFolder);
-        var browse = new Button { Content = "Browse…" };
-        browse.Click += async (_, _) =>
+        var parent = new TextBox { Header = "Make the project folder in", Text = (from as LocalDesk)?.ProjectsFolder ?? "", IsSpellCheckEnabled = false };
+        if (from is LocalDesk)
         {
-            if (await new FolderPicker(AppWindow.Id).PickSingleFolderAsync() is { } picked) parent.Text = picked.Path;
-        };
-        steps[2].Children.Add(browse);
-        steps[2].Children.Add(Text("Others on the network see the project when it is kept in the company's projects folder "
-            + "and that company folder is on a shared drive.", caption: true));
+            steps[2].Children.Add(parent);
+            var browse = new Button { Content = "Browse…" };
+            browse.Click += async (_, _) =>
+            {
+                if (await new FolderPicker(AppWindow.Id).PickSingleFolderAsync() is { } picked) parent.Text = picked.Path;
+            };
+            steps[2].Children.Add(browse);
+        }
+        steps[2].Children.Add(Text(from is LocalDesk
+            ? "Client PCs open only the projects kept in the company's projects folder."
+            : "The project is made in the server's projects folder.", caption: true));
 
         var titles = new[] { "Project", "Client", "Units and folder" };
         var heading = Text("");
@@ -469,7 +510,7 @@ internal sealed partial class MainWindow : Window
             said.Text = "";
         }
         wizard.SecondaryButtonClick += (_, args) => { args.Cancel = true; step = Math.Max(0, step - 1); Show3(); };
-        wizard.PrimaryButtonClick += (_, args) =>
+        wizard.PrimaryButtonClick += async (_, args) =>
         {
             if (step == 0 && name.Text.Trim().Length == 0)
             {
@@ -484,10 +525,11 @@ internal sealed partial class MainWindow : Window
                 Show3();
                 return;
             }
+            var deferral = args.GetDeferral();
             try
             {
-                if (!Path.IsPathFullyQualified(parent.Text)) throw new ArgumentException("Give the folder as a full path.");
-                made = data.Create(new ProjectDetails(code.Text, name.Text, location.Text, client.Text)
+                if (from is LocalDesk && !Path.IsPathFullyQualified(parent.Text)) throw new ArgumentException("Give the folder as a full path.");
+                made = await from.Create(new ProjectDetails(code.Text, name.Text, location.Text, client.Text)
                 {
                     Profile = new ProjectProfile(ClientAddress: address.Text, ClientContact: contact.Text)
                     {
@@ -496,17 +538,18 @@ internal sealed partial class MainWindow : Window
                     }
                 }, parent.Text);
             }
-            catch (Exception error) when (Company.Expected(error))
+            catch (Exception error) when (CompanyDesk.Expected(error))
             {
                 args.Cancel = true;
                 said.Text = error.Message;
             }
+            deferral.Complete();
         };
         Show3();
         if (await Show(wizard) == ContentDialogResult.Primary && made.Length > 0)
         {
             search.Text = "";
-            Reload(made);
+            await Reload(made);
             status.Text = "Project created.";
         }
     }

@@ -490,7 +490,8 @@ public sealed partial class ProjectWindow
         }
 
         static string Number(decimal? value) => MeasurementBook.Money(value);
-        static string Quantity(decimal? value, string unit) => value is { } number ? $"{MeasurementBook.Money(number)} {unit}" : "—";
+        static string Quantity(decimal? value, string unit) => value is { } number
+            ? $"{number.ToString("N" + MoneyRounding.QuantityDecimals(unit), CultureInfo.GetCultureInfo("en-IN"))} {unit}" : "—";
     }
 
     private void EditRate(Estimate estimate, DraftEstimate draft, DraftItem item, IReadOnlyList<WorkDefinition> resources)

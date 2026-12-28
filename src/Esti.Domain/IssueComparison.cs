@@ -37,7 +37,7 @@ public static class IssueComparison
         {
             if (!rates.Remove(line.ItemId,out var rate))
                 return new TenderLine(line.ItemId,line.Description,"Missing return",line.PricingUnit,null,null);
-            var quantity = MeasurementCalculator.ConvertQuantity(line.Quantity!.Value,line.QuantityUnit,line.PricingUnit);
+            var quantity = MoneyRounding.Quantity(MeasurementCalculator.ConvertQuantity(line.Quantity!.Value,line.QuantityUnit,line.PricingUnit),line.PricingUnit);
             return new TenderLine(line.ItemId,line.Description,"Matched",line.PricingUnit,rate,
                 MoneyRounding.Round(quantity*rate,policy.Decimals));
         }).ToList();

@@ -49,7 +49,8 @@ public static class CadTakeoffCsv
         {
             var template = Template(row.Unit);
             var quantity = row.Quantity.ToString(CultureInfo.InvariantCulture);
-            var description = $"{row.Work} · {row.Mark} · {row.Type}";
+            var description = string.Join(" · ", new[] { row.Work, row.Mark, row.Type }
+                .Where(part => !string.IsNullOrWhiteSpace(part)).Distinct(StringComparer.OrdinalIgnoreCase));
             var notes = $"{batch.DrawingId:D} · CSV SHA-256 {batch.ContentHash} · Source {row.Source} · " +
                 $"Geometry SHA-256 {row.GeometryHash} · Parent {row.Parent} · {row.Inputs} · {row.Basis}";
             var measurement = new MeasurementRow(Guid.NewGuid().ToString("N"), row.Mark, false,
