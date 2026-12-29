@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Arto.Launcher/Arto.Launcher.csproj" />
+    <Project Path="src/Arto.Office/Arto.Office.csproj" />
     <Project Path="src/Esti.Application/Esti.Application.csproj" />
     <Project Path="src/Esti.Desktop/Esti.Desktop.csproj" />
     <Project Path="src/Esti.Domain/Esti.Domain.csproj" />

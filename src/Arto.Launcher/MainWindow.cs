@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Esti.Domain;
 using Esti.Infrastructure;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -16,7 +17,11 @@ internal sealed partial class MainWindow : Window
     private readonly Grid root = new();
     private readonly ListView list = new();
     private readonly TextBox search = new() { PlaceholderText = "Search projects" };
-    private readonly StackPanel detail = new() { Spacing = 8, Padding = new(24, 16, 24, 16) };
+    private readonly StackPanel detail = new() { Spacing = 8 };
+    private Grid header = null!;
+    private Grid body = null!;
+    private Grid left = null!;
+    private ScrollViewer scroll = null!;
     private readonly TextBlock company = new();
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(16, 4, 16, 6) };
     private readonly Dictionary<(SuiteApp, string), (Process Process, ProjectUse? Use)> running = [];
@@ -37,22 +42,26 @@ internal sealed partial class MainWindow : Window
         Title = client ? "ARTO Launcher" : "ARTO Launcher Server";
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "arto.ico"));
         AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.Light;
-        AppWindow.Resize(new(1180, 760));
         Build();
         Content = root;
-        // The launcher holds the mark that says a project is open here, so it stays until its apps are closed.
+        Settle();
+        // Closing only puts it away; Quit, from the icon by the clock, ends it.
         AppWindow.Closing += (_, args) =>
         {
-            var apps = running.Values.Any(open => !open.Process.HasExited);
-            if (!apps && server is null) return;
+            if (quitting) return;
             args.Cancel = true;
-            if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter window) window.Minimize();
-            status.Text = apps ? "ARTO Launcher stays open while the apps it started are open."
-                : "ARTO Launcher stays open while it is serving other PCs. To close it, choose Server, then Stop serving.";
+            Away();
         };
         root.Loaded += async (_, _) => await Start();
         // Another app may have changed a project while the launcher was in the background.
-        Activated += (_, args) => { if (args.WindowActivationState != WindowActivationState.Deactivated && desk is not null && !dialog && !onPage) _ = Reload(Selected?.Key); };
+        Activated += (_, args) =>
+        {
+            if (args.WindowActivationState == WindowActivationState.Deactivated)
+            {
+                if (!Held) Away();
+            }
+            else if (desk is not null && !dialog && !onPage) _ = Reload(Selected?.Key);
+        };
     }
 
     private DeskProject? Selected => list.SelectedItem as DeskProject;
@@ -88,7 +97,7 @@ internal sealed partial class MainWindow : Window
         root.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new() { Height = GridLength.Auto });
 
-        var header = new Grid { Padding = new(16, 10, 16, 10), ColumnSpacing = 8, BorderBrush = (Brush)Resource("EstiBorder"), BorderThickness = new(0, 0, 0, 1) };
+        header = new Grid { Padding = new(16, 10, 16, 10), ColumnSpacing = 8, BorderBrush = (Brush)Resource("EstiBorder"), BorderThickness = new(0, 0, 0, 1) };
         header.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         var title = new StackPanel();
@@ -98,22 +107,45 @@ internal sealed partial class MainWindow : Window
         title.Children.Add(company);
         header.Children.Add(title);
         actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        actions.Children.Add(Command("New project", () => _ = NewProject(), primary: true));
+        actions.Children.Add(Command("New", () => _ = NewProject(), primary: true));
+        var more = new MenuFlyout();
+        void Item(string text, Action act)
+        {
+            var item = new MenuFlyoutItem { Text = text };
+            item.Click += (_, _) => Try(act);
+            more.Items.Add(item);
+        }
         if (!isClient)
         {
-            actions.Children.Add(Command("Add existing…", () => _ = AddExisting()));
-            actions.Children.Add(Command("Company…", () => _ = ChangeCompany()));
+            Item("Add existing project…", () => _ = AddExisting());
+            Item("Company…", () => _ = ChangeCompany());
         }
-        actions.Children.Add(Command("Users…", () => _ = ShowUsers()));
-        actions.Children.Add(isClient ? Command("Disconnect", ShowConnect) : Command("Server…", ShowServer));
+        if (SuiteApps.Find(SuiteApp.Office, AppContext.BaseDirectory) is { } office)
+            Item("ARTO Office", () =>
+            {
+                using var started = Process.Start(new ProcessStartInfo(office) { WorkingDirectory = Path.GetDirectoryName(office)! });
+                Away();
+            });
+        Item("Users…", () => _ = ShowUsers());
+        if (isClient) Item("Disconnect", ShowConnect);
+        else Item("Server…", ShowServer);
+        Item("Quit", Quit);
+        // The menu is a window of its own, so opening it takes the focus from the panel.
+        more.Opening += (_, _) => picking = true;
+        more.Closed += (_, _) => picking = false;
+        var menu = new Button { Content = "…", Flyout = more, MinHeight = 28 };
+        AutomationProperties.SetName(menu, "More");
+        actions.Children.Add(menu);
         Grid.SetColumn(actions, 1);
         header.Children.Add(actions);
         root.Children.Add(header);
 
-        var body = new Grid();
+        body = new Grid();
         body.ColumnDefinitions.Add(new() { Width = new(340) });
         body.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
-        var left = new Grid { BorderBrush = (Brush)Resource("EstiBorder"), BorderThickness = new(0, 0, 1, 0), Background = (Brush)Resource("EstiLayer") };
+        body.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
+        body.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        left = new Grid { BorderBrush = (Brush)Resource("EstiBorder"), Background = (Brush)Resource("EstiLayer") };
         left.RowDefinitions.Add(new() { Height = GridLength.Auto });
         left.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         search.Margin = new(8);
@@ -124,13 +156,28 @@ internal sealed partial class MainWindow : Window
         left.Children.Add(search);
         left.Children.Add(list);
         body.Children.Add(left);
-        var scroll = new ScrollViewer { Content = detail };
-        Grid.SetColumn(scroll, 1);
+        scroll = new ScrollViewer { Content = detail };
         body.Children.Add(scroll);
         Grid.SetRow(body, 1);
         root.Children.Add(body);
         Grid.SetRow(status, 2);
         root.Children.Add(status);
+    }
+
+    // Full: the list beside what is being worked on. Mini: the list, and under it what opens the chosen project.
+    private void Arrange(bool wide)
+    {
+        // A title bar given back after being taken away is drawn over the top of the window, so room is left for it.
+        header.Padding = wide ? new(16, 36, 16, 10) : new(16, 10, 16, 10);
+        Grid.SetColumnSpan(left, wide ? 1 : 2);
+        Grid.SetRowSpan(left, wide ? 2 : 1);
+        left.BorderThickness = wide ? new(0, 0, 1, 0) : new(0, 0, 0, 1);
+        Grid.SetColumn(scroll, wide ? 1 : 0);
+        Grid.SetColumnSpan(scroll, wide ? 1 : 2);
+        Grid.SetRow(scroll, wide ? 0 : 1);
+        Grid.SetRowSpan(scroll, wide ? 2 : 1);
+        scroll.MaxHeight = wide ? double.PositiveInfinity : 260;
+        detail.Padding = wide ? new(24, 16, 24, 16) : new(16, 8, 16, 8);
     }
 
     private async Task Start()
@@ -202,6 +249,7 @@ internal sealed partial class MainWindow : Window
     {
         if (desk is null) return;
         onPage = false;
+        if (full) SetFull(false);
         detail.Children.Clear();
         if (Selected is not { } entry)
         {
@@ -218,49 +266,46 @@ internal sealed partial class MainWindow : Window
             return;
         }
 
-        var apps = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new(0, 8, 0, 8) };
-        foreach (var (app, label) in new[] { (SuiteApp.Arto, "ARTO"), (SuiteApp.Draft, "ARTO Draft"), (SuiteApp.Model, "ARTO Model") })
+        // Each app's button carries the colour of its logo.
+        var apps = new Grid { ColumnSpacing = 8 };
+        foreach (var (app, label, colour) in new[]
+        {
+            (SuiteApp.Arto, "ARTO", ColorHelper.FromArgb(255, 0x15, 0x80, 0x3D)),
+            (SuiteApp.Draft, "Draft", ColorHelper.FromArgb(255, 0x1D, 0x4E, 0xD8)),
+            (SuiteApp.Model, "Model", ColorHelper.FromArgb(255, 0xC2, 0x41, 0x0C))
+        })
         {
             var installed = SuiteApps.Find(app, AppContext.BaseDirectory) is not null;
-            var button = Command($"Open in {label}", () => _ = Launch(app, entry), primary: app == SuiteApp.Arto,
-                enabled: installed && entry.File.Length > 0);
-            if (!installed) ToolTipService.SetToolTip(button, $"{label} is not installed.");
+            var button = Command(label, () => _ = Launch(app, entry), enabled: installed && entry.File.Length > 0);
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            button.MinHeight = 36;
+            var fill = new SolidColorBrush(colour);
+            var ink = new SolidColorBrush(Colors.White);
+            foreach (var state in new[] { "", "PointerOver", "Pressed" })
+            {
+                button.Resources["ButtonBackground" + state] = fill;
+                button.Resources["ButtonForeground" + state] = ink;
+            }
+            AutomationProperties.SetName(button, $"Open in ARTO {(app == SuiteApp.Arto ? "" : label)}".Trim());
+            ToolTipService.SetToolTip(button, installed ? $"Open in {(app == SuiteApp.Arto ? "ARTO" : "ARTO " + label)}" : "Not installed on this PC.");
+            Grid.SetColumn(button, apps.ColumnDefinitions.Count);
+            apps.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
             apps.Children.Add(button);
         }
         detail.Children.Add(apps);
 
         var about = project.Details;
-        var rows = new Grid { ColumnSpacing = 24, RowSpacing = 6, MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
-        rows.ColumnDefinitions.Add(new() { Width = new(140) });
-        rows.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        foreach (var (label, value) in new[]
-        {
-            ("Project code", about.Number), ("Location", about.Location), ("Client", about.Client),
-            ("Client address", about.Profile.ClientAddress), ("Client contact", about.Profile.ClientContact),
-            ("Units", about.Profile.UnitSystem.Length == 0 ? "Not chosen" : $"{about.Profile.UnitSystem}, drawings in {about.Profile.DrawingUnit}"),
-            ("Project folder", entry.File.Length == 0 ? "" : Path.GetDirectoryName(entry.File)!)
-        })
-        {
-            rows.RowDefinitions.Add(new() { Height = GridLength.Auto });
-            var key = Text(label, caption: true);
-            var said = Text(value.Length == 0 ? "–" : value);
-            said.MaxWidth = 520;
-            said.IsTextSelectionEnabled = true;
-            Grid.SetRow(key, rows.RowDefinitions.Count - 1);
-            Grid.SetRow(said, rows.RowDefinitions.Count - 1);
-            Grid.SetColumn(said, 1);
-            rows.Children.Add(key);
-            rows.Children.Add(said);
-        }
-        detail.Children.Add(rows);
+        var said = Text(string.Join(" · ", new[] { about.Number, about.Client, about.Location }.Where(part => part.Length > 0)), caption: true);
+        detail.Children.Add(said);
+        if (entry.File.Length > 0) ToolTipService.SetToolTip(said, Path.GetDirectoryName(entry.File)!);
 
-        var manage = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new(0, 12, 0, 0) };
-        manage.Children.Add(Command("Edit details…", () => _ = Edit(entry), enabled: CanEdit));
-        manage.Children.Add(Command("Open folder", () =>
+        var manage = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        manage.Children.Add(Command("Edit…", () => _ = Edit(entry), enabled: CanEdit));
+        manage.Children.Add(Command("Folder", () =>
         {
             using var opened = Process.Start(new ProcessStartInfo(Path.GetDirectoryName(entry.File)!) { UseShellExecute = true });
         }, enabled: entry.File.Length > 0));
-        if (desk is LocalDesk) manage.Children.Add(Command("Remove from list", () => _ = Remove(entry), enabled: CanEdit));
+        if (desk is LocalDesk) manage.Children.Add(Command("Remove", () => _ = Remove(entry), enabled: CanEdit));
         detail.Children.Add(manage);
     }
 
@@ -307,6 +352,7 @@ internal sealed partial class MainWindow : Window
             }
             await Reload(entry.Key);
             status.Text = $"Opening {entry.Title}…";
+            if (!full) Away();
         }
         catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
     }
@@ -317,6 +363,13 @@ internal sealed partial class MainWindow : Window
         dialog = true;
         try { return await shown.ShowAsync(); }
         finally { dialog = false; }
+    }
+
+    private async Task<T> Picking<T>(Task<T> pick)
+    {
+        picking = true;
+        try { return await pick; }
+        finally { picking = false; }
     }
 
     private async Task<CompanyUser?> SignIn(CompanyAccounts accounts)
@@ -357,7 +410,7 @@ internal sealed partial class MainWindow : Window
         if (desk is not LocalDesk local) return;
         try
         {
-            if (await new FolderPicker(AppWindow.Id).PickSingleFolderAsync() is not { } picked) return;
+            if (await Picking(new FolderPicker(AppWindow.Id).PickSingleFolderAsync().AsTask()) is not { } picked) return;
             var create = !CompanyWorkspace.IsCompany(picked.Path);
             if (create)
             {
@@ -392,7 +445,7 @@ internal sealed partial class MainWindow : Window
             // A project file, or the database of a folder of drawings that has none yet.
             picker.FileTypeFilter.Add(".esti");
             picker.FileTypeFilter.Add(ProjectSync.Extension);
-            if (await picker.PickSingleFileAsync() is not { } picked) return;
+            if (await Picking(picker.PickSingleFileAsync().AsTask()) is not { } picked) return;
             await Reload(local.Company.Add(picked.Path));
         }
         catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
@@ -420,7 +473,7 @@ internal sealed partial class MainWindow : Window
     {
         if (desk is not { } from) return;
         var about = entry.Project!.Details;
-        var panel = new StackPanel { Spacing = 8, Width = 420 };
+        var panel = new StackPanel { Spacing = 8, Width = 330 };
         var name = Field(panel, "Project name", about.Name);
         var location = Field(panel, "Site location", about.Location);
         var client = Field(panel, "Client name", about.Client);
@@ -494,7 +547,7 @@ internal sealed partial class MainWindow : Window
         var heading = Text("");
         var said = Text("");
         var holder = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var panel = new StackPanel { Spacing = 8, Width = 440, MinHeight = 300 };
+        var panel = new StackPanel { Spacing = 8, Width = 330, MinHeight = 300 };
         foreach (var child in new UIElement[] { heading, holder, said }) panel.Children.Add(child);
         var step = 0;
         var made = "";

@@ -1,5 +1,5 @@
 #Requires -Version 7.2
-# Builds one setup that installs ARTO Launcher, ARTO and ARTO Draft. ARTO Draft is built from its own
+# Builds one setup that installs ARTO Launcher, ARTO, ARTO Draft and ARTO Office. ARTO Draft is built from its own
 # repository, which by default sits beside this one.
 param(
     [string]$MakeNsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe",
@@ -29,6 +29,8 @@ try {
     $apps = @(
         @{ Name = "Launcher"; Root = $repo; Project = "src/Arto.Launcher/Arto.Launcher.csproj"; Exe = "ArtoLauncher"
             Define = @("/DLAUNCHER=1"); Fonts = "src/Esti.UI.Carbon/Fonts"; Properties = @("-p:EstiInstaller=true", "-p:Version=$version") }
+        @{ Name = "Office"; Root = $repo; Project = "src/Arto.Office/Arto.Office.csproj"; Exe = "ArtoOffice"
+            Define = @("/DOFFICE=1"); Fonts = "src/Esti.UI.Carbon/Fonts"; Properties = @("-p:EstiInstaller=true", "-p:Version=$version") }
         @{ Name = "Draft"; Root = $Draft; Project = "src/Arto.Cad/Arto.Cad.csproj"; Exe = "ArtoDraft"; Define = @(); Fonts = "assets/fonts"; Properties = @() }
     )
     $setups = @{}
@@ -64,7 +66,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "ARTO $($app.Name) installer compilation failed." }
     }
 
-    & $MakeNsis /V2 "/DSETUP=$setup" "/DLAUNCHERSETUP=$($setups.Launcher)" "/DARTOSETUP=$artoSetup" "/DDRAFTSETUP=$($setups.Draft)" `
+    & $MakeNsis /V2 "/DSETUP=$setup" "/DLAUNCHERSETUP=$($setups.Launcher)" "/DARTOSETUP=$artoSetup" "/DDRAFTSETUP=$($setups.Draft)" "/DOFFICESETUP=$($setups.Office)" `
         "/DAPPVERSION=$version" "/DFILEVERSION=$fileVersion" (Join-Path $PSScriptRoot "Suite.nsi")
     if ($LASTEXITCODE -ne 0) { throw "Suite installer compilation failed." }
     $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()

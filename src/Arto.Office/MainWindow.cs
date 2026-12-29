@@ -1,0 +1,355 @@
+using System.Diagnostics;
+using System.Globalization;
+using Esti.Infrastructure;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.Windows.Storage.Pickers;
+
+namespace Arto.Office;
+
+/// <summary>The firm's office: what needs attention, the register, contracts, third parties and the company's details.</summary>
+internal sealed class MainWindow : Window
+{
+    private readonly Grid root = new();
+    private readonly ListView nav = new();
+    private readonly ListView list = new();
+    private readonly TextBox search = new() { PlaceholderText = "Search", Width = 260 };
+    private readonly TextBlock heading = new();
+    private readonly Button add = new() { Content = "New", MinHeight = 28 };
+    private readonly StackPanel form = new() { Spacing = 8, Padding = new(24, 12, 24, 16), Width = 560, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(16, 4, 16, 6) };
+    private readonly ScrollViewer editor;
+    private readonly Grid records = new();
+    private OfficeStore? store;
+    private OfficeKind? kind;
+    private bool started;
+
+    private const string Home = "Attention";
+
+    public MainWindow()
+    {
+        Title = "ARTO Office";
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "arto.ico"));
+        AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.Light;
+        AppWindow.Resize(new(1200, 780));
+        editor = new ScrollViewer { Content = form, HorizontalContentAlignment = HorizontalAlignment.Left };
+        Build();
+        Content = root;
+        root.Loaded += async (_, _) => await Start();
+    }
+
+    private static object Resource(string key) => Application.Current.Resources[key];
+
+    private static TextBlock Text(string text, bool caption = false, bool title = false) => new()
+    {
+        Text = text, TextWrapping = TextWrapping.Wrap, FontFamily = (FontFamily)Resource("EstiFont"),
+        FontSize = title ? 20 : caption ? 12 : 13,
+        FontWeight = title ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
+        Foreground = (Brush)Resource(caption ? "EstiTextSecondary" : "EstiText")
+    };
+
+    private Button Command(string text, Action act)
+    {
+        var button = new Button { Content = text, MinHeight = 28 };
+        button.Click += (_, _) => Try(act);
+        return button;
+    }
+
+    private void Try(Action act)
+    {
+        try
+        {
+            status.Text = "";
+            act();
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or IOException
+            or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException or System.ComponentModel.Win32Exception)
+        {
+            status.Text = error.Message;
+        }
+    }
+
+    private void Build()
+    {
+        root.Background = (Brush)Resource("EstiBackground");
+        root.ColumnDefinitions.Add(new() { Width = new(200) });
+        root.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new() { Height = GridLength.Auto });
+
+        nav.Background = (Brush)Resource("EstiLayer");
+        nav.ItemsSource = new[] { Home }.Concat(new[] { OfficeStore.Incoming, OfficeStore.Outgoing, OfficeStore.Contracts, OfficeStore.Parties, OfficeStore.Company }
+            .Select(k => k.Title)).ToList();
+        AutomationProperties.SetName(nav, "Sections");
+        nav.SelectionChanged += (_, _) => Try(Open);
+        Grid.SetRowSpan(nav, 3);
+        root.Children.Add(nav);
+
+        var header = new Grid { Padding = new(16, 10, 16, 10), ColumnSpacing = 8 };
+        header.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        heading.FontFamily = (FontFamily)Resource("EstiFont");
+        heading.FontSize = 20;
+        heading.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+        heading.Foreground = (Brush)Resource("EstiText");
+        add.Style = (Style)Resource("AccentButtonStyle");
+        add.Click += (_, _) => Try(() =>
+        {
+            list.SelectedItem = null;
+            Edit(kind!, null);
+        });
+        search.TextChanged += (_, _) => Try(Fill);
+        Grid.SetColumn(search, 1);
+        Grid.SetColumn(add, 2);
+        header.Children.Add(heading);
+        header.Children.Add(search);
+        header.Children.Add(add);
+        Grid.SetColumn(header, 1);
+        root.Children.Add(header);
+
+        records.ColumnDefinitions.Add(new() { Width = new(380) });
+        records.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
+        AutomationProperties.SetName(list, "Records");
+        list.SelectionChanged += (_, _) => Try(() =>
+        {
+            if (list.SelectedItem is not FrameworkElement { Tag: (OfficeKind of, OfficeRecord record) }) return;
+            // What needs attention is opened where it is kept.
+            if (kind is null) Show(of, record);
+            else Edit(of, record);
+        });
+        records.Children.Add(list);
+        Grid.SetColumn(editor, 1);
+        records.Children.Add(editor);
+        Grid.SetColumn(records, 1);
+        Grid.SetRow(records, 1);
+        root.Children.Add(records);
+        Grid.SetColumn(status, 1);
+        Grid.SetRow(status, 2);
+        root.Children.Add(status);
+    }
+
+    private async Task Start()
+    {
+        if (started) return;
+        started = true;
+        try
+        {
+            var folder = CompanyFolder();
+            var accounts = new CompanyAccounts(folder);
+            if (accounts.Required && !await SignIn(accounts)) { Close(); return; }
+            store = new OfficeStore(folder);
+            nav.SelectedIndex = 0;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
+            or Microsoft.Data.Sqlite.SqliteException)
+        {
+            status.Text = error.Message;
+        }
+    }
+
+    // The company ARTO works in, found as ARTO Launcher finds it.
+    private static string CompanyFolder()
+    {
+        var arto = SuiteApps.Find(SuiteApp.Arto, AppContext.BaseDirectory);
+        var beside = arto is null ? null : Path.GetDirectoryName(arto);
+        var data = beside is not null && File.Exists(Path.Combine(beside, "ESTI.portable")) ? Path.Combine(beside, "Data")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ESTI");
+        var last = Path.Combine(data, "company.txt");
+        var folder = File.Exists(last) && File.ReadAllText(last).Trim() is { Length: > 0 } kept && CompanyWorkspace.IsCompany(kept) ? kept : data;
+        Directory.CreateDirectory(folder);
+        return folder;
+    }
+
+    private async Task<bool> SignIn(CompanyAccounts accounts)
+    {
+        var name = new TextBox { Header = "User name" };
+        var password = new PasswordBox { Header = "Password" };
+        var said = Text("");
+        var panel = new StackPanel { Spacing = 8, MinWidth = 320 };
+        foreach (var child in new UIElement[] { name, password, said }) panel.Children.Add(child);
+        var failed = 0;
+        var ask = new ContentDialog
+        {
+            Title = "Sign in to ARTO Office", Content = panel, PrimaryButtonText = "Sign in", CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary, XamlRoot = root.XamlRoot
+        };
+        ask.PrimaryButtonClick += async (_, args) =>
+        {
+            var deferral = args.GetDeferral();
+            if (failed >= 5) await Task.Delay(TimeSpan.FromSeconds(10));
+            var (typedName, typed) = (name.Text, password.Password);
+            var who = await Task.Run(() => accounts.SignIn(typedName, typed));
+            // Pay and contracts are for those who run the firm.
+            if (who is null || who.Role < UserRole.Manager)
+            {
+                failed++;
+                said.Text = who is null ? "The user name or password is not correct."
+                    : "Only a manager or an administrator can open ARTO Office.";
+                password.Password = "";
+                args.Cancel = true;
+            }
+            deferral.Complete();
+        };
+        return await ask.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    private void Open()
+    {
+        if (store is null || nav.SelectedItem is not string title) return;
+        kind = OfficeStore.Kinds.FirstOrDefault(k => k.Title == title);
+        heading.Text = title;
+        search.Text = "";
+        var company = kind == OfficeStore.Company;
+        add.Visibility = search.Visibility = company || kind is null ? Visibility.Collapsed : Visibility.Visible;
+        if (kind is null) search.Visibility = Visibility.Collapsed;
+        records.ColumnDefinitions[0].Width = company ? new(0) : new(380);
+        form.Children.Clear();
+        Fill();
+        if (company) Edit(OfficeStore.Company, store.CompanyProfile());
+    }
+
+    private void Show(OfficeKind of, OfficeRecord record)
+    {
+        nav.SelectedItem = of.Title;
+        list.SelectedItem = list.Items.OfType<FrameworkElement>().FirstOrDefault(i => i.Tag is (OfficeKind, OfficeRecord r) && r.Id == record.Id);
+    }
+
+    private static string Said(string date) =>
+        DateOnly.TryParseExact(date, "yyyy-MM-dd", out var day) ? day.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) : date;
+
+    private static FrameworkElement Row(string first, string second, OfficeKind of, OfficeRecord record)
+    {
+        var row = new StackPanel { Padding = new(0, 4, 0, 4), Tag = (of, record) };
+        row.Children.Add(Text(first));
+        if (second.Length > 0) row.Children.Add(Text(second, caption: true));
+        AutomationProperties.SetName(row, first);
+        return row;
+    }
+
+    private void Fill()
+    {
+        if (store is null) return;
+        list.Items.Clear();
+        if (kind is null)
+        {
+            foreach (var notice in store.Attention(DateOnly.FromDateTime(DateTime.Today)))
+            {
+                var of = OfficeStore.Kinds.First(k => k.Name == notice.Kind);
+                list.Items.Add(Row(notice.Text, notice.Due.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture), of,
+                    store.All(of).First(r => r.Id == notice.Id)));
+            }
+            if (list.Items.Count == 0) status.Text = "Nothing is due.";
+            return;
+        }
+        if (kind == OfficeStore.Company) return;
+        var wanted = search.Text.Trim();
+        foreach (var record in store.All(kind).Where(r => wanted.Length == 0 || r.Number.Contains(wanted, StringComparison.OrdinalIgnoreCase)
+            || r.Values.Values.Any(v => v.Contains(wanted, StringComparison.OrdinalIgnoreCase))))
+        {
+            var (first, second) = kind == OfficeStore.Parties ? (record["name"], record["type"])
+                : kind == OfficeStore.Contracts ? ($"{record.Number}  {record["title"]}", $"{record["party"]} · {record["status"]}")
+                : ($"{record.Number}  {record["subject"]}", $"{Said(record["date"])} · {record["party"]} · {record["state"]}");
+            list.Items.Add(Row(first, second, kind, record));
+        }
+    }
+
+    private void Edit(OfficeKind of, OfficeRecord? record)
+    {
+        if (store is null) return;
+        form.Children.Clear();
+        if (record?.Number.Length > 0) form.Children.Add(Text(record.Number, title: true));
+        var read = new Dictionary<string, Func<string>>();
+        foreach (var field in of.Fields)
+        {
+            var label = field.Required ? field.Label + " *" : field.Label;
+            var value = record?[field.Key] ?? "";
+            if (field.Kind == OfficeFieldKind.Choice)
+            {
+                var choice = new ComboBox { Header = label, ItemsSource = field.Choices, HorizontalAlignment = HorizontalAlignment.Stretch };
+                choice.SelectedItem = value.Length > 0 ? value : field.Key is "status" or "state" or "channel" ? field.Choices[0] : null;
+                read[field.Key] = () => choice.SelectedItem as string ?? "";
+                form.Children.Add(choice);
+            }
+            else if (field.Kind == OfficeFieldKind.Party)
+            {
+                var names = store.All(OfficeStore.Parties).Select(p => p["name"]).Order(StringComparer.OrdinalIgnoreCase).ToList();
+                // A name not on the list may be typed: a letter can come from anyone.
+                var party = new AutoSuggestBox { Header = label, Text = value, ItemsSource = names };
+                party.TextChanged += (_, args) =>
+                {
+                    if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
+                        party.ItemsSource = names.Where(n => n.Contains(party.Text, StringComparison.OrdinalIgnoreCase)).ToList();
+                };
+                read[field.Key] = () => party.Text;
+                form.Children.Add(party);
+            }
+            else
+            {
+                var box = new TextBox
+                {
+                    Header = label, Text = field.Kind == OfficeFieldKind.Date ? Said(value) : value, IsSpellCheckEnabled = field.Kind == OfficeFieldKind.Long,
+                    AcceptsReturn = field.Kind == OfficeFieldKind.Long, TextWrapping = field.Kind == OfficeFieldKind.Long ? TextWrapping.Wrap : TextWrapping.NoWrap,
+                    MinHeight = field.Kind == OfficeFieldKind.Long ? 72 : 28,
+                    PlaceholderText = field.Kind == OfficeFieldKind.Date ? "dd-mm-yyyy" : ""
+                };
+                if (field.Key == "date" && record is null) box.Text = DateTime.Today.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+                // A text box breaks lines with a return alone.
+                read[field.Key] = () => box.Text.Replace("\r\n", "\n").Replace('\r', '\n');
+                form.Children.Add(box);
+            }
+        }
+        var save = Command("Save", () =>
+        {
+            var saved = store.Save(of, record?.Id ?? "", read.ToDictionary(r => r.Key, r => r.Value()));
+            if (of != OfficeStore.Company)
+            {
+                Fill();
+                list.SelectedItem = list.Items.OfType<FrameworkElement>().FirstOrDefault(i => i.Tag is (OfficeKind, OfficeRecord r) && r.Id == saved.Id);
+            }
+            Edit(of, saved);
+            status.Text = saved.Number.Length > 0 ? $"Saved as {saved.Number}." : "Saved.";
+        });
+        save.Style = (Style)Resource("AccentButtonStyle");
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new(0, 8, 0, 0) };
+        actions.Children.Add(save);
+        form.Children.Add(actions);
+        if (record is null || record.Number.Length == 0) return;
+
+        actions.Children.Add(Command("Attach file…", () => _ = Attach(of, record)));
+        foreach (var file in store.Attachments(record))
+            form.Children.Add(new HyperlinkButton { Content = Path.GetFileName(file), Padding = new(0) }.Opening(file, this));
+    }
+
+    private async Task Attach(OfficeKind of, OfficeRecord record)
+    {
+        var picker = new FileOpenPicker(AppWindow.Id);
+        picker.FileTypeFilter.Add("*");
+        if (await picker.PickSingleFileAsync() is not { } picked) return;
+        Try(() =>
+        {
+            store!.Attach(record, picked.Path);
+            Edit(of, record);
+        });
+    }
+
+    internal void OpenFile(string file) => Try(() =>
+    {
+        // A document is opened; a program someone filed is only shown where it is.
+        var program = Path.GetExtension(file).ToLowerInvariant() is ".exe" or ".com" or ".bat" or ".cmd" or ".ps1" or ".vbs" or ".js" or ".msi" or ".lnk" or ".scr" or ".hta";
+        using var started = Process.Start(program ? new ProcessStartInfo("explorer.exe", $"/select,\"{file}\"")
+            : new ProcessStartInfo(file) { UseShellExecute = true });
+    });
+}
+
+internal static class Links
+{
+    public static HyperlinkButton Opening(this HyperlinkButton button, string file, MainWindow window)
+    {
+        button.Click += (_, _) => window.OpenFile(file);
+        return button;
+    }
+}

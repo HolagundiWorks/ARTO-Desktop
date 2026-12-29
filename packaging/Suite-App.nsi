@@ -1,11 +1,17 @@
 Unicode true
-; Installer for one app of the ARTO suite: ARTO Draft, or ARTO Launcher with /DLAUNCHER.
+; Installer for one app of the ARTO suite: ARTO Draft, ARTO Launcher with /DLAUNCHER, or ARTO Office with /DOFFICE.
 ; Build-Suite.ps1 compiles it.
 !ifdef LAUNCHER
   !define APPNAME "ARTO Launcher"
   !define APPKEY "HolagundiWorks.ArtoLauncher"
   !define APPEXE "ArtoLauncher.exe"
   !define APPFOLDER "Arto.Launcher"
+  !define APPICON "arto-launcher.ico"
+!else ifdef OFFICE
+  !define APPNAME "ARTO Office"
+  !define APPKEY "HolagundiWorks.ArtoOffice"
+  !define APPEXE "ArtoOffice.exe"
+  !define APPFOLDER "Arto.Office"
   !define APPICON "arto-launcher.ico"
 !else
   !define APPNAME "ARTO Draft"

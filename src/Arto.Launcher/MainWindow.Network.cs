@@ -148,6 +148,7 @@ internal sealed partial class MainWindow
         list.ItemsSource = null;
         company.Text = "Not connected";
         onPage = true;
+        SetFull(true);
         Enable(false);
         var known = File.Exists(KnownFile) ? JsonSerializer.Deserialize<Known>(File.ReadAllText(KnownFile)) ?? new() : new Known();
         detail.Children.Clear();

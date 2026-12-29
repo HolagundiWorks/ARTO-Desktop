@@ -40,6 +40,13 @@ The owner's decision: the project is the same in all three apps. The launcher no
 drawing folder after `--`. ARTO Model builds the model from the building file ARTO Draft writes there and keeps it in the
 project's `Visualisation` folder. This replaces the sentences above that keep ARTO Model apart from the launcher.
 
+## A panel by the taskbar (2026-12-29)
+
+The owner's decision: the launcher is a mini app, not a full window. It sits as an icon by the clock and opens a small
+panel over the taskbar with the project search, the list and one button for each app. It goes away when something else
+is chosen, after it opens an app, or with Escape, and keeps running until Quit is chosen. Users, the server and
+connecting to a server still take a full window. Starting it again shows the one already running.
+
 ## Later
 
 ARTO Sheets left the suite on 2026-12-28: title blocks and plotting are in ARTO Draft. The setup and the launcher no

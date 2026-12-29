@@ -38,13 +38,13 @@ Generate a synthetic, approved workbook with `dotnet run --project tools/Esti.Be
 
 ## ARTO suite setup
 
-[Build-Suite.ps1](../../packaging/Build-Suite.ps1) makes `artifacts/ARTO-Suite-Setup-x64.exe`, one per-user setup for ARTO Launcher, ARTO and ARTO Draft. It needs a clone of [ARTO-Draft](https://github.com/HolagundiWorks/ARTO-Draft) beside this repository, or its path in `-Draft`.
+[Build-Suite.ps1](../../packaging/Build-Suite.ps1) makes `artifacts/ARTO-Suite-Setup-x64.exe`, one per-user setup for ARTO Launcher, ARTO, ARTO Draft and ARTO Office. It needs a clone of [ARTO-Draft](https://github.com/HolagundiWorks/ARTO-Draft) beside this repository, or its path in `-Draft`.
 
 ```powershell
 ./packaging/Build-Suite.ps1
 ```
 
-The setup runs each app's own installer, so an installed ARTO WinUI is upgraded in place and each app is removed on its own. ARTO Launcher is always installed; it and ARTO Draft go under `%LOCALAPPDATA%\Programs\ARTO Suite`. The rate catalogue is left out unless `-IncludeCatalogue` is given. A PC ticked as a client of an ARTO server gets `client.mode` beside the launcher; `/CLIENT` does the same in a silent install, and a PC already set up as a client stays one. The setup is unsigned.
+The setup runs each app's own installer, so an installed ARTO WinUI is upgraded in place and each app is removed on its own. ARTO Launcher is always installed; it, ARTO Draft and ARTO Office go under `%LOCALAPPDATA%\Programs\ARTO Suite`. The rate catalogue is left out unless `-IncludeCatalogue` is given. A PC ticked as a client of an ARTO server gets `client.mode` beside the launcher; `/CLIENT` does the same in a silent install, and a PC already set up as a client stays one. The setup is unsigned.
 
-`ARTO-Suite-Setup-x64.exe /S /Smoke /D=<empty folder>` installs all three into a test folder without shortcuts or registry entries.
+`ARTO-Suite-Setup-x64.exe /S /Smoke /D=<empty folder>` installs all four into a test folder without shortcuts or registry entries.
 

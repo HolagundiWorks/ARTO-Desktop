@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>ArtoOffice</AssemblyName>
+    <RootNamespace>Arto.Office</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <ApplicationIcon>../../assets/brand/icons/arto-launcher.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Include="../Esti.UI.Carbon/Carbon.WinUI.xaml" Link="Carbon.WinUI.xaml" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <ProjectReference Include="../Esti.Infrastructure/Esti.Infrastructure.csproj" />
+    <Content Include="../../assets/brand/icons/arto-launcher.ico" Link="Assets/arto.ico"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../Esti.UI.Carbon/Fonts/NotoSans-*.ttf" Link="Assets/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Unpackaged Windows App SDK publish can omit the application's compiled XAML and PRI. -->
+  <Target Name="PublishOfficeXamlResources" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <OfficeXamlResource Include="$(TargetDir)$(AssemblyName).pri;$(TargetDir)**/*.xbf" />
+      <ResolvedFileToPublish Include="@(OfficeXamlResource)" Condition="Exists('%(OfficeXamlResource.FullPath)')"
+                             RelativePath="%(OfficeXamlResource.RecursiveDir)%(OfficeXamlResource.Filename)%(OfficeXamlResource.Extension)"
+                             CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

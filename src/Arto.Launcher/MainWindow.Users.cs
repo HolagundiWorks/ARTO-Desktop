@@ -114,6 +114,7 @@ internal sealed partial class MainWindow
     {
         list.SelectedItem = null;
         onPage = true;
+        SetFull(true);
         detail.Children.Clear();
         detail.Children.Add(Text(title, heading: true));
         detail.Children.Add(Command("Back to projects", () => _ = Reload(null)));
