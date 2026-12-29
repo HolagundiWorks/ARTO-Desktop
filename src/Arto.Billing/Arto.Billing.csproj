@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ARTO Office's billing, books, GST and staff, opened from it in a window of its own. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>ArtoBilling</AssemblyName>
+    <RootNamespace>ArBS</RootNamespace>
+    <Product>ARTO Billing</Product>
+    <UseWPF>true</UseWPF>
+    <!-- Only for the notification area icon. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Brand\arbs.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Arto.Billing.Core\Arto.Billing.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\Esti.UI.Carbon\Fonts\NotoSans-Regular.ttf" Link="Fonts\NotoSans-Regular.ttf" />
+    <Resource Include="..\Esti.UI.Carbon\Fonts\NotoSans-SemiBold.ttf" Link="Fonts\NotoSans-SemiBold.ttf" />
+    <Resource Include="Brand\arbs.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+</Project>

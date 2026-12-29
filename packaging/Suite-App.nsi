@@ -81,6 +81,10 @@ Section "Uninstall"
   IfFileExists "$INSTDIR\suite-smoke.flag" files
   Delete "$SMPROGRAMS\${APPNAME}.lnk"
   DeleteRegKey HKCU "${UNINSTKEY}"
+!ifdef OFFICE
+  ; Billing's own "start at sign-in" tick box.
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "ARTO Billing"
+!endif
  files:
   Delete "$INSTDIR\suite-smoke.flag"
   Delete "$INSTDIR\client.mode"

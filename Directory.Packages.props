@@ -10,6 +10,7 @@
     <PackageVersion Include="SkiaSharp.HarfBuzz" Version="4.150.1" />
     <PackageVersion Include="LiveChartsCore.SkiaSharpView" Version="2.2.0" />
     <PackageVersion Include="PdfPig" Version="0.1.16" />
+    <PackageVersion Include="ExcelDataReader" Version="3.9.0" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.15" />

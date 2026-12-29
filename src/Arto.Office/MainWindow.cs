@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using ArBS.Core;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -9,7 +10,7 @@ using Microsoft.Windows.Storage.Pickers;
 
 namespace Arto.Office;
 
-/// <summary>The firm's office: its dashboard, filings, billable items, register, contracts, third parties and details.</summary>
+/// <summary>The firm's office: its dashboard, filings, billable items, register, contracts, third parties and details, and the way to its billing.</summary>
 internal sealed class MainWindow : Window
 {
     private readonly Grid root = new();
@@ -27,6 +28,7 @@ internal sealed class MainWindow : Window
     private bool started;
 
     private const string Home = "Dashboard";
+    private const string Billing = "Billing";
     private static readonly CultureInfo India = CultureInfo.GetCultureInfo("en-IN");
     private readonly StackPanel board = new() { Spacing = 8, Padding = new(16, 0, 16, 16) };
     private readonly ScrollViewer dashboard = new();
@@ -84,7 +86,7 @@ internal sealed class MainWindow : Window
         root.RowDefinitions.Add(new() { Height = GridLength.Auto });
 
         nav.Background = (Brush)Resource("EstiLayer");
-        nav.ItemsSource = new[] { Home }.Concat(new[] { OfficeStore.Filings, OfficeStore.Billables, OfficeStore.Incoming, OfficeStore.Outgoing, OfficeStore.Contracts, OfficeStore.Parties, OfficeStore.Company }
+        nav.ItemsSource = new[] { Home, Billing }.Concat(new[] { OfficeStore.Filings, OfficeStore.Billables, OfficeStore.Incoming, OfficeStore.Outgoing, OfficeStore.Contracts, OfficeStore.Parties, OfficeStore.Company }
             .Select(k => k.Title)).ToList();
         AutomationProperties.SetName(nav, "Sections");
         var credit = Text("Holagundi Works\noffice@hcworks.in\nMade in Hosapete, IN", caption: true);
@@ -245,7 +247,8 @@ internal sealed class MainWindow : Window
         list.Items.Clear();
         if (kind is null)
         {
-            Board();
+            if (nav.SelectedItem as string == Billing) BillingPanel();
+            else Board();
             return;
         }
         if (kind == OfficeStore.Company) return;
@@ -267,6 +270,47 @@ internal sealed class MainWindow : Window
 
     private static string Rupees(string amount) =>
         "₹" + (decimal.TryParse(amount, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0).ToString("N2", India);
+
+    private void BillingPanel()
+    {
+        board.Children.Clear();
+        board.Children.Add(Text("Bills, receipts, accounts, GST, TDS and salaries open in a window of their own. " +
+            "One person at a time can have them open."));
+        var open = Command("Open billing", OpenBilling);
+        open.Style = (Style)Resource("AccentButtonStyle");
+        board.Children.Add(open);
+    }
+
+    // The billing program sits in a folder beside this one; ARTO_BILLING names another for development.
+    private void OpenBilling()
+    {
+        if (store is null) return;
+        var program = Environment.GetEnvironmentVariable("ARTO_BILLING") is { Length: > 0 } named ? named
+            : Path.Combine(AppContext.BaseDirectory, "Billing", "ArtoBilling.exe");
+        if (!File.Exists(program))
+        {
+            status.Text = "Billing is not installed. Run the ARTO suite setup again.";
+            return;
+        }
+        var company = Path.GetDirectoryName(store.Folder)!;
+        var firm = store.CompanyProfile();
+        CompanyBooks.Start(CompanyBooks.Folder(company), practice =>
+        {
+            practice.Name = firm?["name"] ?? "";
+            practice.Address = firm?["address"] ?? "";
+            practice.Phone = firm?["phone"] ?? "";
+            practice.Email = firm?["email"] ?? "";
+            practice.Pan = firm?["pan"] ?? "";
+            practice.Gstin = firm?["gstin"] ?? "";
+            // A GSTIN starts with the number of the state it was given in.
+            if (practice.Gstin.Length >= 2 && int.TryParse(practice.Gstin[..2], out _)) practice.StateCode = practice.Gstin[..2];
+        });
+        var start = new ProcessStartInfo(program) { UseShellExecute = false };
+        start.ArgumentList.Add("--company");
+        start.ArgumentList.Add(company);
+        using var started = Process.Start(start);
+        status.Text = "Billing is opening.";
+    }
 
     private void Board()
     {

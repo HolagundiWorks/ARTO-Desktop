@@ -13,6 +13,7 @@ Direct NuGet dependencies are declared in `Directory.Packages.props`. Resolved d
 | ClosedXML, PDFtoImage, SkiaSharp | MIT |
 | LiveChartsCore.SkiaSharpView, SkiaSharp.HarfBuzz | MIT. See the [LiveCharts2 licence](docs/release/licenses/LiveCharts2-MIT.txt). The installer collects native dependency notices from the resolved packages. |
 | PdfPig | Apache-2.0 |
+| ExcelDataReader | MIT |
 | Microsoft.WindowsAppSDK | Microsoft Windows App SDK license terms, included in the NuGet package |
 | Microsoft.NET.Test.Sdk | MIT |
 | xunit, xunit.runner.visualstudio | Apache-2.0 |

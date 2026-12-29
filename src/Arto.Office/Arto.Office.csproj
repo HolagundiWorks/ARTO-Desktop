@@ -16,6 +16,7 @@
     <Page Include="../Esti.UI.Carbon/Carbon.WinUI.xaml" Link="Carbon.WinUI.xaml" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <ProjectReference Include="../Esti.Infrastructure/Esti.Infrastructure.csproj" />
+    <ProjectReference Include="../Arto.Billing.Core/Arto.Billing.Core.csproj" />
     <Content Include="../../assets/brand/icons/arto-launcher.ico" Link="Assets/arto.ico"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../Esti.UI.Carbon/Fonts/NotoSans-*.ttf" Link="Assets/%(Filename)%(Extension)"

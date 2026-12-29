@@ -155,6 +155,8 @@ The suite setup installs ARTO Launcher with ARTO, ARTO Draft and ARTO Office. Pr
 
 **ARTO Office**, in the launcher's **…** menu, keeps the company's details, third parties, contracts, and a register of letters received and sent. It files attachments but sends nothing. **Dashboard** shows filings due, items to be billed, contracts near their end and letters due for follow-up.
 
+**Billing**, in ARTO Office, opens the firm's bills and books in their own window: clients, projects and stage-wise fees, bills under each GST status, receipts, expenses, bank reconciliation, GST and TDS files, and salaries. Set **Settings → Practice and GST** before the first bill. The books are in the company's `Office\Billing` folder, and one person at a time can have them open. Set a password under **Settings → Security** and a backup folder under **Settings → Backup**. Portal files have not been tried on the GST portal: check figures with your accountant before filing. See also the [client import format](../billing/CLIENT-IMPORT.md).
+
 - **Filings**: add each return or payment with its due date; ARTO assumes no dates, so take them from your accountant. Marking a repeating filing **Filed** lists the next one. ARTO Launcher shows a Windows notification once a day while filings are due, as long as it is running.
 - **Billable items**: note work or expenses to charge a client. Each asks to be billed by its **Bill by** date, or 30 days after it was entered. ARTO Office does not raise the bill; mark the item **Billed** and give the bill number.
  In a company with users, only a manager or administrator can open it. Its database is not encrypted: keep the company folder off network shares.

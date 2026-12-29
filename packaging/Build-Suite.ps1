@@ -40,6 +40,14 @@ try {
         $publish = Join-Path $scratch "$($app.Name)-publish"
         & $Dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path (Join-Path $scratch "$($app.Name)-build") -o $publish $app.Properties
         if ($LASTEXITCODE -ne 0) { throw "ARTO $($app.Name) publish failed." }
+        # ARTO Office's billing is a WPF program, kept in its own folder so that the two runtimes do not mix.
+        if ($app.Name -eq "Office") {
+            $billing = Join-Path $publish "Billing"
+            & $Dotnet publish (Join-Path $repo "src/Arto.Billing/Arto.Billing.csproj") -c Release -r win-x64 --self-contained true `
+                --artifacts-path (Join-Path $scratch "Billing-build") -o $billing "-p:EstiInstaller=true" "-p:Version=$version"
+            if ($LASTEXITCODE -ne 0) { throw "ARTO Billing publish failed." }
+            if (!(Test-Path -LiteralPath (Join-Path $billing "ArtoBilling.exe"))) { throw "ARTO Billing publish is missing ArtoBilling.exe." }
+        }
         # Debug symbols of the native libraries are larger than the libraries and nothing reads them on a user's PC.
         Get-ChildItem -LiteralPath $publish -Filter *.pdb -File -Recurse | Remove-Item -Force
         foreach ($file in "$($app.Exe).exe", "$($app.Exe).pri", "App.xbf") {
