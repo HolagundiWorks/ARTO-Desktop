@@ -43,4 +43,6 @@ Run the WinUI preview with `dotnet run --project src/Esti.WinUI -c Release --no-
 
 See [Architecture](docs/architecture.md) for component boundaries and [Workbook format](docs/workbook-format.md) for schema and recovery details.
 
+Developed by Holagundi Works · office@hcworks.in · Made in Hosapete, IN.
+
 ARTO source is Apache-2.0. See [third-party notices](THIRD-PARTY-NOTICES.md) for separately licensed dependencies and assets.

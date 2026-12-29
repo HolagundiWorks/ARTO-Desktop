@@ -36,6 +36,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(SectionHeading($"About {ProductName}"));
         page.Children.Add(Label($"Developed by {ToolWindows.DeveloperName}"));
         page.Children.Add(Label(ToolWindows.DeveloperEmail));
+        page.Children.Add(Label(ToolWindows.DeveloperPlace));
         page.Children.Add(Actions(Action("Developer GitHub", () => Launch(ToolWindows.DeveloperGitHub)),
             Action("Email developer", () => Launch($"mailto:{ToolWindows.DeveloperEmail}"))));
         page.Children.Add(Label($"Version {ProductVersion}"));

@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
     <Version Condition="'$(Version)' == ''">1.0.2-beta.8</Version>
+    <Company>Holagundi Works</Company>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

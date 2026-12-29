@@ -2,8 +2,10 @@ Unicode true
 ; The ARTO suite setup: runs the chosen apps' own installers, so each keeps its identity, upgrades the copy already
 ; installed and is removed on its own from Windows Settings. Build-Suite.ps1 compiles it.
 Name "ARTO Suite"
+BrandingText "Holagundi Works · office@hcworks.in · Made in Hosapete, IN"
 VIProductVersion "${FILEVERSION}"
 VIAddVersionKey "ProductName" "ARTO Suite"
+VIAddVersionKey "CompanyName" "Holagundi Works"
 VIAddVersionKey "FileDescription" "ARTO Suite Windows installer"
 VIAddVersionKey "FileVersion" "${APPVERSION}"
 VIAddVersionKey "LegalCopyright" "Copyright ARTO contributors. Licensed under the Apache License 2.0."

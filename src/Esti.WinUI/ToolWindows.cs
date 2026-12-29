@@ -68,13 +68,14 @@ internal static class ToolWindows
         return block;
     }
 
-    internal const string DeveloperName = "Vishwabhiram D Holagundi";
-    internal const string DeveloperEmail = "vishwabhiram@gmail.com";
+    internal const string DeveloperName = "Holagundi Works";
+    internal const string DeveloperEmail = "office@hcworks.in";
+    internal const string DeveloperPlace = "Made in Hosapete, IN";
     internal const string DeveloperGitHub = "https://github.com/HolagundiWorks";
 
     internal static TextBlock DeveloperCredit()
     {
-        var credit = Caption($"Developed by {DeveloperName} · {DeveloperEmail} · github.com/HolagundiWorks");
+        var credit = Caption($"Developed by {DeveloperName} · {DeveloperEmail} · {DeveloperPlace} · github.com/HolagundiWorks");
         credit.TextWrapping = TextWrapping.Wrap;
         return credit;
     }

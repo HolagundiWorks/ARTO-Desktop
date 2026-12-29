@@ -87,6 +87,9 @@ internal sealed class MainWindow : Window
         nav.ItemsSource = new[] { Home }.Concat(new[] { OfficeStore.Filings, OfficeStore.Billables, OfficeStore.Incoming, OfficeStore.Outgoing, OfficeStore.Contracts, OfficeStore.Parties, OfficeStore.Company }
             .Select(k => k.Title)).ToList();
         AutomationProperties.SetName(nav, "Sections");
+        var credit = Text("Holagundi Works\noffice@hcworks.in\nMade in Hosapete, IN", caption: true);
+        credit.Margin = new(12, 16, 12, 8);
+        nav.Footer = credit;
         nav.SelectionChanged += (_, _) => Try(Open);
         Grid.SetRowSpan(nav, 3);
         root.Children.Add(nav);

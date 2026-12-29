@@ -125,6 +125,9 @@ internal sealed partial class MainWindow : Window
         Item("Users…", () => _ = ShowUsers());
         if (isClient) Item("Disconnect", ShowConnect);
         else Item("Server…", ShowServer);
+        more.Items.Add(new MenuFlyoutSeparator());
+        more.Items.Add(new MenuFlyoutItem { Text = "Holagundi Works · office@hcworks.in", IsEnabled = false });
+        more.Items.Add(new MenuFlyoutItem { Text = "Made in Hosapete, IN", IsEnabled = false });
         Item("Quit", Quit);
         // The menu is a window of its own, so opening it takes the focus from the panel.
         more.Opening += (_, _) => picking = true;
