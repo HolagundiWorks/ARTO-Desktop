@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Esti.Infrastructure;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -17,6 +18,8 @@ internal sealed partial class MainWindow
     private bool picking;
     private bool quitting;
     private long hidden;
+    private DateOnly reminded;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? reminders;
 
     private IntPtr Handle => WinRT.Interop.WindowNative.GetWindowHandle(this);
 
@@ -30,6 +33,51 @@ internal sealed partial class MainWindow
         {
             if (args.Key == Windows.System.VirtualKey.Escape && !full) Away();
         };
+    }
+
+    private void OpenOffice()
+    {
+        if (SuiteApps.Find(SuiteApp.Office, AppContext.BaseDirectory) is not { } office) return;
+        try
+        {
+            using var opened = System.Diagnostics.Process.Start(
+                new System.Diagnostics.ProcessStartInfo(office) { WorkingDirectory = Path.GetDirectoryName(office)! });
+            Away();
+        }
+        catch (System.ComponentModel.Win32Exception error)
+        {
+            Appear();
+            status.Text = error.Message;
+        }
+    }
+
+    /// <summary>
+    /// Once a day, says how many filings are due, to those who may open ARTO Office. Only the count: a notification can be
+    /// read over a shoulder.
+    /// </summary>
+    private void Remind()
+    {
+        if (reminders is null)
+        {
+            reminders = DispatcherQueue.CreateTimer();
+            reminders.Interval = TimeSpan.FromHours(1);
+            reminders.Tick += (_, _) => Remind();
+            reminders.Start();
+        }
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (reminded == today || desk is not LocalDesk local || (local.User.Length > 0 && local.Role < UserRole.Manager)) return;
+        if (!File.Exists(Path.Combine(local.Folder, "Office", "office.db"))) return;
+        try
+        {
+            var due = new OfficeStore(local.Folder).Attention(today).Count(n => n.Kind == OfficeStore.Filings.Name);
+            if (due == 0) return;
+            reminded = today;
+            tray?.Say("Filings due", $"{due} filing(s) are due or overdue. Click to open ARTO Office.", OpenOffice);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            status.Text = error.Message;
+        }
     }
 
     /// <summary>A dialog, a picker or a page is being worked in, so a click elsewhere must not put the panel away.</summary>

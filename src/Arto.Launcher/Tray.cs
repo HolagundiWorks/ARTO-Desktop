@@ -5,7 +5,8 @@ namespace Arto.Launcher;
 /// <summary>The launcher's icon by the clock: a click shows or hides it, a right click offers the few things to do.</summary>
 internal sealed class Tray : IDisposable
 {
-    private const uint Callback = 0x8001, LeftUp = 0x202, RightUp = 0x205;
+    private const uint Callback = 0x8001, LeftUp = 0x202, RightUp = 0x205, NoticeClicked = 0x405;
+    private Action? noticed;
     private readonly IntPtr window;
     private readonly Action clicked;
     private readonly IReadOnlyList<(string Text, Action Act)> menu;
@@ -28,6 +29,14 @@ internal sealed class Tray : IDisposable
         Shell_NotifyIcon(0, ref data);
     }
 
+    /// <summary>Shows a Windows notification from the icon; a click on it does what is given.</summary>
+    public void Say(string title, string text, Action clicked)
+    {
+        noticed = clicked;
+        var said = data with { Flags = 0x10, InfoTitle = title, Info = text, InfoFlags = 1 };
+        Shell_NotifyIcon(1, ref said);
+    }
+
     public void Dispose()
     {
         Shell_NotifyIcon(2, ref data);
@@ -44,6 +53,7 @@ internal sealed class Tray : IDisposable
             var mouse = (uint)(extra.ToInt64() & 0xFFFF);
             if (mouse == LeftUp) clicked();
             else if (mouse == RightUp) Offer();
+            else if (mouse == NoticeClicked) noticed?.Invoke();
         }
         return DefSubclassProc(handle, message, wide, extra);
     }

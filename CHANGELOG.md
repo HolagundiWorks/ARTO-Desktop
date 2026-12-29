@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **ARTO Office**, a new app in the suite setup: company details, third parties, contracts, and a numbered register of what is received and sent, with files attached and reminders.
+- ARTO Office has a dashboard, a list of filings with due dates that repeat, and a list of items still to be billed. ARTO Launcher says once a day when filings are due.
 - ARTO Launcher is a small panel by the taskbar, with a tray icon.
 - The live sync panel and its messages name ARTO Draft, not ARTO CAD.
 - ARTO Sheets is no longer in the suite setup or ARTO Launcher. ARTO Draft designs title blocks and plots, and keeps a project as separate drawing files.

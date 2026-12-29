@@ -120,12 +120,8 @@ internal sealed partial class MainWindow : Window
             Item("Add existing project…", () => _ = AddExisting());
             Item("Company…", () => _ = ChangeCompany());
         }
-        if (SuiteApps.Find(SuiteApp.Office, AppContext.BaseDirectory) is { } office)
-            Item("ARTO Office", () =>
-            {
-                using var started = Process.Start(new ProcessStartInfo(office) { WorkingDirectory = Path.GetDirectoryName(office)! });
-                Away();
-            });
+        if (SuiteApps.Find(SuiteApp.Office, AppContext.BaseDirectory) is not null)
+            Item("ARTO Office", OpenOffice);
         Item("Users…", () => _ = ShowUsers());
         if (isClient) Item("Disconnect", ShowConnect);
         else Item("Server…", ShowServer);
@@ -200,6 +196,7 @@ internal sealed partial class MainWindow : Window
             desk = local;
             StartIfServing();
             await Reload(null);
+            Remind();
         }
         catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
     }
@@ -431,6 +428,7 @@ internal sealed partial class MainWindow : Window
             local.SignedIn(who);
             StartIfServing();
             await Reload(null);
+            Remind();
         }
         catch (Exception error) when (CompanyDesk.Expected(error)) { status.Text = error.Message; }
     }

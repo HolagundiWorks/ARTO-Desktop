@@ -9,7 +9,7 @@ using Microsoft.Windows.Storage.Pickers;
 
 namespace Arto.Office;
 
-/// <summary>The firm's office: what needs attention, the register, contracts, third parties and the company's details.</summary>
+/// <summary>The firm's office: its dashboard, filings, billable items, register, contracts, third parties and details.</summary>
 internal sealed class MainWindow : Window
 {
     private readonly Grid root = new();
@@ -26,7 +26,10 @@ internal sealed class MainWindow : Window
     private OfficeKind? kind;
     private bool started;
 
-    private const string Home = "Attention";
+    private const string Home = "Dashboard";
+    private static readonly CultureInfo India = CultureInfo.GetCultureInfo("en-IN");
+    private readonly StackPanel board = new() { Spacing = 8, Padding = new(16, 0, 16, 16) };
+    private readonly ScrollViewer dashboard = new();
 
     public MainWindow()
     {
@@ -81,7 +84,7 @@ internal sealed class MainWindow : Window
         root.RowDefinitions.Add(new() { Height = GridLength.Auto });
 
         nav.Background = (Brush)Resource("EstiLayer");
-        nav.ItemsSource = new[] { Home }.Concat(new[] { OfficeStore.Incoming, OfficeStore.Outgoing, OfficeStore.Contracts, OfficeStore.Parties, OfficeStore.Company }
+        nav.ItemsSource = new[] { Home }.Concat(new[] { OfficeStore.Filings, OfficeStore.Billables, OfficeStore.Incoming, OfficeStore.Outgoing, OfficeStore.Contracts, OfficeStore.Parties, OfficeStore.Company }
             .Select(k => k.Title)).ToList();
         AutomationProperties.SetName(nav, "Sections");
         nav.SelectionChanged += (_, _) => Try(Open);
@@ -117,13 +120,14 @@ internal sealed class MainWindow : Window
         list.SelectionChanged += (_, _) => Try(() =>
         {
             if (list.SelectedItem is not FrameworkElement { Tag: (OfficeKind of, OfficeRecord record) }) return;
-            // What needs attention is opened where it is kept.
-            if (kind is null) Show(of, record);
-            else Edit(of, record);
+            Edit(of, record);
         });
         records.Children.Add(list);
         Grid.SetColumn(editor, 1);
         records.Children.Add(editor);
+        dashboard.Content = board;
+        Grid.SetColumnSpan(dashboard, 2);
+        records.Children.Add(dashboard);
         Grid.SetColumn(records, 1);
         Grid.SetRow(records, 1);
         root.Children.Add(records);
@@ -208,6 +212,8 @@ internal sealed class MainWindow : Window
         if (kind is null) search.Visibility = Visibility.Collapsed;
         records.ColumnDefinitions[0].Width = company ? new(0) : new(380);
         form.Children.Clear();
+        dashboard.Visibility = kind is null ? Visibility.Visible : Visibility.Collapsed;
+        list.Visibility = editor.Visibility = kind is null ? Visibility.Collapsed : Visibility.Visible;
         Fill();
         if (company) Edit(OfficeStore.Company, store.CompanyProfile());
     }
@@ -236,24 +242,99 @@ internal sealed class MainWindow : Window
         list.Items.Clear();
         if (kind is null)
         {
-            foreach (var notice in store.Attention(DateOnly.FromDateTime(DateTime.Today)))
-            {
-                var of = OfficeStore.Kinds.First(k => k.Name == notice.Kind);
-                list.Items.Add(Row(notice.Text, notice.Due.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture), of,
-                    store.All(of).First(r => r.Id == notice.Id)));
-            }
-            if (list.Items.Count == 0) status.Text = "Nothing is due.";
+            Board();
             return;
         }
         if (kind == OfficeStore.Company) return;
         var wanted = search.Text.Trim();
-        foreach (var record in store.All(kind).Where(r => wanted.Length == 0 || r.Number.Contains(wanted, StringComparison.OrdinalIgnoreCase)
-            || r.Values.Values.Any(v => v.Contains(wanted, StringComparison.OrdinalIgnoreCase))))
+        var found = store.All(kind).Where(r => wanted.Length == 0 || r.Number.Contains(wanted, StringComparison.OrdinalIgnoreCase)
+            || r.Values.Values.Any(v => v.Contains(wanted, StringComparison.OrdinalIgnoreCase)));
+        // What is still owed comes first, the soonest at the top.
+        if (kind == OfficeStore.Filings) found = found.OrderBy(r => r["state"] == "Filed").ThenBy(r => r["due"], StringComparer.Ordinal);
+        foreach (var record in found)
         {
             var (first, second) = kind == OfficeStore.Parties ? (record["name"], record["type"])
                 : kind == OfficeStore.Contracts ? ($"{record.Number}  {record["title"]}", $"{record["party"]} · {record["status"]}")
+                : kind == OfficeStore.Filings ? ($"{record["title"]} {record["period"]}".TrimEnd(), $"Due {Said(record["due"])} · {record["state"]} · {record["repeats"]}")
+                : kind == OfficeStore.Billables ? ($"{record.Number}  {record["title"]}", $"{record["party"]} · {Rupees(record["amount"])} · {record["state"]}")
                 : ($"{record.Number}  {record["subject"]}", $"{Said(record["date"])} · {record["party"]} · {record["state"]}");
             list.Items.Add(Row(first, second, kind, record));
+        }
+    }
+
+    private static string Rupees(string amount) =>
+        "₹" + (decimal.TryParse(amount, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0).ToString("N2", India);
+
+    private void Board()
+    {
+        if (store is null) return;
+        board.Children.Clear();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var notices = store.Attention(today);
+        var filings = store.All(OfficeStore.Filings).Where(f => f["state"] == "Due").OrderBy(f => f["due"], StringComparer.Ordinal).ToList();
+        var items = store.All(OfficeStore.Billables).Where(b => b["state"] == "To bill").OrderBy(b => b["date"], StringComparer.Ordinal).ToList();
+        var dueSoon = notices.Where(n => n.Kind == OfficeStore.Filings.Name).ToList();
+        var unbilled = items.Sum(b => decimal.TryParse(b["amount"], NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : 0);
+
+        var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        Card("Filings due soon", dueSoon.Count.ToString(India), $"{dueSoon.Count(n => n.Due < today)} overdue", OfficeStore.Filings);
+        Card("To bill", Rupees(unbilled.ToString(CultureInfo.InvariantCulture)), $"{items.Count} item(s)", OfficeStore.Billables);
+        Card("Active contracts", store.All(OfficeStore.Contracts).Count(c => c["status"] == "Active").ToString(India),
+            $"{notices.Count(n => n.Kind == OfficeStore.Contracts.Name)} ending or ended", OfficeStore.Contracts);
+        Card("Letters to follow up", notices.Count(n => n.Kind == OfficeStore.Incoming.Name || n.Kind == OfficeStore.Outgoing.Name).ToString(India),
+            "within a week", OfficeStore.Incoming);
+        board.Children.Add(cards);
+
+        Section("Filings", filings.Select(f => (OfficeStore.Filings, f, $"{f["title"]} {f["period"]}".TrimEnd(),
+            $"Due {Said(f["due"])}{When(f["due"])}")), "No filing is listed. Add them under Filings, with the dates your accountant gives.");
+        Section("To bill", items.Select(b => (OfficeStore.Billables, b, $"{b.Number}  {b["title"]}",
+            $"{b["party"]} · {Rupees(b["amount"])} · since {Said(b["date"])}")), "Nothing is waiting to be billed.");
+        Section("Contracts and follow-ups", notices.Where(n => n.Kind != OfficeStore.Filings.Name && n.Kind != OfficeStore.Billables.Name)
+            .Select(n =>
+            {
+                var of = OfficeStore.Kinds.First(k => k.Name == n.Kind);
+                return (of, store.All(of).First(r => r.Id == n.Id), n.Text, n.Due.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture));
+            }), "Nothing is due.");
+
+        string When(string due)
+        {
+            if (!DateOnly.TryParseExact(due, "yyyy-MM-dd", out var day)) return "";
+            var left = day.DayNumber - today.DayNumber;
+            return left < 0 ? $" · {-left} day(s) overdue" : left == 0 ? " · today" : $" · in {left} day(s)";
+        }
+
+        void Card(string label, string figure, string note, OfficeKind of)
+        {
+            var inside = new StackPanel { MinWidth = 160 };
+            inside.Children.Add(Text(label, caption: true));
+            inside.Children.Add(Text(figure, title: true));
+            inside.Children.Add(Text(note, caption: true));
+            var card = new Button { Content = inside, Padding = new(12), HorizontalContentAlignment = HorizontalAlignment.Left };
+            AutomationProperties.SetName(card, label);
+            card.Click += (_, _) => nav.SelectedItem = of.Title;
+            cards.Children.Add(card);
+        }
+
+        void Section(string title, IEnumerable<(OfficeKind Of, OfficeRecord Record, string First, string Second)> rows, string none)
+        {
+            var head = Text(title);
+            head.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            head.Margin = new(0, 12, 0, 0);
+            board.Children.Add(head);
+            var all = rows.ToList();
+            if (all.Count == 0) board.Children.Add(Text(none, caption: true));
+            foreach (var (of, record, first, second) in all.Take(8))
+            {
+                var row = new Button
+                {
+                    Content = Row(first, second, of, record), HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Left
+                };
+                AutomationProperties.SetName(row, first);
+                row.Click += (_, _) => Try(() => Show(of, record));
+                board.Children.Add(row);
+            }
+            if (all.Count > 8) board.Children.Add(Text($"and {all.Count - 8} more under {all[0].Of.Title}", caption: true));
         }
     }
 
@@ -270,7 +351,7 @@ internal sealed class MainWindow : Window
             if (field.Kind == OfficeFieldKind.Choice)
             {
                 var choice = new ComboBox { Header = label, ItemsSource = field.Choices, HorizontalAlignment = HorizontalAlignment.Stretch };
-                choice.SelectedItem = value.Length > 0 ? value : field.Key is "status" or "state" or "channel" ? field.Choices[0] : null;
+                choice.SelectedItem = value.Length > 0 ? value : field.Key is "status" or "state" or "channel" or "repeats" ? field.Choices[0] : null;
                 read[field.Key] = () => choice.SelectedItem as string ?? "";
                 form.Children.Add(choice);
             }

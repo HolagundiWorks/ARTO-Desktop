@@ -21,8 +21,8 @@ public sealed record OfficeRecord(string Id, string Kind, string Number, IReadOn
 public sealed record OfficeNotice(DateOnly Due, string Kind, string Id, string Text);
 
 /// <summary>
-/// The firm's own records: its details, the people it deals with, its contracts and the register of what came in and went
-/// out. Kept in the company folder's Office folder, which is not one of the folders shared with client PCs.
+/// The firm's own records: its details, the people it deals with, its contracts, the register of what came in and went
+/// out, the filings it owes and the work still to be billed. Kept in the company folder's Office folder, which is not one of the folders shared with client PCs.
 /// </summary>
 public sealed class OfficeStore
 {
@@ -66,7 +66,27 @@ public sealed class OfficeStore
         new("state", "State", OfficeFieldKind.Choice, true, "Open", "Closed", "Cancelled"), new("notes", "Notes", OfficeFieldKind.Long)
     ];
 
-    public static readonly IReadOnlyList<OfficeKind> Kinds = [Company, Parties, Contracts, Incoming, Outgoing];
+    // The firm's accountant gives the due dates: none is assumed here.
+    public static readonly OfficeKind Filings = new("filing", "Filings", "FL",
+    [
+        new("title", "Filing", Required: true), new("period", "Period"), new("due", "Due date", OfficeFieldKind.Date, true),
+        new("repeats", "Repeats", OfficeFieldKind.Choice, true, "Once", "Monthly", "Quarterly", "Half-yearly", "Yearly"),
+        new("notice", "Remind this many days before it is due", OfficeFieldKind.Days),
+        new("state", "State", OfficeFieldKind.Choice, true, "Due", "Filed"), new("filed", "Filed on", OfficeFieldKind.Date),
+        new("acknowledgement", "Acknowledgement number"), new("notes", "Notes", OfficeFieldKind.Long)
+    ]);
+
+    public static readonly OfficeKind Billables = new("billable", "Billable items", "BL",
+    [
+        new("date", "Date", OfficeFieldKind.Date, true), new("title", "Item", Required: true),
+        new("party", "Client", OfficeFieldKind.Party, true), new("project", "Project"),
+        new("amount", "Amount (₹)", OfficeFieldKind.Money, true),
+        new("billby", "Bill by (30 days after the date if left empty)", OfficeFieldKind.Date),
+        new("state", "State", OfficeFieldKind.Choice, true, "To bill", "Billed", "Dropped"), new("bill", "Bill number"),
+        new("notes", "Notes", OfficeFieldKind.Long)
+    ]);
+
+    public static readonly IReadOnlyList<OfficeKind> Kinds = [Company, Parties, Contracts, Incoming, Outgoing, Filings, Billables];
 
     private readonly string database;
     public string Folder { get; }
@@ -125,10 +145,19 @@ public sealed class OfficeStore
         if (kept.TryGetValue("start", out var start) && kept.TryGetValue("end", out var end) && string.CompareOrdinal(end, start) < 0)
             throw new ArgumentException("The end date is before the start date.");
         if (kind == Company) id = Profile;
+        if (kind == Filings && kept["state"] == "Filed" && !kept.ContainsKey("filed"))
+            kept["filed"] = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         using var db = Connect();
         using var transaction = db.BeginTransaction(deferred: false);
-        var number = db.QueryFirstOrDefault<string>("SELECT number FROM record WHERE id = @id", new { id }, transaction);
+        var before = db.QueryFirstOrDefault<Row>("SELECT id, kind, number, fields FROM record WHERE id = @id", new { id }, transaction)?.Record();
+        if (kind == Filings)
+        {
+            // The day of the month the filing falls on, kept through short months.
+            kept["day"] = before is not null && before["due"] == kept["due"] && before["day"].Length > 0 ? before["day"]
+                : DateOnly.ParseExact(kept["due"], "yyyy-MM-dd", CultureInfo.InvariantCulture).Day.ToString(CultureInfo.InvariantCulture);
+        }
+        var number = before?.Number;
         if (number is null)
         {
             if (id.Length == 0) id = Guid.NewGuid().ToString("N");
@@ -136,21 +165,46 @@ public sealed class OfficeStore
             if (kind.Prefix.Length > 0)
             {
                 // By the year of the record's own date, so that a late entry keeps its year's run.
-                var year = (kept.TryGetValue("date", out var date) || kept.TryGetValue("start", out date) ? date[..4]
+                var year = (kept.TryGetValue("date", out var date) || kept.TryGetValue("start", out date) || kept.TryGetValue("due", out date) ? date[..4]
                     : DateTime.Today.Year.ToString(CultureInfo.InvariantCulture));
-                var counter = $"{kind.Prefix}-{year}";
-                var next = db.ExecuteScalar<long>(
-                    "INSERT INTO counter (name, last) VALUES (@counter, 1) ON CONFLICT(name) DO UPDATE SET last = last + 1 RETURNING last",
-                    new { counter }, transaction);
-                number = $"{counter}-{next:0000}";
+                number = NextNumber(db, transaction, kind, year);
             }
         }
-        db.Execute("""
-            INSERT INTO record (id, kind, number, fields, changed) VALUES (@id, @kind, @number, @fields, @changed)
-            ON CONFLICT(id) DO UPDATE SET fields = @fields, changed = @changed
-            """, new { id, kind = kind.Name, number, fields = JsonSerializer.Serialize(kept), changed = DateTime.UtcNow.ToString("O") }, transaction);
+        Write(db, transaction, new(id, kind.Name, number, kept));
+        if (kind == Filings && kept["state"] == "Filed" && before?["state"] != "Filed" && kept["repeats"] != "Once")
+            FollowOn(db, transaction, kept);
         transaction.Commit();
         return new(id, kind.Name, number, kept);
+    }
+
+    private static string NextNumber(SqliteConnection db, SqliteTransaction transaction, OfficeKind kind, string year)
+    {
+        var counter = $"{kind.Prefix}-{year}";
+        var next = db.ExecuteScalar<long>(
+            "INSERT INTO counter (name, last) VALUES (@counter, 1) ON CONFLICT(name) DO UPDATE SET last = last + 1 RETURNING last",
+            new { counter }, transaction);
+        return $"{counter}-{next:0000}";
+    }
+
+    private static void Write(SqliteConnection db, SqliteTransaction transaction, OfficeRecord record) => db.Execute("""
+        INSERT INTO record (id, kind, number, fields, changed) VALUES (@Id, @Kind, @Number, @fields, @changed)
+        ON CONFLICT(id) DO UPDATE SET fields = @fields, changed = @changed
+        """, new { record.Id, record.Kind, record.Number, fields = JsonSerializer.Serialize(record.Values), changed = DateTime.UtcNow.ToString("O") },
+        transaction);
+
+    // A filing that repeats puts its next due date on the list as it is marked filed, once.
+    private static void FollowOn(SqliteConnection db, SqliteTransaction transaction, Dictionary<string, string> filed)
+    {
+        var due = DateOnly.ParseExact(filed["due"], "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var month = due.AddMonths(filed["repeats"] switch { "Monthly" => 1, "Quarterly" => 3, "Half-yearly" => 6, _ => 12 });
+        var day = Math.Min(int.Parse(filed["day"], CultureInfo.InvariantCulture), DateTime.DaysInMonth(month.Year, month.Month));
+        var next = new DateOnly(month.Year, month.Month, day).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var listed = db.Query<Row>("SELECT id, kind, number, fields FROM record WHERE kind = @Name", new { Filings.Name }, transaction)
+            .Select(row => row.Record()).Any(r => r["title"] == filed["title"] && r["due"] == next);
+        if (listed) return;
+        var values = new Dictionary<string, string> { ["title"] = filed["title"], ["due"] = next, ["repeats"] = filed["repeats"], ["state"] = "Due", ["day"] = filed["day"] };
+        if (filed.TryGetValue("notice", out var notice)) values["notice"] = notice;
+        Write(db, transaction, new(Guid.NewGuid().ToString("N"), Filings.Name, NextNumber(db, transaction, Filings, next[..4]), values));
     }
 
     private static string Checked(OfficeField field, string text)
@@ -197,7 +251,10 @@ public sealed class OfficeStore
 
     private string FilesOf(OfficeRecord record) => Path.Combine(Folder, "Files", record.Id);
 
-    /// <summary>Contracts coming to an end within their notice, and letters whose follow-up is due within a week.</summary>
+    /// <summary>
+    /// Filings due within their notice (a week unless set), billable items past the day to bill them, contracts coming to
+    /// an end within their notice, and letters whose follow-up is due within a week.
+    /// </summary>
     public IReadOnlyList<OfficeNotice> Attention(DateOnly today)
     {
         static DateOnly? Day(string text) => DateOnly.TryParseExact(text, "yyyy-MM-dd", out var day) ? day : null;
@@ -210,6 +267,12 @@ public sealed class OfficeStore
             foreach (var letter in All(kind).Where(l => l["state"] == "Open"))
                 if (Day(letter["followup"]) is { } due && due <= today.AddDays(7))
                     found.Add(new(due, kind.Name, letter.Id, $"Follow up {letter.Number} {letter["subject"]} ({letter["party"]})"));
+        foreach (var filing in All(Filings).Where(f => f["state"] == "Due"))
+            if (Day(filing["due"]) is { } due && due <= today.AddDays(int.TryParse(filing["notice"], out var days) ? days : 7))
+                found.Add(new(due, Filings.Name, filing.Id, $"{filing["title"]} {filing["period"]}".TrimEnd()));
+        foreach (var item in All(Billables).Where(b => b["state"] == "To bill"))
+            if ((Day(item["billby"]) ?? Day(item["date"])?.AddDays(30)) is { } by && by <= today.AddDays(7))
+                found.Add(new(by, Billables.Name, item.Id, $"Bill {item.Number} {item["title"]} ({item["party"]})"));
         return found.OrderBy(notice => notice.Due).ToList();
     }
 }

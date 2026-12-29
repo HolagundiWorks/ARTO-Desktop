@@ -60,6 +60,42 @@ public sealed class OfficeStoreTests : IDisposable
     }
 
     [Fact]
+    public void A_repeating_filing_brings_up_the_next_one_once()
+    {
+        var store = Store();
+        var values = new Dictionary<string, string> { ["title"] = "Return", ["due"] = "2027-01-31", ["repeats"] = "Monthly", ["state"] = "Due" };
+        var first = store.Save(OfficeStore.Filings, "", values);
+        Assert.Equal("FL-2027-0001", first.Number);
+        Assert.Single(store.Attention(new DateOnly(2027, 1, 25)));
+        Assert.Empty(store.Attention(new DateOnly(2027, 1, 20)));
+
+        var filed = new Dictionary<string, string>(values) { ["state"] = "Filed" };
+        Assert.NotEqual("", store.Save(OfficeStore.Filings, first.Id, filed)["filed"]);
+        store.Save(OfficeStore.Filings, first.Id, values);
+        store.Save(OfficeStore.Filings, first.Id, filed);
+        var second = Assert.Single(store.All(OfficeStore.Filings), f => f["state"] == "Due");
+        Assert.Equal("2027-02-28", second["due"]);
+
+        store.Save(OfficeStore.Filings, second.Id, new Dictionary<string, string>(filed) { ["due"] = second["due"] });
+        Assert.Equal("2027-03-31", Assert.Single(store.All(OfficeStore.Filings), f => f["state"] == "Due")["due"]);
+    }
+
+    [Fact]
+    public void A_billable_item_asks_to_be_billed_until_it_is()
+    {
+        var store = Store();
+        var item = new Dictionary<string, string>
+        {
+            ["date"] = "2027-04-01", ["title"] = "Extra site visit", ["party"] = "Sample", ["amount"] = "5000", ["state"] = "To bill"
+        };
+        var saved = store.Save(OfficeStore.Billables, "", item);
+        Assert.Empty(store.Attention(new DateOnly(2027, 4, 10)));
+        Assert.Equal(new DateOnly(2027, 5, 1), Assert.Single(store.Attention(new DateOnly(2027, 4, 25))).Due);
+        store.Save(OfficeStore.Billables, saved.Id, new Dictionary<string, string>(item) { ["state"] = "Billed" });
+        Assert.Empty(store.Attention(new DateOnly(2027, 6, 1)));
+    }
+
+    [Fact]
     public void An_attachment_is_copied_and_never_written_over()
     {
         var store = Store();
