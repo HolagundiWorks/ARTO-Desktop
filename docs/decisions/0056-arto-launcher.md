@@ -32,7 +32,13 @@ The launcher manages the company's accounts, the same ones ARTO's Administration
 
 ## Not covered
 
-A PC that works only on projects served by another PC in the office has none of its own to list in the launcher, and ARTO no longer offers its project pages once the launcher is installed. ARTO Model is not opened by the launcher.
+A PC that works only on projects served by another PC in the office has none of its own to list in the launcher, and ARTO no longer offers its project pages once the launcher is installed. 
+
+## ARTO Model (2026-12-29)
+
+The owner's decision: the project is the same in all three apps. The launcher now opens ARTO Model too, passing the
+drawing folder after `--`. ARTO Model builds the model from the building file ARTO Draft writes there and keeps it in the
+project's `Visualisation` folder. This replaces the sentences above that keep ARTO Model apart from the launcher.
 
 ## Later
 

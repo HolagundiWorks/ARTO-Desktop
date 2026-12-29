@@ -6,11 +6,13 @@ Unicode true
   !define APPKEY "HolagundiWorks.ArtoLauncher"
   !define APPEXE "ArtoLauncher.exe"
   !define APPFOLDER "Arto.Launcher"
+  !define APPICON "arto-launcher.ico"
 !else
   !define APPNAME "ARTO Draft"
   !define APPKEY "HolagundiWorks.ArtoDraft"
   !define APPEXE "ArtoDraft.exe"
   !define APPFOLDER "Arto.Cad"
+  !define APPICON "arto-draft.ico"
 !endif
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}"
 Name "${APPNAME}"
@@ -23,8 +25,8 @@ OutFile "${SETUP}"
 InstallDir "$LOCALAPPDATA\Programs\ARTO Suite\${APPFOLDER}\app"
 InstallDirRegKey HKCU "${UNINSTKEY}" "InstallLocation"
 RequestExecutionLevel user
-Icon "..\assets\brand\icons\arto.ico"
-UninstallIcon "..\assets\brand\icons\arto.ico"
+Icon "..\assets\brand\icons\${APPICON}"
+UninstallIcon "..\assets\brand\icons\${APPICON}"
 
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"

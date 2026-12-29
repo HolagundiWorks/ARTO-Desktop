@@ -9,7 +9,7 @@ VIAddVersionKey "FileVersion" "${APPVERSION}"
 VIAddVersionKey "LegalCopyright" "Copyright ARTO contributors. Licensed under the Apache License 2.0."
 OutFile "${SETUP}"
 RequestExecutionLevel user
-Icon "..\assets\brand\icons\arto.ico"
+Icon "..\assets\brand\icons\arto-launcher.ico"
 ; The payloads are already compressed installers.
 SetCompress off
 

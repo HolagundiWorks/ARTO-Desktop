@@ -219,7 +219,7 @@ internal sealed partial class MainWindow : Window
         }
 
         var apps = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new(0, 8, 0, 8) };
-        foreach (var (app, label) in new[] { (SuiteApp.Arto, "ARTO"), (SuiteApp.Draft, "ARTO Draft") })
+        foreach (var (app, label) in new[] { (SuiteApp.Arto, "ARTO"), (SuiteApp.Draft, "ARTO Draft"), (SuiteApp.Model, "ARTO Model") })
         {
             var installed = SuiteApps.Find(app, AppContext.BaseDirectory) is not null;
             var button = Command($"Open in {label}", () => _ = Launch(app, entry), primary: app == SuiteApp.Arto,
@@ -292,6 +292,8 @@ internal sealed partial class MainWindow : Window
                 if (app == SuiteApp.Arto) await TakeRecords();
                 var target = app == SuiteApp.Arto ? entry.File : await from.DrawingFolder(entry);
                 var start = new ProcessStartInfo(program) { WorkingDirectory = Path.GetDirectoryName(program)! };
+                // ARTO Model is built on Blender, which takes a bare path for a model to open; what follows "--" is its own.
+                if (app == SuiteApp.Model) start.ArgumentList.Add("--");
                 start.ArgumentList.Add(target);
                 var begun = Process.Start(start) ?? throw new InvalidOperationException("The app did not start.");
                 running[(app, entry.Key)] = (begun, use);

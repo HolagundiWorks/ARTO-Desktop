@@ -2,7 +2,7 @@ using Microsoft.Win32;
 
 namespace Esti.Infrastructure;
 
-public enum SuiteApp { Launcher, Arto, Draft }
+public enum SuiteApp { Launcher, Arto, Draft, Model }
 
 /// <summary>Finds the other apps of the ARTO suite on this PC.</summary>
 public static class SuiteApps
@@ -11,7 +11,8 @@ public static class SuiteApps
     {
         SuiteApp.Launcher => ("ARTO_LAUNCHER", "Arto.Launcher", "ArtoLauncher.exe", "HolagundiWorks.ArtoLauncher"),
         SuiteApp.Arto => ("ARTO_APP", "Arto", "Esti.WinUI.exe", "ESTI.WinUI.Beta"),
-        _ => ("ARTO_DRAFT", "Arto.Cad", "ArtoDraft.exe", "HolagundiWorks.ArtoDraft")
+        SuiteApp.Draft => ("ARTO_DRAFT", "Arto.Cad", "ArtoDraft.exe", "HolagundiWorks.ArtoDraft"),
+        _ => ("ARTO_MODEL", "Arto.Model", "oform.exe", "HolagundiWorks.ArtoModel")
     };
 
     /// <summary>
@@ -24,6 +25,13 @@ public static class SuiteApps
         if (Environment.GetEnvironmentVariable(variable) is { Length: > 0 } named && File.Exists(named)) return named;
         var beside = Path.GetFullPath(Path.Combine(baseDirectory, "..", "..", folder, "app", program));
         if (File.Exists(beside)) return beside;
+        // ARTO Model is a portable folder with no installer; each time it is opened it notes where it is.
+        if (app == SuiteApp.Model)
+        {
+            var note = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ARTO Suite", "arto-model.txt");
+            if (File.Exists(note) && File.ReadAllText(note).Trim() is var recorded && Path.GetFileName(recorded) == program && File.Exists(recorded))
+                return recorded;
+        }
         if (!OperatingSystem.IsWindows()) return null;
         using var installed = Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\Uninstall\{key}");
         return installed?.GetValue("InstallLocation") is string location && File.Exists(Path.Combine(location, program))

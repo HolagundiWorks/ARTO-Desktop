@@ -9,14 +9,14 @@
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <ApplicationIcon>../../assets/brand/icons/arto.ico</ApplicationIcon>
+    <ApplicationIcon>../../assets/brand/icons/arto-launcher.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
     <Page Include="../Esti.UI.Carbon/Carbon.WinUI.xaml" Link="Carbon.WinUI.xaml" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <ProjectReference Include="../Esti.Infrastructure/Esti.Infrastructure.csproj" />
-    <Content Include="../../assets/brand/icons/arto.ico" Link="Assets/arto.ico"
+    <Content Include="../../assets/brand/icons/arto-launcher.ico" Link="Assets/arto.ico"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../Esti.UI.Carbon/Fonts/NotoSans-*.ttf" Link="Assets/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
