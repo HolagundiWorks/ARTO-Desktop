@@ -180,7 +180,7 @@ public sealed partial class ProjectWindow
             if (!library) bar.Children.Add(Plain("Add missing items", () =>
             {
                 var more = OutputsFor(items, graph, used).ToArray();
-                if (more.Length == 0) ReportStatus("Every item already has a node.");
+                if (more.Length == 0) ReportStatus("Every item already has a node.", Alert.Information);
                 else Change(graph with { Nodes = graph.Nodes.Concat(more).ToArray() });
             }));
             var groups = new DropDownButton { Content = "Groups" };
@@ -193,7 +193,7 @@ public sealed partial class ProjectWindow
                 {
                     var next = QuantityMapper.ShowLinks(graph, items, 16,
                         graph.Nodes.Select(node => node.Y + MapperNodeHeight(node.Kind) + 24).DefaultIfEmpty(16).Max());
-                    if (next.Nodes.Count == graph.Nodes.Count) ReportStatus("The links are already on the canvas.");
+                    if (next.Nodes.Count == graph.Nodes.Count) ReportStatus("The links are already on the canvas.", Alert.Information);
                     else { Change(next); ReportStatus("The linked items were added below."); }
                 }));
             if (items.Where(item => item.Assembly is not null).ToArray() is { Length: > 0 } assembled)
@@ -211,7 +211,7 @@ public sealed partial class ProjectWindow
                                 graph.Nodes.Select(node => node.Y + MapperNodeHeight(node.Kind) + 24).DefaultIfEmpty(16).Max()));
                             ReportStatus("The assembly was copied below. It still fills its own item. To fill that item from here, remove its assembly first.");
                         }
-                        catch (ArgumentException problem) { ReportStatus(problem.Message); }
+                        catch (ArgumentException problem) { ReportStatus(problem.Message, Alert.Error); }
                     };
                     assemblyMenu.Items.Add(entry);
                 }
@@ -220,9 +220,9 @@ public sealed partial class ProjectWindow
             }
             bar.Children.Add(Plain("Move node", () =>
             {
-                if (selected is null) { ReportStatus("Select a node first."); return; }
+                if (selected is null) { ReportStatus("Select a node first.", Alert.Error); return; }
                 placing = !placing;
-                ReportStatus(placing ? "Now click the canvas where the node should go." : "Move cancelled.");
+                ReportStatus(placing ? "Now click the canvas where the node should go." : "Move cancelled.", Alert.Information);
             }));
             bar.Children.Add(Plain("Delete node", DeleteSelected));
             bar.Children.Add(Plain("Undo", () => Step(undo, redo)));
@@ -261,7 +261,7 @@ public sealed partial class ProjectWindow
                 var broken = QuantityMapper.Evaluate(graph, saved.Items)
                     .Count(entry => entry.Value.Value is null && graph.Wires.Any(wire => wire.To == entry.Key));
                 ReportStatus(broken == 0 ? "Mapper saved and quantities written to the estimate."
-                    : $"Mapper saved. {broken} node(s) need attention.");
+                    : $"Mapper saved. {Counted.Of(broken, "node")} to check.", broken == 0 ? Alert.Success : Alert.Warning);
                 return Task.CompletedTask;
             };
             SetFormActions(
@@ -293,7 +293,7 @@ public sealed partial class ProjectWindow
             menu.Items.Add(save);
             IReadOnlyList<MapperGroup> saved;
             try { saved = MapperGroups.Read(); }
-            catch (InvalidDataException problem) { ReportStatus(problem.Message); return; }
+            catch (InvalidDataException problem) { ReportStatus(problem.Message, Alert.Error); return; }
             if (saved.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
             foreach (var group in saved)
             {
@@ -304,7 +304,7 @@ public sealed partial class ProjectWindow
                     var y = graph.Nodes.Where(node => graph.Wires.Any(wire => wire.From == node.Id || wire.To == node.Id))
                         .Select(node => node.Y + MapperNodeHeight(node.Kind) + 24).DefaultIfEmpty(16).Max();
                     try { Change(QuantityMapper.Insert(graph, group, items, x, y)); ReportStatus($"Added {group.Name}. Check the items it chose."); }
-                    catch (ArgumentException problem) { ReportStatus(problem.Message); }
+                    catch (ArgumentException problem) { ReportStatus(problem.Message, Alert.Error); }
                 };
                 menu.Items.Add(entry);
             }
@@ -380,7 +380,7 @@ public sealed partial class ProjectWindow
 
         void Step(Stack<MapperGraph> from, Stack<MapperGraph> to)
         {
-            if (from.Count == 0) { ReportStatus("Nothing more to undo or redo."); return; }
+            if (from.Count == 0) { ReportStatus("Nothing more to undo or redo.", Alert.Information); return; }
             to.Push(graph);
             graph = from.Pop();
             Draw();
@@ -388,7 +388,7 @@ public sealed partial class ProjectWindow
 
         void AddNode(MapperKind kind)
         {
-            if (graph.Nodes.Count >= QuantityMapper.MaximumNodes) { ReportStatus("The mapper is full."); return; }
+            if (graph.Nodes.Count >= QuantityMapper.MaximumNodes) { ReportStatus("The mapper is full.", Alert.Error); return; }
             var column = kind switch
             {
                 MapperKind.Number or MapperKind.Measured or MapperKind.Drawing or MapperKind.Opening or MapperKind.Input => 0,
@@ -405,7 +405,7 @@ public sealed partial class ProjectWindow
 
         void DeleteSelected()
         {
-            if (selected is null) { ReportStatus("Select a node first."); return; }
+            if (selected is null) { ReportStatus("Select a node first.", Alert.Error); return; }
             var id = selected;
             selected = null;
             Change(graph with
@@ -421,7 +421,7 @@ public sealed partial class ProjectWindow
         void Wire((string Id, int Port) from, string to, int port)
         {
             try { Change(QuantityMapper.Connect(graph, from.Id, to, port, from.Port)); ReportStatus("Connected."); }
-            catch (ArgumentException problem) { ReportStatus(problem.Message); }
+            catch (ArgumentException problem) { ReportStatus(problem.Message, Alert.Error); }
         }
 
         // Nodes of one kind are numbered, so a screen reader can tell their ports and fields apart.
@@ -620,7 +620,7 @@ public sealed partial class ProjectWindow
                     if (!graph.Nodes.Any(item => item.Id == node.Id)) return;
                     if (!decimal.TryParse(box.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var typed) || typed < 0)
                     {
-                        ReportStatus("Enter a number that is not negative.");
+                        ReportStatus("Enter a number that is not negative.", Alert.Error);
                         box.Text = Now().Value.ToString(CultureInfo.CurrentCulture);
                     }
                     else if (typed != Now().Value) Replace(Now() with { Value = typed });
@@ -691,7 +691,7 @@ public sealed partial class ProjectWindow
                         if (!graph.Nodes.Any(item => item.Id == node.Id) || box.Text.Length == 0) return;
                         if (!decimal.TryParse(box.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var typed) || typed < 0)
                         {
-                            ReportStatus("Enter a number that is not negative.");
+                            ReportStatus("Enter a number that is not negative.", Alert.Error);
                             box.Text = get(Now()).ToString(CultureInfo.CurrentCulture);
                         }
                         else if (typed != get(Now())) Replace(set(Now(), typed));
@@ -788,11 +788,11 @@ public sealed partial class ProjectWindow
             PlacePort(button, node, port);
             button.Click += (_, _) =>
             {
-                if (port.Output) { pending = (node.Id, port.Port); ReportStatus("Now select the input to connect to."); return; }
+                if (port.Output) { pending = (node.Id, port.Port); ReportStatus("Now select the input to connect to.", Alert.Information); return; }
                 if (pending is { } from) { Wire(from, node.Id, port.Port); return; }
                 var wires = graph.Wires.Where(wire => wire.To != node.Id || wire.Port != port.Port).ToArray();
                 if (wires.Length != graph.Wires.Count) Change(graph with { Wires = wires });
-                else ReportStatus("Select an output first.");
+                else ReportStatus("Select an output first.", Alert.Error);
             };
             if (!port.Output) return button;
 

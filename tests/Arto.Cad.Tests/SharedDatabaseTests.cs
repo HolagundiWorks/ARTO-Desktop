@@ -97,4 +97,47 @@ public class SharedDatabaseTests
         }
         finally { Directory.Delete(folder, true); }
     }
+
+    [Fact]
+    public void A_drawing_takes_the_levels_its_project_declares_and_never_adds_its_own()
+    {
+        var folder = Directory.CreateTempSubdirectory("arto-db-").FullName;
+        try
+        {
+            var file = Path.Combine(folder, "House.artodb");
+            SharedDatabase.Create(file);
+            var s = new Session(Drawing.New());
+            var sync = new SharedSync(file, projectLevels: true);
+            bool Sync() => sync.Sync(s.Drawing, "plan.dxf", s.Apply);
+            string[] Floors() => [.. s.Drawing.Levels.Where(l => Levels.IsFloor(l.Name)).OrderBy(l => l.Elevation).Select(l => $"{l.Name} {l.Elevation}")];
+
+            // A project with no levels yet takes the ones already drawn.
+            Assert.True(s.Script(["LEVEL New Ground 0", "LEVEL New First 3000", "LEVEL New Roof 6000", "LEVEL Set First",
+                "WALL T 230 0,0 6000,0", "LEVEL Set Ground"]).Ok);
+            Assert.False(Sync());
+            Assert.Contains("level/First", Read(file).Keys);
+
+            // From then on the project's levels are the levels: changed, added and removed.
+            Put(file, "level/First", """{"name":"First","elevation":3.3}""");
+            Put(file, "level/Second", """{"name":"Second","elevation":6.6}""");
+            Put(file, "level/Roof", null);
+            Assert.True(Sync());
+            Assert.Equal(["Ground 0", "First 3300", "Second 6600"], Floors());
+            Assert.DoesNotContain("level/Roof", Read(file).Keys);
+
+            // What is drawn on a removed level stays in the drawing, and the level does not return to the project.
+            Put(file, "level/First", null);
+            Sync();
+            Sync();
+            Assert.Contains("First 3300", Floors());
+            Assert.NotEmpty(s.Drawing.Entities.OfType<WallEntity>());
+            Assert.DoesNotContain("level/First", Read(file).Keys);
+
+            s.LevelsFrom = "Building and levels";
+            Assert.False(s.Script(["LEVEL New Third 9900"]).Ok);
+            Assert.False(s.Script(["LEVEL Height Second 7000"]).Ok);
+            Assert.True(s.Script(["LEVEL Set Second"]).Ok);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
 }

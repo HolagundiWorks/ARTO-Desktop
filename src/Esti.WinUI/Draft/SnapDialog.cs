@@ -14,7 +14,7 @@ internal static class SnapDialog
         var on = new CheckBox { Content = "Object snap on (F3)", IsChecked = session.OSnap };
         var boxes = SnapModes.All.Zip(Names, (mode, name) =>
             (Mode: mode, Box: new CheckBox { Content = name, IsChecked = session.Snaps.Contains(mode), MinWidth = 160 })).ToList();
-        var grid = new Grid { ColumnSpacing = 12 };
+        var grid = new Grid { ColumnSpacing = 8 };
         grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         for (var i = 0; i < boxes.Count; i++)

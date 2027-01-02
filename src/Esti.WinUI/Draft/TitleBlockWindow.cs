@@ -500,7 +500,7 @@ internal sealed partial class TitleBlockWindow : Window
 
         Button Action(string text, Action run)
         {
-            var button = Named(new Button { Content = text }, text);
+            var button = Named(new Button { Content = text, Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0) }, text);
             button.Click += (_, _) => run();
             return button;
         }
@@ -548,7 +548,7 @@ internal sealed partial class TitleBlockWindow : Window
 
         StackPanel Column(params FrameworkElement[] parts)
         {
-            var column = new StackPanel { Spacing = 8, Padding = new(12, 8, 12, 8) };
+            var column = new StackPanel { Spacing = 8, Padding = new(8, 8, 8, 8) };
             foreach (var part in parts) column.Children.Add(part);
             return column;
         }
@@ -614,7 +614,7 @@ internal sealed partial class TitleBlockWindow : Window
         // They stand in a pane on the right of the canvas, which opens under the pointer as the sheet's does.
         var section = new PaneSection("settings", "Title block", Pane.Section("settings", "Title block", actions, true));
         var pane = new AutoPane(Pane.Edge(new ScrollViewer { Content = section.Body }), [section], false);
-        said.Padding = new(12, 4, 12, 4);
+        said.Padding = new(8, 4, 8, 4);
 
         var body = new Grid();
         body.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });

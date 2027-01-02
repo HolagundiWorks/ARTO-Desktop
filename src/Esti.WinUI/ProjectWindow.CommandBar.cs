@@ -20,13 +20,15 @@ public sealed partial class ProjectWindow
             CommandBox.Focus(FocusState.Keyboard);
         };
         ShellRoot.KeyboardAccelerators.Add(search);
+        // In line with the strip of Drafting, which has the frame of the drawing outside it.
+        sidebar.Margin = new Thickness(5, 0, 0, 0);
         MenuHost.Children.Add(sidebar);
     }
 
     // Every page and command of every menu that may be used now, as "Menu: name".
     private List<TypedCommand> TypedCommands()
     {
-        return [.. ShellMenu.Items.Where(item => item.Visibility == Visibility.Visible).Select(item => (string)item.Tag)
+        return [.. PaneMenus.Where(menu => menu != "Administration" || CanAdminister)
             .SelectMany(menu => Lines(Entries(menu)).Where(entry => entry.Available).Select(entry => new TypedCommand($"{menu}: {entry.Text}", entry.Run!)))];
 
         static IEnumerable<MenuEntry> Lines(IEnumerable<MenuEntry> entries) =>

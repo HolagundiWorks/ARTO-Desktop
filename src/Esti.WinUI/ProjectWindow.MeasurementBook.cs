@@ -485,6 +485,7 @@ public sealed partial class ProjectWindow
                 total.Text = $"{Quantity(none ? 0m : sheet.Net)} {template.Unit}";
                 amount.Text = Money(line?.Amount);
                 diagnostic.Text = (none ? null : sheet.Diagnostic) ?? line?.Status ?? "";
+                diagnostic.Foreground = AlertView.Words(Alert.Error);
                 diagnostic.Visibility = diagnostic.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
 
@@ -646,7 +647,7 @@ public sealed partial class ProjectWindow
                     quantity.Text = result is null ? "" : Quantity(result.Quantity);
                     quantity.Foreground = result?.Diagnostic is null
                         ? (Brush)Microsoft.UI.Xaml.Application.Current.Resources["TextFillColorPrimaryBrush"]
-                        : (Brush)Microsoft.UI.Xaml.Application.Current.Resources["SystemFillColorCriticalBrush"];
+                        : AlertView.Words(Alert.Error);
                     if (result?.Diagnostic is { } message)
                     {
                         quantity.Text = result.Quantity is null ? "Check" : quantity.Text;

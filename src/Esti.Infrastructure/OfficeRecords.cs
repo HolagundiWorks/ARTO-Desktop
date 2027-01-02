@@ -41,7 +41,7 @@ public sealed record OfficeRecords(OfficeProfile Profile, Dictionary<string, Con
         var directory = new OfficeDirectory(Path.Combine(companyFolder, ProfileFile));
         var profile = directory.Read();
         var logos = new Dictionary<string, byte[]>();
-        foreach (var name in profile.Clients.Concat(profile.Contractors).Prepend(profile.Company).Select(item => item.Logo))
+        foreach (var name in profile.Clients.Concat(profile.Contractors).Concat(profile.ThirdParties).Prepend(profile.Company).Select(item => item.Logo))
             if (directory.LogoPath(name) is { } file) logos[name] = File.ReadAllBytes(file);
         var versions = new Dictionary<string, RateCardReview>();
         var folder = Path.Combine(companyFolder, VersionsFolder);

@@ -5,10 +5,14 @@ using Microsoft.Data.Sqlite;
 
 namespace Esti.Infrastructure;
 
-public enum OfficeFieldKind { Text, Long, Date, Money, Days, Choice, Party, Project }
+public enum OfficeFieldKind { Text, Long, Date, Money, Days, Choice, Party, Project, Logo }
 
 public sealed record OfficeField(string Key, string Label, OfficeFieldKind Kind = OfficeFieldKind.Text, bool Required = false,
-    params string[] Choices);
+    params string[] Choices)
+{
+    /// <summary>The type this field is for, or empty when it is for all.</summary>
+    public string For { get; init; } = "";
+}
 
 /// <summary>A sort of record the office keeps. A kind with a prefix is numbered by year as it is first saved.</summary>
 public sealed record OfficeKind(string Name, string Title, string Prefix, IReadOnlyList<OfficeField> Fields);
@@ -30,18 +34,29 @@ public sealed partial class OfficeStore
 
     public static readonly OfficeKind Company = new("company", "Company", "",
     [
-        new("name", "Trading name", Required: true), new("legal", "Legal name"), new("address", "Address", OfficeFieldKind.Long),
+        new("name", "Trading name", Required: true), new("legal", "Legal name"), new("branch", "Branch or office"),
+        new("contact", "Contact person"), new("designation", "Designation"), new("address", "Address", OfficeFieldKind.Long),
         new("phone", "Phone"), new("email", "Email"), new("website", "Website"), new("gstin", "GSTIN"), new("pan", "PAN"),
-        new("tan", "TAN"), new("bank", "Bank and branch"), new("account", "Account number"), new("ifsc", "IFSC"),
+        new("registration", "Registration number"), new("logo", "Logo", OfficeFieldKind.Logo), new("tan", "TAN"), new("bank", "Bank and branch"), new("account", "Account number"), new("ifsc", "IFSC"),
         new("notes", "Registrations and notes", OfficeFieldKind.Long)
     ]);
 
-    public static readonly OfficeKind Parties = new("party", "Third parties", "",
+    public static readonly OfficeKind Parties = new("party", "Clients and third parties", "",
     [
         new("name", "Name", Required: true),
         new("type", "Type", OfficeFieldKind.Choice, true, "Client", "Consultant", "Contractor", "Vendor", "Authority", "Other"),
-        new("contact", "Contact person"), new("phone", "Phone"), new("email", "Email"), new("gstin", "GSTIN"), new("pan", "PAN"),
-        new("address", "Address", OfficeFieldKind.Long)
+        new("contact", "Contact person"), new("designation", "Designation"), new("phone", "Phone"), new("email", "Email"),
+        new("address", "Address", OfficeFieldKind.Long), new("gstin", "GSTIN"), new("pan", "PAN"), new("reference", "Reference"),
+        new("registration", "Registration number"),
+        new("class", "Registration class or category") { For = Contractor }, new("with", "Registered with") { For = Contractor },
+        new("until", "Registration valid until", OfficeFieldKind.Date) { For = Contractor }, new("logo", "Logo", OfficeFieldKind.Logo)
+    ]);
+
+    /// <summary>Those who can be named as having prepared or checked a project.</summary>
+    public static readonly OfficeKind Engineers = new("engineer", "Engineers", "",
+    [
+        new("name", "Name", Required: true), new("designation", "Designation"), new("discipline", "Discipline"),
+        new("registration", "Registration number"), new("credentials", "Credentials")
     ]);
 
     public static readonly OfficeKind Contracts = new("contract", "Contracts", "CT",
@@ -86,7 +101,7 @@ public sealed partial class OfficeStore
         new("notes", "Notes", OfficeFieldKind.Long)
     ]);
 
-    public static readonly IReadOnlyList<OfficeKind> Kinds = [Company, Parties, Contracts, Incoming, Outgoing, Filings, Billables];
+    public static readonly IReadOnlyList<OfficeKind> Kinds = [Company, Engineers, Parties, Contracts, Incoming, Outgoing, Filings, Billables];
 
     private readonly string database;
     public string Folder { get; }
@@ -121,7 +136,7 @@ public sealed partial class OfficeStore
         public OfficeRecord Record() => new(Id, Kind, Number, JsonSerializer.Deserialize<Dictionary<string, string>>(Fields) ?? []);
     }
 
-    public IReadOnlyList<OfficeRecord> All(OfficeKind kind) => kind == Parties ? AllParties() : Kept(kind);
+    public IReadOnlyList<OfficeRecord> All(OfficeKind kind) => kind == Parties ? AllParties() : kind == Engineers ? AllEngineers() : Kept(kind);
 
     private IReadOnlyList<OfficeRecord> Kept(OfficeKind kind)
     {
@@ -147,7 +162,8 @@ public sealed partial class OfficeStore
         if (kept.TryGetValue("start", out var start) && kept.TryGetValue("end", out var end) && string.CompareOrdinal(end, start) < 0)
             throw new ArgumentException("The end date is before the start date.");
         if (kind == Company) return SaveCompany(kept);
-        if (kind == Parties && SaveShared(id, kept) is { } shared) return shared;
+        if (kind == Parties) return SaveParty(id, kept);
+        if (kind == Engineers) return SaveEngineer(id, kept);
         if (kind == Filings && kept["state"] == "Filed" && !kept.ContainsKey("filed"))
             kept["filed"] = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

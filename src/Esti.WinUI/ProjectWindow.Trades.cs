@@ -30,7 +30,7 @@ public sealed partial class ProjectWindow
                 foreach (var trade in chosen)
                     workbook.CreateEstimate(projectPath!, project!.Id, new(trade.Name, trade.Type, $"Trade: {trade.Name}"));
                 ShowEstimates();
-                ReportStatus($"{chosen.Length} estimate(s) created.");
+                ReportStatus($"{Counted.Of(chosen.Length, "estimate")} created.");
                 return Task.CompletedTask;
             }
             if (IsBuilder || project!.Details.Profile.SpecificationsFrozenAt is not null) return CreateChosen();
@@ -92,7 +92,7 @@ public sealed partial class ProjectWindow
                 workbook.SaveDraft(path, owner.Id, created.Id, empty with { Items = items, PricingPolicy = draft.PricingPolicy });
             }
             ShowEstimates();
-            ReportStatus($"{groups.Count} estimate(s) made from {estimate.Details.Name}.");
+            ReportStatus($"{Counted.Of(groups.Count, "estimate")} made from {estimate.Details.Name}.");
             return Task.CompletedTask;
         }, true), Action("Cancel", () => { ShowEstimates(estimate.Id); return Task.CompletedTask; })));
     }

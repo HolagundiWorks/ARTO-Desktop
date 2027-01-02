@@ -20,10 +20,36 @@ public sealed record BuildingLevel(string Id, string Name, decimal ElevationOrOf
     public int? LevelNumber { get; init; }
     public decimal? LintelHeight { get; init; }
     public bool IsDatumMarker { get; init; }
+
+    /// <summary>The name as drawings write it: one word of up to 24 characters.</summary>
+    public static string DrawingName(string name)
+    {
+        var word = string.Join('-', name.Replace('|', ' ').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return word.Length <= 24 ? word : word[..24].TrimEnd('-');
+    }
 }
 
 public sealed record BuildingLevels(string Id, string Name, IReadOnlyList<BuildingLevel> Levels)
 {
+    /// <summary>Why drawings could not take these levels, or null.</summary>
+    public string? DrawingProblem(decimal datum, decimal? slabThickness)
+    {
+        var resolved = Resolve(datum);
+        var floors = Levels.Where(level => !level.IsDatumMarker)
+            .Select(level => (level.Name, Word: BuildingLevel.DrawingName(level.Name), At: resolved[level.Id])).OrderBy(level => level.At).ToArray();
+        if (floors.GroupBy(level => level.Word, StringComparer.OrdinalIgnoreCase).FirstOrDefault(group => group.Count() > 1) is { } twice)
+            return $"Two levels are named {twice.First().Name}.";
+        foreach (var (name, word, _) in floors)
+            if (word.Length == 0 || word.Contains("Section", StringComparison.OrdinalIgnoreCase) || word.Contains("Elevation", StringComparison.OrdinalIgnoreCase)
+                || word.Equals("Centre-Lines", StringComparison.OrdinalIgnoreCase) || word.Equals("Off", StringComparison.OrdinalIgnoreCase) || word == "*")
+                return $"{name} cannot be a level name, because drawings use that word for something else.";
+        var slab = slabThickness ?? 0.15m;
+        foreach (var (lower, upper) in floors.Zip(floors.Skip(1)))
+            if (upper.At - lower.At <= slab)
+                return $"{upper.Name} must be higher above {lower.Name} than the slab thickness of {slab:0.###} m.";
+        return null;
+    }
+
     public static IReadOnlyList<(int Number, decimal Offset, decimal? LintelHeight, bool IsDatumMarker)> GenerateFromPlinth(
         decimal plinthOffset, decimal? plinthLintel, IReadOnlyList<(decimal Height, decimal? Lintel)> above,
         IReadOnlyList<(decimal Height, decimal? Lintel)> below)

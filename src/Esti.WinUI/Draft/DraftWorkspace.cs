@@ -26,7 +26,7 @@ internal sealed partial class DraftWorkspace
     private readonly Grid root = new();
     private readonly TextBlock history = new() { TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
     private readonly ScrollViewer historyScroll = new();
-    private readonly TextBlock prompt = new() { VerticalAlignment = VerticalAlignment.Center, MaxWidth = 560, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock prompt = new() { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
     private readonly TextBox input = new() { IsSpellCheckEnabled = false };
     private readonly TextBlock status = new() { TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock zoom = new() { VerticalAlignment = VerticalAlignment.Center };
@@ -54,9 +54,9 @@ internal sealed partial class DraftWorkspace
 
     private readonly Window owner;
     private readonly Action returnToProject, openPricedBoq;
-    private readonly Action openSheets, editProject;
+    private readonly Action openSheets;
+    private readonly Action<string> editProject;
     private readonly Func<byte[]?> companyLogo;
-    private Grid foot = null!;
     private Microsoft.UI.Dispatching.DispatcherQueue DispatcherQueue => root.DispatcherQueue;
     internal Grid View => root;
     internal bool Dirty => session.Drawing.Version != savedVersion;
@@ -103,7 +103,7 @@ internal sealed partial class DraftWorkspace
     }
 
     public DraftWorkspace(Window owner, string open, Action returnToProject, Action openPricedBoq, Action openSheets,
-        Action editProject, Func<byte[]?> companyLogo)
+        Action<string> editProject, Func<byte[]?> companyLogo)
     {
         this.owner = owner;
         this.returnToProject = returnToProject;
@@ -138,7 +138,8 @@ internal sealed partial class DraftWorkspace
 
         session.Updated += Refresh;
         session.HostRequested += Host;
-        session.DetailsFrom = "Project details and Company profile, in Estimation";
+        session.DetailsFrom = "Project details in QS, and the company in ARTO Office";
+        session.LevelsFrom = "Building and levels, in QS";
         canvas.CursorMoved += point => { at = point; Status(); };
         canvas.ZoomChanged += () => zoom.Text = $"Zoom {canvas.ZoomLabel}";
         canvas.Used += () => input.Focus(FocusState.Programmatic);
@@ -199,11 +200,15 @@ internal sealed partial class DraftWorkspace
         line.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         line.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         line.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        line.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        line.RowDefinitions.Add(new() { Height = GridLength.Auto });
         line.Children.Add(prompt);
         Grid.SetColumn(input, 1);
+        Grid.SetRow(input, 1);
         line.Children.Add(input);
         attach = AttachButton();
         Grid.SetColumn(attach, 2);
+        Grid.SetRow(attach, 1);
         line.Children.Add(attach);
         historyScroll.Content = history;
         var stack = new StackPanel { Spacing = 2 };
@@ -211,23 +216,11 @@ internal sealed partial class DraftWorkspace
         stack.Children.Add(attachedRow);
         stack.Children.Add(line);
         status.VerticalAlignment = VerticalAlignment.Center;
-        foot = new Grid { ColumnSpacing = 8, MinHeight = 24 };
-        foot.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
-        foot.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        foot.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        foot.Children.Add(status);
-        Grid.SetColumn(zoom, 1);
-        foot.Children.Add(zoom);
-        Grid.SetColumn(settingsBar, 2);
-        foot.Children.Add(settingsBar);
-        foot.SizeChanged += (_, change) => settingsBar.Compact(change.NewSize.Width < 900);
+        status.TextTrimming = TextTrimming.CharacterEllipsis;
+        Tools = Beside(zoom, settingsBar);
         bar.Child = stack;
         canvas.Covered = () => bar.ActualHeight + bar.Margin.Bottom;
 
-        root.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
-        root.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new() { Height = GridLength.Auto });
         // One rounded frame holds the drawing, its tabs above and below, and the panes at its sides. Its corners are
         // filled by the parts inside, which are rounded to match.
         var frame = (Grid)Microsoft.UI.Xaml.Markup.XamlReader.Load("""
@@ -236,15 +229,10 @@ internal sealed partial class DraftWorkspace
             """);
         leftHost = new(leftPane, leftPane.Sections, true);
         rightHost = new(rightPane, rightPane.Sections, false);
-        menu = Menu();
-        root.Children.Add(menu);
-        var tabs = new ScrollViewer
-        {
-            Content = disciplineTabs, HorizontalScrollMode = ScrollMode.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollMode = ScrollMode.Disabled, VerticalAlignment = VerticalAlignment.Bottom
-        };
+        var tabs = ViewTabs.Scroll(disciplineTabs);
+        tabs.VerticalAlignment = VerticalAlignment.Bottom;
         // The same quiet strip as under the drawing, with the tabs standing on the drawing's upper edge.
-        var head = Shelf("0,4,0,0");
+        var head = ViewTabs.Shelf("0,4,0,0");
         head.CornerRadius = new(7, 7, 0, 0);
         var header = new Grid();
         header.ColumnDefinitions.Add(new());
@@ -272,13 +260,9 @@ internal sealed partial class DraftWorkspace
         drawing.Children.Add(corner);
         Grid.SetRow(bar, 1);
         drawing.Children.Add(bar);
-        var levels = new ScrollViewer
-        {
-            Content = levelTabs, HorizontalScrollMode = ScrollMode.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollMode = ScrollMode.Disabled
-        };
+        var levels = ViewTabs.Scroll(levelTabs);
         // A quiet strip, against which the tab in view stands out as part of the drawing.
-        var shelf = Shelf("0,0,0,4");
+        var shelf = ViewTabs.Shelf("0,0,0,4");
         shelf.CornerRadius = new(0, 0, 7, 7);
         shelf.Child = levels;
         Grid.SetRow(shelf, 2);
@@ -286,14 +270,10 @@ internal sealed partial class DraftWorkspace
         frame.Children.Add(drawing);
         // After the canvas, so that the panes float over the drawing.
         foreach (var host in new[] { leftHost, rightHost }) frame.Children.Add(host);
-        Grid.SetRow(frame, 1);
         root.Children.Add(frame);
-        foot.Margin = new(8, 2, 8, 2);
+        // In the floating box with the command line, so that the drawing keeps the height.
         measureTools = MeasureTools();
-        Grid.SetRow(measureTools, 2);
-        root.Children.Add(measureTools);
-        Grid.SetRow(foot, 3);
-        root.Children.Add(foot);
+        stack.Children.Insert(2, measureTools);
         root.RequestedTheme = ElementTheme.Light;
 
 
@@ -305,13 +285,10 @@ internal sealed partial class DraftWorkspace
         StartDrop(drawing);
     }
 
-    private static Border Shelf(string padding) => (Border)Microsoft.UI.Xaml.Markup.XamlReader.Load(
-        $"<Border xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Background=\"{{ThemeResource EstiLayer}}\" Padding=\"{padding}\" />");
-
     /// <summary>Starts a command chosen from a menu or a pane, ending whatever was running.</summary>
     private NorthDial northDial = null!;
 
-    private void Run(string[] words)
+    internal void Run(string[] words)
     {
         session.Cancel();
         foreach (var word in words) session.Submit(word);
@@ -373,7 +350,7 @@ internal sealed partial class DraftWorkspace
             catch (Exception exception) when (exception is InvalidOperationException or IOException
                 or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
             {
-                session.Say(exception.Message);
+                session.Problem(exception.Message);
             }
         }
         Refresh();
@@ -449,7 +426,7 @@ internal sealed partial class DraftWorkspace
         try { SnapModes.Save(SnapFile, keptSnaps); }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            session.Say($"Could not keep the snap settings. {exception.Message}");
+            session.Problem($"Could not keep the snap settings. {exception.Message}");
         }
     }
 
@@ -457,14 +434,25 @@ internal sealed partial class DraftWorkspace
     {
         KeepSnaps();
         var lines = expanded ? session.Log.TakeLast(200) : session.Log.TakeLast(3);
-        history.Text = string.Join('\n', lines);
+        history.Inlines.Clear();
+        foreach (var line in lines)
+        {
+            if (history.Inlines.Count > 0) history.Inlines.Add(new Microsoft.UI.Xaml.Documents.LineBreak());
+            var run = new Microsoft.UI.Xaml.Documents.Run { Text = line };
+            if (session.Problems.Contains(line)) run.Foreground = AlertView.Words(Alert.Error);
+            history.Inlines.Add(run);
+        }
         historyScroll.MaxHeight = expanded ? 320 : 56;
         historyScroll.UpdateLayout();
         historyScroll.ChangeView(null, historyScroll.ScrollableHeight, null, true);
         prompt.Text = asking ? "Ask AI:" : session.Current?.WandType is not null ? session.Current.Message : session.PromptText;
+        // A long question stands over the box: its choices must be read whole, and the box keeps its room.
+        var own = prompt.Text.Length > 40;
+        Grid.SetRow(prompt, own ? 0 : 1);
+        Grid.SetColumnSpan(prompt, own ? 3 : 1);
         RefreshWand();
         input.PlaceholderText = asking ? "Say what to draw or change"
-            : session.MeasureOnly ? "Choose a tool below. Type a name or a length when asked" : "Command, or / and a request for the AI";
+            : session.MeasureOnly ? "Choose a tool above. Type a name or a length when asked" : "Command, or / and a request for the AI";
         leftPane.Refresh();
         ShowProperties();
         settingsBar.Refresh();
@@ -503,9 +491,14 @@ internal sealed partial class DraftWorkspace
         if (command == "HISTORY") { expanded = argument == "show" || !expanded; return; }
         if (command == "ZOOM") { canvas.Zoom(argument); return; }
         if (command == "PROJECTTREE") { leftHost.Open(leftPane.Sections.Single(section => section.Title == "Project tree")); DispatcherQueue.TryEnqueue(() => leftPane.ProjectTree.Focus(FocusState.Programmatic)); return; }
-        if (command == "FLOORS" && !DialogOpen()) { ProjectDetails("Levels"); return; }
+        // The project's own parameters have one place, which is its pages.
+        if (command is "FLOORS" or "STANDARDS" or "SPECS")
+        {
+            DispatcherQueue.TryEnqueue(() => editProject(command == "FLOORS" ? "levels" : "standards"));
+            return;
+        }
         if (command == "LAYERS") { rightHost.Open(rightPane.Sections[0]); return; }
-        if (command == "PROJECT" && !DialogOpen()) { ProjectDetails(""); return; }
+        if (command == "PROJECT" && !DialogOpen()) { ProjectDetails(); return; }
         // After the command has ended, so that a dialog or picker does not open inside it.
         DispatcherQueue.TryEnqueue(async () =>
         {
@@ -521,8 +514,6 @@ internal sealed partial class DraftWorkspace
                 case "SAVE": await Save(false); break;
                 case "IMPORT": await Import(); break;
                 case "XREF": await Underlay(argument); break;
-                case "SPECS": await StandardsDialog.Specs(session, root.XamlRoot); Refresh(); break;
-                case "STANDARDS": await StandardsDialog.Show(session, root.XamlRoot); Refresh(); break;
                 case "SYNC": SyncProject(); break;
                 case "VERSIONS": await VersionHistory(); break;
                 case "NOTES": await NotesWindow(); break;
@@ -594,7 +585,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            session.Say($"Could not keep a recovery copy. {exception.Message}");
+            session.Problem($"Could not keep a recovery copy. {exception.Message}");
             Refresh();
         }
         finally { keeping = false; }
@@ -624,7 +615,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (Unreadable(exception))
         {
-            session.Say($"Could not recover. {exception.Message}");
+            session.Problem($"Could not recover. {exception.Message}");
         }
         Refresh();
     }
@@ -678,7 +669,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (Unreadable(exception))
         {
-            session.Say($"Could not open {Path.GetFileName(file)}. {exception.Message}");
+            session.Problem($"Could not open {Path.GetFileName(file)}. {exception.Message}");
         }
         Refresh();
     }
@@ -717,7 +708,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            session.Say($"Could not plot. {exception.Message}");
+            session.Problem($"Could not plot. {exception.Message}");
         }
         Refresh();
     }
@@ -784,7 +775,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            session.Say($"Could not save. {exception.Message}");
+            session.Problem($"Could not save. {exception.Message}");
             Refresh();
             return false;
         }

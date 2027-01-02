@@ -10,7 +10,6 @@ namespace Esti.WinUI;
 public sealed partial class ProjectWindow
 {
     private const string CardTag = "card";
-    private const double NarrowTitle = 160;
 
     private static StackPanel Card() => new()
     {
@@ -20,9 +19,10 @@ public sealed partial class ProjectWindow
     /// <summary>Runs once a page has been built: groups loose content into cards and moves page actions to the top bar.</summary>
     private void LayoutPage(StackPanel page)
     {
-        if (page.Children.Count < 2 || page.Children[0] is not StackPanel header) return;
-        var content = page.Children.Skip(1).ToList();
-        while (page.Children.Count > 1) page.Children.RemoveAt(1);
+        // The page may have been left before its turn came.
+        if (!ReferenceEquals((Workspace.Content as ScrollViewer)?.Content, page)) return;
+        var content = page.Children.ToList();
+        page.Children.Clear();
         var top = new List<Button>();
         var segment = new List<UIElement>();
 
@@ -45,9 +45,11 @@ public sealed partial class ProjectWindow
                 }
             }
             // Cards, column layouts, expanders and tabs already group their own content.
-            else if (element is Panel { Tag: CardTag } or WorkspaceGrid or Expander or TabView)
+            else if (element is Panel { Tag: CardTag } or Border { Tag: AlertView.NoticeTag } or WorkspaceGrid or Expander or PageTabs)
             {
                 Flush();
+                if (element is Expander { Margin: var margin } expander && margin == default)
+                    expander.Margin = new Thickness(WorkspaceSpacing.Related, 0, WorkspaceSpacing.Related, 0);
                 page.Children.Add(element);
             }
             else
@@ -57,7 +59,19 @@ public sealed partial class ProjectWindow
             }
         }
         Flush();
-        AddTopBar(header, top);
+        AddTopBar(top);
+        CarbonActionIcons.TellApart(new object?[] { page, PageActions.Content, FormCommands.Content }.SelectMany(Buttons));
+        if (page.Children.OfType<PageTabs>().FirstOrDefault() is { } tabs) ShowTabs(tabs);
+
+        static IEnumerable<Button> Buttons(object? element) => element switch
+        {
+            Button button => [button],
+            Panel panel => panel.Children.SelectMany(Buttons),
+            Border border => Buttons(border.Child),
+            Expander expander => Buttons(expander.Content),
+            ScrollViewer scroll => Buttons(scroll.Content),
+            _ => []
+        };
 
         void Flush()
         {
@@ -66,7 +80,12 @@ public sealed partial class ProjectWindow
             // keeps the full width it needs.
             var card = activeSection != "draft" && (segment.Any(item => item is not TextBlock) || segment.Count > 1) ? Card() : null;
             if (card is not null) page.Children.Add(card);
-            foreach (var item in segment) (card ?? page).Children.Add(item);
+            foreach (var item in segment)
+            {
+                // In line with the text of the cards under it.
+                if (card is null && item is TextBlock line) line.Margin = new Thickness(WorkspaceSpacing.Related, 0, WorkspaceSpacing.Related, 0);
+                (card ?? page).Children.Add(item);
+            }
             segment.Clear();
         }
 
@@ -80,9 +99,9 @@ public sealed partial class ProjectWindow
     /// Puts page actions beside the heading with the primary at the far right. Carbon groups at most three, so further
     /// actions go into a "More actions" menu.
     /// </summary>
-    private void AddTopBar(StackPanel header, List<Button> buttons)
+    private void AddTopBar(List<Button> buttons)
     {
-        if (buttons.Count == 0 || header.Children[0] is not TextBlock title) return;
+        if (buttons.Count == 0) return;
         var ordered = CarbonButtons.Ordered(buttons, primaryLast: true).ToList();
         var bar = new ActionRow { HorizontalAlignment = HorizontalAlignment.Right };
         if (ordered.Count > 3)
@@ -104,30 +123,6 @@ public sealed partial class ProjectWindow
             ordered = ordered.Skip(ordered.Count - 2).ToList();
         }
         foreach (var button in ordered) bar.Children.Add(button);
-        header.Children.RemoveAt(0);
-        var line = new Grid
-        {
-            ColumnSpacing = WorkspaceSpacing.Padding,
-            RowDefinitions = { new() { Height = GridLength.Auto }, new() { Height = GridLength.Auto } },
-            ColumnDefinitions = { new() { Width = new GridLength(1, GridUnitType.Star) }, new() { Width = GridLength.Auto } }
-        };
-        title.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(bar, 1);
-        line.Children.Add(title);
-        line.Children.Add(bar);
-        header.Children.Insert(0, line);
-
-        // A narrow page keeps the title readable and puts the actions under it.
-        var natural = 0d;
-        line.SizeChanged += (_, args) =>
-        {
-            if (Grid.GetRow(bar) == 0) natural = bar.DesiredSize.Width;
-            var below = args.NewSize.Width < natural + NarrowTitle;
-            if (below == (Grid.GetRow(bar) == 1)) return;
-            Grid.SetRow(bar, below ? 1 : 0);
-            Grid.SetColumn(bar, below ? 0 : 1);
-            Grid.SetColumnSpan(bar, below ? 2 : 1);
-            line.RowSpacing = below ? WorkspaceSpacing.Related : 0;
-        };
+        PageActions.Content = bar;
     }
 }

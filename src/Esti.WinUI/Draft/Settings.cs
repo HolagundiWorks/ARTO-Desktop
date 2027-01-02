@@ -11,10 +11,12 @@ internal sealed partial class Settings : UserControl
     private readonly Session session;
     private readonly ToggleButton ortho = Toggle("ortho", "Ortho", "Ortho (F8)");
     private readonly ToggleButton snap = Toggle("snap", "Snap", "Object snap (F3)");
-    private readonly ToggleButton weights = Toggle("weights", "Weights", "Show line weights");
-    private readonly ToggleButton polar = Toggle("cross", "Polar", "Polar tracking (F10)");
-    private readonly ToggleButton track = Toggle("link", "Track", "Object snap tracking (F11)");
-    private readonly DropDownButton units = new() { Height = 24, MinWidth = 0, Padding = new(8, 0, 8, 0) };
+    private readonly ToggleMenuFlyoutItem polar = new() { Text = "Polar tracking", KeyboardAcceleratorTextOverride = "F10" };
+    private readonly ToggleMenuFlyoutItem track = new() { Text = "Object snap tracking", KeyboardAcceleratorTextOverride = "F11" };
+    private readonly ToggleMenuFlyoutItem weights = new() { Text = "Show line weights" };
+    private readonly MenuFlyoutSubItem units = new() { Text = "Units" };
+    // Also names the unit, so that what a typed number means is always in view.
+    private readonly DropDownButton choose = new() { Height = 24, MinWidth = 0, Padding = new(8, 0, 8, 0) };
     private readonly List<(ToggleMenuFlyoutItem Item, string Mode)> points = [];
     private readonly List<(ToggleMenuFlyoutItem Item, string Unit)> unitItems = [];
 
@@ -25,12 +27,12 @@ internal sealed partial class Settings : UserControl
         FontSize = TextSizes.Body;
         // Ortho and polar tracking are two ways to hold a direction, so one puts the other off.
         ortho.Click += (_, _) => { session.Ortho = ortho.IsChecked == true; if (session.Ortho) session.Polar = false; changed(); };
-        polar.Click += (_, _) => { session.Polar = polar.IsChecked == true; if (session.Polar) session.Ortho = false; changed(); };
-        track.Click += (_, _) => { session.ObjectTracking = track.IsChecked == true; changed(); };
+        polar.Click += (_, _) => { session.Polar = polar.IsChecked; if (session.Polar) session.Ortho = false; changed(); };
+        track.Click += (_, _) => { session.ObjectTracking = track.IsChecked; changed(); };
         snap.Click += (_, _) => { session.OSnap = snap.IsChecked == true; changed(); };
-        weights.Click += (_, _) => { session.ShowWeights = weights.IsChecked == true; changed(); };
+        weights.Click += (_, _) => { session.ShowWeights = weights.IsChecked; changed(); };
 
-        var snaps = new MenuFlyout { Placement = FlyoutPlacementMode.Top };
+        var snaps = new MenuFlyoutSubItem { Text = "Object snap points" };
         string[] names = ["Endpoint", "Midpoint", "Centre", "Quadrant", "Intersection", "Insertion", "Perpendicular", "Nearest"];
         foreach (var (mode, name) in SnapModes.All.Zip(names))
         {
@@ -48,11 +50,8 @@ internal sealed partial class Settings : UserControl
         more.Click += (_, _) => { session.Submit("OSNAP"); changed(); };
         snaps.Items.Add(new MenuFlyoutSeparator());
         snaps.Items.Add(more);
-        var choose = new DropDownButton { Content = Icons.Get("settings"), Height = 24, MinWidth = 0, Padding = new(8, 0, 8, 0), Flyout = snaps };
-        Named(choose, "Object snap points");
 
         // What a typed number means; the choices are those of the project's system.
-        var chosen = new MenuFlyout { Placement = FlyoutPlacementMode.Top };
         string[] words = ["Millimetres", "Centimetres", "Metres", "Inches", "Feet"];
         foreach (var (unit, word) in Drawing.UnitNames.Zip(words))
         {
@@ -67,13 +66,15 @@ internal sealed partial class Settings : UserControl
                 });
                 changed();
             };
-            chosen.Items.Add(item);
+            units.Items.Add(item);
             unitItems.Add((item, unit));
         }
-        units.Flyout = chosen;
+        var all = new MenuFlyout { Placement = FlyoutPlacementMode.Top };
+        foreach (var item in new MenuFlyoutItemBase[] { polar, track, weights, new MenuFlyoutSeparator(), snaps, units }) all.Items.Add(item);
+        choose.Flyout = all;
 
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-        foreach (var control in new FrameworkElement[] { run, ortho, polar, snap, choose, track, weights, units }) row.Children.Add(control);
+        foreach (var control in new FrameworkElement[] { run, ortho, snap, choose }) row.Children.Add(control);
         Content = row;
     }
 
@@ -92,10 +93,10 @@ internal sealed partial class Settings : UserControl
             item.IsChecked = session.Drawing.DraftUnit == unit;
             item.Visibility = session.Drawing.SystemUnits.Contains(unit) ? Visibility.Visible : Visibility.Collapsed;
         }
-        if (units.Tag as string == session.Drawing.DraftUnit) return;
-        units.Tag = session.Drawing.DraftUnit;
-        units.Content = Icons.Label("ruler", session.Drawing.DraftUnit);
-        Named(units, $"Drawing units: {session.Drawing.Units}");
+        if (choose.Tag as string == session.Drawing.DraftUnit) return;
+        choose.Tag = session.Drawing.DraftUnit;
+        choose.Content = Icons.Label("settings", session.Drawing.DraftUnit);
+        Named(choose, $"Drawing settings. Units: {session.Drawing.Units}");
     }
 
     /// <summary>A setting of the window's own, put before the others.</summary>
@@ -134,15 +135,14 @@ internal sealed partial class Settings : UserControl
             foreach (var keyword in session.Current!.Keywords) Add(keyword, keyword, () => session.Submit(keyword));
             Add("Cancel", "Cancel", session.Cancel);
         }
-        // Run draws walls, which Estimation does not.
-        if (session.MeasureOnly) return;
+        // Run draws walls, which Quantity surveying does not, so it is inactive there.
         // The bar ends at the right, so Run keeps its place there and no answer comes up under the pointer.
         // What is selected is kept, so that a part can be run alone.
         Add(Icons.Label("wall", "Run"), "Run: make walls, doors and windows of what you drew", () =>
         {
             if (session.Busy) session.Cancel();
             session.Submit("RUN");
-        }, !asking);
+        }, !asking && !session.MeasureOnly);
         Shorten(run);
     }
 
@@ -153,15 +153,18 @@ internal sealed partial class Settings : UserControl
     {
         if (compact == on) return;
         compact = on;
-        Shorten((Panel)Content);
+        Shorten();
     }
+
+    /// <summary>Again, after a label has changed.</summary>
+    public void Shorten() => Shorten((Panel)Content);
 
     private void Shorten(Panel panel)
     {
         foreach (var child in panel.Children)
             // The unit has no other sign of which one it is, so it stays.
             if (child is Panel inner) Shorten(inner);
-            else if (child is ContentControl { Content: StackPanel label } && child != units && label.Children.OfType<TextBlock>().FirstOrDefault() is { } text)
+            else if (child is ContentControl { Content: StackPanel label } && child != choose && label.Children.OfType<TextBlock>().FirstOrDefault() is { } text)
                 text.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 

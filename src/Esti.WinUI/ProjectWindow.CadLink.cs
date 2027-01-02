@@ -35,7 +35,7 @@ public sealed partial class ProjectWindow
         try
         {
             if (estimateRegisterPage is not null && ReferenceEquals(Workspace.Content, estimateRegisterPage)) ShowEstimates();
-            ReportStatus("The CAD Kit pushed changes. Review them in Estimates.");
+            ReportStatus("The CAD Kit pushed changes. Review them in Estimates.", Alert.Information);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or DbException or InvalidDataException)
         {
@@ -46,7 +46,7 @@ public sealed partial class ProjectWindow
     /// <summary>Called once a project is open: reports changes waiting from the CAD Kit.</summary>
     private void ReportPendingCadPush()
     {
-        if (PendingCadPush(out _) is not null) Status.Text += " · The CAD Kit pushed changes. Review them in Estimates.";
+        if (PendingCadPush(out _) is not null) AddStatus("The CAD Kit pushed changes. Review them in Estimates.", Alert.Information);
     }
 
     private void SaveCadLink(CadDrawingLink? link)

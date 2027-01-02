@@ -6,8 +6,6 @@ namespace Esti.WinUI;
 
 public sealed partial class ProjectWindow
 {
-    private bool syncingSidebar;
-    private bool syncingProjectTabs;
     private bool projectTabsEnabled = true;
     private Estimate? tabEstimate;
     private BreadcrumbStep[] MeasuredElementBreadcrumbs() =>
@@ -17,14 +15,17 @@ public sealed partial class ProjectWindow
     {
         "dashboard" => "dashboard", "measure" => "measure", "draft-boq" => "levels",
         "details" => "details", "project-zoning" => "project-zoning",
-        "levels" or "elements" or "specifications" or "level-specifications" or "measured-elements" or "room-finishes" => "levels",
+        "levels" or "standards" or "elements" or "specifications" or "level-specifications" or "measured-elements" or "room-finishes" => "levels",
         "estimates" or "links" or "mapper" or "mapped-use" or "estimate-edit" or "draft" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
-        "agreement" or "site" or "billing" or "bill" or "received-bill" or "tenders" or "bid" or "transmittals" or "transmittal-edit" or "schedule" or "task-edit" or "work-calendar" or "material-needs" or "additional-work" or "additional-work-edit" => "agreement",
+        "agreement" or "site" or "billing" or "bill" or "received-bill" or "tenders" or "bid" or "transmittals" or "transmittal-edit" or "drawing-tree" or "schedule" or "task-edit" or "work-calendar" or "material-needs" or "additional-work" or "additional-work-edit" => "agreement",
         _ => null
     };
 
     private string? EstimateTab => tabEstimate is null ? null :
         activeSection is "price" or "rate-analysis" ? "price" : "draft";
+
+    private readonly StackPanel EstimateTabs = Arto.Cad.ViewTabs.Row();
+    private string? EstimateSection => HasWorkbook && projectTabsEnabled && ProjectTab(activeSection) == "estimates" ? EstimateTab : null;
 
     // The open estimate keeps tabs on the page; every other destination is in the side panel.
     private void SyncProjectTabs(bool? enabled = null)
@@ -32,22 +33,18 @@ public sealed partial class ProjectWindow
         RefreshMenus();
         WorkspaceSwitch.Visibility = CanMeasure ? Visibility.Visible : Visibility.Collapsed;
         if (enabled is { } show) projectTabsEnabled = show;
-        var section = HasWorkbook && projectTabsEnabled && ProjectTab(activeSection) == "estimates" ? EstimateTab : null;
-        syncingProjectTabs = true;
-        try
-        {
-            EstimateTabs.Visibility = section is null ? Visibility.Collapsed : Visibility.Visible;
-            if (section is not null && (EstimateTabs.SelectedItem as TabViewItem)?.Tag as string != section)
-                EstimateTabs.SelectedItem = EstimateTabs.TabItems.OfType<TabViewItem>().First(item => (string)item.Tag == section);
-        }
-        finally { syncingProjectTabs = false; }
+        if (EstimateSection is not { } section) return;
+        if (EstimateTabs.Children.Count == 0)
+            foreach (var (title, tag) in new[] { ("Estimate register", "estimates"), ("Measurements", "draft"), ("Pricing and issue", "price") })
+                EstimateTabs.Children.Add(Arto.Cad.ViewTabs.ViewTab(title, tag, true, () => SelectEstimateTab(tag)));
+        Arto.Cad.ViewTabs.Open(EstimateTabs, section);
+        SetTabs(EstimateTabs);
     }
 
-    private async void SelectEstimateTab(object sender, SelectionChangedEventArgs args)
+    private async void SelectEstimateTab(string section)
     {
-        if (syncingProjectTabs || tabEstimate is not { } estimate ||
-            EstimateTabs.SelectedItem is not TabViewItem { Tag: string section } || section == EstimateTab) return;
-        if (busy) { SyncProjectTabs(); return; }
+        // A tab is shown as open only once its page is.
+        if (tabEstimate is not { } estimate || section == EstimateTab || busy) { SyncProjectTabs(); return; }
         await Run(async () =>
         {
             if (!await CanLeave()) { SyncProjectTabs(); return; }

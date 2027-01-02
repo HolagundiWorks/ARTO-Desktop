@@ -25,7 +25,7 @@ public sealed partial class ProjectWindow
         }
         catch (Exception error) when (error is ArgumentException or ArithmeticException)
         {
-            page.Children.Add(Label(error.Message));
+            page.Children.Add(AlertView.Notice(Alert.Error, error.Message));
         }
         var list = new ListView { Header = "Assigned finishes", DisplayMemberPath = nameof(FinishRow.Label), MaxHeight = 280,
             ItemsSource = current.Select(item =>

@@ -22,7 +22,7 @@ internal sealed partial class DraftWorkspace
         wandOptions.Children.Add(wandType);
         foreach (var (label, answer) in new[] { ("Select all", "All"), ("Done", "") })
         {
-            var button = new Button { Content = label };
+            var button = new Button { Content = label, Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0) };
             button.Click += (_, _) =>
             {
                 if (session.Current?.WandType is null) return;

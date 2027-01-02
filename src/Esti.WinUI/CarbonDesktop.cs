@@ -13,8 +13,9 @@ internal sealed class CarbonDesktop : INotifyPropertyChanged
     /// <summary>Buttons, inputs and table rows. The size.desktop.button token.</summary>
     public const double CommandHeight = 24;
     public const double CompactControlHeight = 24;
-    public static readonly Thickness CellPadding = new(WorkspaceSpacing.Related, WorkspaceSpacing.Micro,
-        WorkspaceSpacing.Related, WorkspaceSpacing.Micro);
+    /// <summary>Thin enough above and below for a line of text to fit the row height.</summary>
+    public static readonly Thickness CellPadding = new(WorkspaceSpacing.Related, WorkspaceSpacing.Fine,
+        WorkspaceSpacing.Related, WorkspaceSpacing.Fine);
     public static readonly Thickness ControlPadding = new(WorkspaceSpacing.Related, WorkspaceSpacing.Fine,
         WorkspaceSpacing.Related, WorkspaceSpacing.Fine);
     public static ResourceDictionary Resources => Microsoft.UI.Xaml.Application.Current.Resources;

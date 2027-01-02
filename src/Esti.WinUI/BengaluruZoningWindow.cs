@@ -110,7 +110,7 @@ internal sealed class BengaluruZoningWindow : Window
             catch (Exception error) when (error is ArgumentException or OverflowException)
             {
                 Invalidate();
-                status.Text = error.Message;
+                ToolWindows.Tell(status, error.Message, Alert.Error);
             }
         };
         export.Click += async (_, _) =>
@@ -120,16 +120,7 @@ internal sealed class BengaluruZoningWindow : Window
             export.IsEnabled = false;
             try
             {
-                var picker = new FileSavePicker(owner) { SuggestedFileName = "BBMP zoning calculation", DefaultFileExtension = ".pdf" };
-                picker.FileTypeChoices.Add("PDF document", [".pdf"]);
-                var file = await picker.PickSaveFileAsync();
-                if (file is null) return;
-                await Task.Run(() => ReportWriter.Write(file.Path, snapshot));
-                status.Text = $"PDF saved to {file.Path}";
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
-            {
-                status.Text = $"PDF export failed. {error.Message}";
+                await ReportPdf.Save(owner, "BBMP zoning calculation", snapshot, status);
             }
             finally { export.IsEnabled = report is not null; }
         };
@@ -182,7 +173,7 @@ internal sealed class BengaluruZoningWindow : Window
         {
             report = null;
             resultBody.Clear();
-            status.Text = "";
+            ToolWindows.Tell(status, "");
             calculate.IsEnabled = SelectedUse().HasValue;
             export.IsEnabled = false;
         }
@@ -312,7 +303,7 @@ internal sealed class BengaluruZoningWindow : Window
             report = new ReportDocument("BBMP zoning calculation", "Preliminary screening · Confirm with the city corporation",
                 inputs, resultBody.Show(rows));
             export.IsEnabled = true;
-            status.Text = "Confirm survey classification, special restrictions and parking layout before filing.";
+            ToolWindows.Tell(status, "Confirm survey classification, special restrictions and parking layout before filing.", Alert.Warning);
         }
     }
 

@@ -17,13 +17,16 @@
   --arto-focus: #0f62fe;
   --arto-highlight: #d0e2ff;
   --arto-error: #da1e28;
+  --arto-error-fill: #fff1f1;
   --arto-success: #24a148;
   --arto-success-text: #198038;
+  --arto-success-fill: #defbe6;
   --arto-warning: #f1c21b;
   --arto-warning-text: #8e6a00;
   --arto-warning-fill: #fcf4d6;
   --arto-caution-text: #ba4e00;
   --arto-info: #0043ce;
+  --arto-info-fill: #edf5ff;
   --arto-accent: #007d79;
   --arto-accent-fill: #9ef0f0;
   --arto-font: "Noto Sans", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;

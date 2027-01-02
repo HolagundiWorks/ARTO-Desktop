@@ -17,8 +17,23 @@ public sealed class ProjectWorkflowTests
         Assert.Equal(WorkflowState.Next, stages[0].State);
         Assert.Equal("details", stages[0].Section);
         Assert.All(stages.Skip(1), stage => Assert.Equal(WorkflowState.Pending, stage.State));
-        Assert.Equal(["details", "zoning", "building", "scope", "specifications", "mapper", "measurements", "estimate", "approval", "tender", "agreement", "billing"],
+        Assert.Equal(["details", "zoning", "building", "drawings", "scope", "specifications", "mapper", "measurements", "estimate", "approval", "tender", "agreement", "issue", "billing"],
             stages.Select(stage => stage.Key));
+        Assert.Equal(["Setup", "Drawings", "Quantities", "Estimates and tenders", "Site and bills"], stages.Select(stage => stage.Phase).Distinct());
+    }
+
+    [Fact]
+    public void DrawingsAreIssuedForConstructionBeforeBillsAndOnlyATransmittalSentForThatCounts()
+    {
+        Transmittal Sent(string purpose, string direction = "Sent") => new("t", 1, "2026-12-22", direction, "Synthetic contractor", "", "Email", purpose,
+            "Synthetic drawings", "", [new("A-101", "Synthetic plan", "R0", 1)]);
+        WorkflowStage Issue(Transmittal? entry, int bills = 0) => ProjectWorkflow.Stages(new WorkflowFacts(
+            Details(new ProjectProfile { Transmittals = entry is null ? null : [entry] }), 0, 0, bills)).Single(stage => stage.Key == "issue");
+        Assert.Equal(WorkflowState.Done, Issue(Sent("For construction")).State);
+        Assert.Equal(WorkflowState.Pending, Issue(Sent("For approval")).State);
+        Assert.Equal(WorkflowState.Pending, Issue(Sent("For construction", "Received")).State);
+        Assert.False(Issue(null).Optional);
+        Assert.True(Issue(null, 1).Optional);
     }
 
     [Fact]

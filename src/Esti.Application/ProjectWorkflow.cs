@@ -5,7 +5,11 @@ namespace Esti.Application;
 public enum WorkflowState { Done, Next, Pending }
 
 /// <summary>One step of a project's workflow and the workspace that completes it. Optional steps are never "next".</summary>
-public sealed record WorkflowStage(string Key, string Title, string Detail, string Section, WorkflowState State, bool Optional = false);
+public sealed record WorkflowStage(string Key, string Title, string Detail, string Section, WorkflowState State, bool Optional = false)
+{
+    /// <summary>The menu the step's page is under, which also heads its part of the list.</summary>
+    public string Phase { get; init; } = "";
+}
 
 /// <summary>What has been recorded for a project, independent of how it is stored.</summary>
 public sealed record WorkflowFacts(ProjectDetails Details, int Estimates, int FrozenAgreements, int FinalBills)
@@ -22,6 +26,8 @@ public sealed record WorkflowFacts(ProjectDetails Details, int Estimates, int Fr
     /// <summary>The builder's record of the outcome: Won, Lost or empty.</summary>
     public string Result { get; init; } = "";
     public int Tasks { get; init; }
+    /// <summary>Drawing files in the project's folder.</summary>
+    public int Drawings { get; init; }
     /// <summary>A quantity mapper sends quantities to an estimate.</summary>
     public bool Mapped { get; init; }
 }
@@ -40,8 +46,18 @@ public static class ProjectWorkflow
         // A lost tender leaves nothing to do.
         if (facts.Result == "Lost") next = -1;
         return [.. steps.Select((step, index) => new WorkflowStage(step.Key, step.Title, step.Detail, step.Section,
-            step.Done ? WorkflowState.Done : index == next ? WorkflowState.Next : WorkflowState.Pending, step.Optional))];
+            step.Done ? WorkflowState.Done : index == next ? WorkflowState.Next : WorkflowState.Pending, step.Optional)
+            { Phase = Phase(step.Key, facts.Builder) })];
     }
+
+    private static string Phase(string key, bool builder) => key switch
+    {
+        "details" or "zoning" or "building" => "Setup",
+        "drawings" => "Drawings",
+        "scope" or "specifications" or "mapper" or "measurements" => "Quantities",
+        "schedule" or "issue" or "billing" => builder ? "Execution" : "Site and bills",
+        _ => builder ? "Estimating" : "Estimates and tenders"
+    };
 
     private static List<Step> ForTender(WorkflowFacts facts) =>
     [
@@ -72,12 +88,17 @@ public static class ProjectWorkflow
         var measured = profile.MeasuredElements?.Count ?? 0;
         var specifications = profile.Specifications?.Count ?? 0;
 
+        // The drawings the work is built from, as distinct from those sent for approval or for a tender.
+        var issued = (profile.Transmittals ?? []).Count(item => item.Direction == "Sent" && item.Purpose == "For construction");
+
         List<Step> steps =
         [
             new("details", "Project details", hasParty ? "Client recorded." : "Record the client, site and engineers.", "details", hasParty),
             new("zoning", "Planning and zoning", zoning ? "Zoning inputs saved." : "Check the planning rules for the site.", "project-zoning", zoning, true),
             new("building", "Building and levels", profile.BuildingSetup is null ? "Set the datum, buildings and levels." : "Buildings and levels saved.",
                 "levels", profile.BuildingSetup is not null),
+            .. facts.Builder ? (Step[])[] : [new("drawings", "Drawings", facts.Drawings == 0 ? "Draw in Draft, or measure drawings from elsewhere."
+                : $"{Count(facts.Drawings, "drawing", "drawings")} in the project folder.", "drawings", facts.Drawings > 0, true)],
             new("scope", "Scope of work", scope == 0 ? "Tick the building elements to estimate." : $"{Count(scope, "element family", "element families")} in scope.",
                 "elements", scope > 0),
             new("specifications", "Specifications", specifications == 0 ? "Choose and freeze the project specifications."
@@ -98,10 +119,13 @@ public static class ProjectWorkflow
         }
         else
         {
-            steps.Add(new("approval", "Approval", facts.Approved == 0 ? "Price the estimate and approve it." : "Approved.", "estimates", facts.Approved > 0, Lapsed(facts)));
+            steps.Add(new("approval", "Estimate approval", facts.Approved == 0 ? "Price the estimate and approve it." : "Approved.", "estimates", facts.Approved > 0, Lapsed(facts)));
             steps.Add(new("tender", "Tender", facts.Tenders == 0 ? "Call for tender from the approved estimate."
                 : facts.Bids == 0 ? "Called. Import the bids as they arrive." : $"{Count(facts.Bids, "bid", "bids")} received.", "tenders", facts.Bids > 0, Lapsed(facts)));
             steps.Add(Agreement(facts, "Freeze the contractor's rates."));
+            // Work already certified was built from drawings issued some other way.
+            steps.Add(new("issue", "Drawings for construction", issued == 0 ? "Issue the drawings with a transmittal marked For construction."
+                : $"{Count(issued, "transmittal", "transmittals")} sent.", "transmittals", issued > 0, facts.FinalBills > 0));
         }
         steps.Add(Billing(facts));
         return steps;

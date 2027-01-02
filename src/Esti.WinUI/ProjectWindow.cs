@@ -36,13 +36,13 @@ public sealed partial class ProjectWindow : Window
     private Func<Task>? SaveEditor { get; set; }
     private bool HasWorkbook => project is not null && projectPath is not null;
     private string activeSection = "projects";
-    private BreadcrumbStep[] breadcrumbParents = [];
 
     private sealed record BreadcrumbStep(string Label, Action Navigate);
 
     public ProjectWindow()
     {
         InitializeComponent();
+        Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => TellDrawing());
         BuildMenus();
         BuildCommandBar();
         if (IsBuilder)
@@ -52,11 +52,11 @@ public sealed partial class ProjectWindow : Window
         Activated += CheckCadPush;
         StartSync();
         Activated += ShowMeasured;
+        Activated += ReadPartiesAgain;
         Title = ProductName;
         Arto.Cad.Marked.Bold(EstimationMode);
         Arto.Cad.Marked.Bold(DraftingMode);
         CompanyIcon.Content = CarbonActionIcons.NavigationIcon("enterprise");
-        ReferenceIcon.Content = CarbonActionIcons.NavigationIcon("book");
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
             _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), WindowCornerPreference,
                 DoNotRoundWindow, sizeof(int));
@@ -128,7 +128,7 @@ public sealed partial class ProjectWindow : Window
     internal void ReportFailure(Exception error)
     {
         busy = false;
-        ReportStatus($"Something went wrong: {error.Message} Your saved work is unaffected. Details are in the diagnostic log.");
+        ReportStatus($"Something went wrong: {error.Message} Your saved work is unaffected. Details are in the diagnostic log.", Alert.Error);
     }
 
     private async Task<bool> CanLeave()
@@ -154,7 +154,7 @@ public sealed partial class ProjectWindow : Window
         {
             // Expected, user-correctable failures: show the message. They are logged for support without data.
             App.Log.Info("operation", $"{error.GetType().Name}: {error.Message}");
-            ReportStatus(error.Message);
+            ReportStatus(error.Message, Alert.Error);
         }
         finally { busy = false; }
     }
@@ -162,11 +162,25 @@ public sealed partial class ProjectWindow : Window
     private void AnnounceStatus() => FrameworkElementAutomationPeer.CreatePeerForElement(Status)
         ?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
 
-    private void ReportStatus(string message)
+    // What the message on the bottom bar is worth. Set with its text, never after it, as the drawing takes both.
+    private Alert statusAlert;
+
+    /// <summary>Tells the user the outcome on the bottom bar: done unless said otherwise. See <see cref="Alerts"/>.</summary>
+    private void ReportStatus(string message, Alert alert = Alert.Success)
     {
+        statusAlert = alert;
+        StatusIcon.Content = AlertView.Icon(alert);
+        Status.Foreground = AlertView.Words(alert is Alert.Error or Alert.Warning ? alert : Alert.None);
+        AutomationProperties.SetName(Status, AlertView.Spoken(alert, message));
         if (Status.Text == message) AnnounceStatus();
         else Status.Text = message;
     }
+
+    /// <summary>Adds to the message already there, which then counts as the more serious of the two.</summary>
+    private void AddStatus(string message, Alert alert) =>
+        ReportStatus(Status.Text.Length == 0 ? message : $"{Status.Text} · {message}", alert > statusAlert ? alert : statusAlert);
+
+    private void ClearStatus() => ReportStatus("", Alert.None);
 
     private static void FocusWhenLoaded(Control control)
     {
@@ -202,7 +216,7 @@ public sealed partial class ProjectWindow : Window
         return bar;
     }
 
-    private StackPanel Show(string section, string heading, BreadcrumbStep[]? parents = null, string? breadcrumbLabel = null,
+    private StackPanel Show(string section, string heading, BreadcrumbStep[]? parents = null, string? tab = null,
         bool showProjectTabs = true, Estimate? estimateTabContext = null)
     {
         refreshDrawingView=null;
@@ -213,21 +227,20 @@ public sealed partial class ProjectWindow : Window
         TimeFirstFrame(section);
         // A new page starts with a clear status, so messages from the previous page do not linger.
         // Callers report their outcome after showing the page, so this only clears leftovers.
-        Status.Text = "";
+        ClearStatus();
         lastExportPath = null;
         OpenExportButton.Visibility = Visibility.Collapsed;
         UpdateAccountBar();
-        breadcrumbParents = parents ?? [];
-        WorkspaceBreadcrumbs.ItemsSource = breadcrumbParents.Select(step => step.Label).Append(breadcrumbLabel ?? heading).ToArray();
-        WorkspaceBreadcrumbs.Visibility = breadcrumbParents.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowHeading(heading, tab ?? heading, parents ?? []);
         hasPendingEdit = null;
+        partiesChanged = null;
         SaveEditor = null;
         FormCommands.Content = null;
         FormCommandBand.Visibility = Visibility.Collapsed;
-        Workspace.Content = WorkspacePage(heading, out var page);
+        Workspace.Content = WorkspacePage(out var page);
         // Runs after the page has finished adding its content.
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High, () => LayoutPage(page));
-        CommandBand.Visibility = section == "measure" ? Visibility.Collapsed : Visibility.Visible;
+        FitFrame(section == "measure");
         ProjectTitle.Text = project?.Details.Name ?? "No project open";
         ProjectNumber.Text = string.Join(" · ", new[] { IsBuilder ? project?.Details.Profile.BuilderCode : null, project?.Details.Number }
             .Where(code => !string.IsNullOrEmpty(code)));
@@ -248,16 +261,6 @@ public sealed partial class ProjectWindow : Window
 
     private BreadcrumbStep[] EstimateBreadcrumbs() =>
         [.. ProjectBreadcrumbs(), new("Estimates", () => ShowEstimates())];
-
-    private async void OpenBreadcrumb(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
-    {
-        if (args.Index < 0 || args.Index >= breadcrumbParents.Length) return;
-        var destination = breadcrumbParents[args.Index];
-        await Run(async () =>
-        {
-            if (await CanLeave()) destination.Navigate();
-        });
-    }
 
     private Task NavigateToSection(string section)
     {
@@ -289,6 +292,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "specifications" && project is not null) ShowSpecifications();
             else if (section == "mapper" && project is not null) ShowMapper();
             else if (section == "levels" && project is not null) ShowBuildingSetup();
+            else if (section == "standards" && SyncLink is not null) ShowStandards();
             else if (section == "elements" && project is not null) ShowElements();
             else if (section == "level-specifications" && project is not null)
                 ShowSpecificationOverrides(ReadElementCatalogue(project.Details.Profile.ElementSetup));
@@ -303,7 +307,8 @@ public sealed partial class ProjectWindow : Window
             else if (section == "site" && project is not null) await ShowSite();
             else if (section == "additional-work" && project is not null) ShowAdditionalWork();
             else if (section == "tenders" && project is not null) ShowTenders();
-            else if (section is "Company settings" or "Clients" or "Contractors") ShowOffice(section);
+            else if (section is "Company settings" or "Clients" && IsBuilder) ShowOffice(section);
+            else if (section == "contractor-rates") ShowContractorRates();
             else if (section == "rates") ShowRateCard();
             else if (section == "market-rates") ShowMarketRates();
             else if (section == "mapped-items") ShowMappedItems();
@@ -329,10 +334,16 @@ public sealed partial class ProjectWindow : Window
             else if (section == "material-needs" && project is not null) ShowMaterialNeeds();
             else if (section == "my-rates") ShowMyRates();
             else if (section == "transmittals" && project is not null) ShowTransmittals();
+            else if (section == "drawing-tree" && project is not null) ShowDrawingTree();
+            else if (section == "drawings" && project is not null) { if (CanMeasure) await SwitchWorkspace(); else ShowDrawingTree(); }
             else if (section == "zoning")
             {
-                Show("zoning", "Zoning", showProjectTabs: false);
-                Workspace.Content = ZoningPage.CreateContent(AppWindow.Id);
+                Show("zoning", "Zoning calculator", showProjectTabs: false);
+                var zoning = ZoningPage.CreateContent(AppWindow.Id, out var sections);
+                // In line with the cards of the other pages.
+                zoning.Margin = new Thickness(WorkspaceSpacing.Related, 0, WorkspaceSpacing.Related, 0);
+                Workspace.Content = zoning;
+                ShowTabs(sections);
             }
             else if (section == "support") ShowSupport();
             else ShowProjects();
@@ -414,16 +425,16 @@ public sealed partial class ProjectWindow : Window
         project = fileReadOnly ? snapshot.Project : workbook.Open(file);
         projectPath = file;
         readOnly = fileReadOnly;
-        // The company's details as they are now, for the title blocks and reports of this project.
-        if (!fileReadOnly && !IsBuilder && !IsClient && office.WithCompany(project.Details) is var current && current != project.Details)
+        // The company, client and third parties as ARTO Office has them now, for the title blocks and reports of this project.
+        if (!fileReadOnly && !IsBuilder && !IsClient && office.WithParties(project.Details) is var current && current != project.Details)
             project = workbook.Save(file, project with { Details = current });
         // A project only read is not marked, and the one before it is let go.
         if (fileReadOnly) Release();
         var holder = fileReadOnly ? "" : Claim(file);
         ShowDashboard();
-        Status.Text = $"Opened{(readOnly ? " read-only" : "")} · {file}";
-        if (checkpointFailed) Status.Text += " · Recovery copy failed. Use Create backup.";
-        if (holder.Length > 0) Status.Text += $" · {holder} also has it open.";
+        ReportStatus($"Opened{(readOnly ? " read-only" : "")} · {file}", Alert.Information);
+        if (checkpointFailed) AddStatus("Recovery copy failed. Use Create backup.", Alert.Warning);
+        if (holder.Length > 0) AddStatus($"{holder} also has it open.", Alert.Warning);
         ReportPendingCadPush();
         KeepInStep(false);
         if (project.Details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase))
@@ -455,11 +466,12 @@ public sealed partial class ProjectWindow : Window
         ShowDetails(details, true, creating: true);
     }
 
+    private string PartiesTab => IsBuilder ? "Client and contractor" : "Client and third parties";
+
     private void ShowDetails(ProjectDetails details, bool editing, bool creating = false)
     {
         var page = Show("details", creating ? "New project" : editing ? "Edit project details" : "Project details",
-            creating || !editing ? [new("Projects", ShowProjects)] : ProjectBreadcrumbs(),
-            !creating && !editing ? details.Name : null, showProjectTabs: !creating);
+            creating ? [new("Projects", ShowProjects)] : ProjectBreadcrumbs(), showProjectTabs: !creating);
         if (!editing)
         {
             if (!readOnly) page.Children.Add(Action("Edit project details", () =>
@@ -492,10 +504,17 @@ public sealed partial class ProjectWindow : Window
                 ("Requisition reference", p.ClientReference), .. PartyRows(p.ClientDirectoryDetails, withAddressAndContact: false)],
                 p.ClientDirectoryDetails);
             var contractorCard = Section("Contractor", [("Contractor", p.Contractor), .. PartyRows(p.ContractorDirectoryDetails)], p.ContractorDirectoryDetails);
+            StackPanel ThirdPartiesCard()
+            {
+                var parties = p.ThirdParties ?? [];
+                return Section("Third parties", parties.Count == 0 ? [("Third parties", "")] : parties.Select(party => (party.Type, string.Join(" · ",
+                    new[] { party.Name, party.Details.Contact, party.Details.Phone, party.Details.Email }.Where(part => part.Length > 0)))));
+            }
             var engineerCard = Section("Prepared by", [("Assigned engineer", p.Engineer)]);
             var checkerCard = Section("Checked by", [("Assigned engineer", p.CheckedBy)]);
             page.Children.Add(WorkspaceTabs("Project detail sections",
-                ("Overview", Compose(WorkspaceComposition.MainAndAside, projectCard, scopeCard)), ("Client and contractor", SectionLayout(clientCard, contractorCard)),
+                ("Overview", Compose(WorkspaceComposition.MainAndAside, projectCard, scopeCard)),
+                (PartiesTab, IsBuilder ? SectionLayout(clientCard, contractorCard) : SectionLayout(clientCard, contractorCard, ThirdPartiesCard())),
                 ("Property and survey", SectionLayout(ShowProperty(p.Property, p.SiteAddress))), ("Office and engineers", SectionLayout(engineerCard, checkerCard)), ("Files and backups", SectionLayout(filesCard, exchangeCard, sync))));
             return;
         }
@@ -506,11 +525,12 @@ public sealed partial class ProjectWindow : Window
         var description = WorkspaceSection("Description");
         var clientFields = WorkspaceSection("Client");
         var contractorFields = WorkspaceSection("Contractor");
+        var thirdPartyFields = WorkspaceSection("Third parties");
         var preparerFields = WorkspaceSection("Preparation");
         var checkerFields = WorkspaceSection("Review");
         var property = EditProperty(details.Profile.Property);
         var sections = WorkspaceTabs("Project detail sections",
-            ("Overview", Compose(WorkspaceComposition.MainAndAside, identity, description)), ("Client and contractor", SectionLayout(clientFields, contractorFields)),
+            ("Overview", Compose(WorkspaceComposition.MainAndAside, identity, description)), (PartiesTab, IsBuilder ? SectionLayout(clientFields, contractorFields) : SectionLayout(clientFields, contractorFields, thirdPartyFields)),
             ("Property and survey", SectionLayout(property.Sections)), ("Office and engineers", SectionLayout(preparerFields, checkerFields)));
         var name = AddText(identity, "Project name (required)", details.Name);
         AutomationProperties.SetIsRequiredForForm(name, true);
@@ -539,21 +559,27 @@ public sealed partial class ProjectWindow : Window
         scope.AcceptsReturn = true;
         scope.TextWrapping = TextWrapping.Wrap;
         scope.MinHeight = 120;
-        var client = AddChoice(clientFields, "Client", details.Client, profile.Clients.Select(item => item.Name));
+        var clientChoice = new PartyChoice(clientFields, "Client", details.Client);
+        var client = clientChoice.Box;
+        clientChoice.List(profile.Clients.Select(item => item.Name));
         var clientDetails = details.Profile.ClientDirectoryDetails;
-        var clientSummary = Label(FormatPartyDetails(clientDetails, includeAddressAndContact: creating));
+        // COBIT has no ARTO Office beside it, so a builder still corrects the address here.
+        var typed = IsBuilder && !creating;
+        var clientSummary = Label(FormatPartyDetails(clientDetails, includeAddressAndContact: !typed));
         clientFields.Children.Add(clientSummary);
-        var address = creating ? null : AddText(clientFields, "Client address", details.Profile.ClientAddress);
-        var contact = creating ? null : AddText(clientFields, "Client contact", details.Profile.ClientContact);
+        var address = !typed ? null : AddText(clientFields, "Client address", details.Profile.ClientAddress);
+        var contact = !typed ? null : AddText(clientFields, "Client contact", details.Profile.ClientContact);
         client.SelectionChanged += (_, _) =>
         {
             clientDetails = FindPartyDetails(profile.Clients, client.SelectedItem as string);
-            clientSummary.Text = FormatPartyDetails(clientDetails, includeAddressAndContact: creating);
+            clientSummary.Text = FormatPartyDetails(clientDetails, includeAddressAndContact: !typed);
             if (address is not null) address.Text = clientDetails?.Address ?? "";
             if (contact is not null) contact.Text = clientDetails?.Contact ?? "";
         };
         var reference = AddText(clientFields, "Client requisition reference", details.Profile.ClientReference);
-        var contractor = AddChoice(contractorFields, "Contractor", details.Profile.Contractor, contractors.Select(item => item.Name));
+        var contractorChoice = new PartyChoice(contractorFields, "Contractor", details.Profile.Contractor);
+        var contractor = contractorChoice.Box;
+        contractorChoice.List(contractors.Select(item => item.Name));
         var contractorDetails = details.Profile.ContractorDirectoryDetails;
         var contractorSummary = Label(FormatPartyDetails(contractorDetails));
         contractorFields.Children.Add(contractorSummary);
@@ -562,10 +588,31 @@ public sealed partial class ProjectWindow : Window
             contractorDetails = FindPartyDetails(contractors, contractor.SelectedItem as string);
             contractorSummary.Text = FormatPartyDetails(contractorDetails);
         };
-        // Engineers come from Company settings. Their designation, discipline, registration and credentials are copied in.
+        var thirdParties = new ThirdPartyChoice(this, thirdPartyFields, details.Profile.ThirdParties);
+        thirdParties.List(profile);
+        // Engineers come from the company's list. Their designation, discipline, registration and credentials are copied in.
         var engineer = AddChoice(preparerFields, "Prepared by", details.Profile.Engineer, profile.Engineers);
         var checker = AddChoice(checkerFields, "Checked by", details.Profile.CheckedBy, profile.Engineers);
-        if (profile.Engineers.Length == 0) preparerFields.Children.Add(Label("Add engineers under Company, Company profile to choose them here."));
+        if (profile.Engineers.Length == 0)
+            preparerFields.Children.Add(Label(IsBuilder ? "Add engineers under Company, Company profile to choose them here." : "Add engineers in ARTO Office to choose them here."));
+        if (!IsBuilder)
+        {
+            thirdPartyFields.Children.Add(WherePartiesAre());
+            partiesChanged = () =>
+            {
+                profile = office.Read();
+                contractors = profile.Contractors;
+                clientChoice.List(profile.Clients.Select(item => item.Name));
+                contractorChoice.List(contractors.Select(item => item.Name));
+                thirdParties.List(profile);
+                foreach (var box in new[] { engineer, checker })
+                {
+                    var chosen = (string?)box.SelectedItem ?? "";
+                    box.ItemsSource = profile.Engineers.Append(chosen).Prepend("").Distinct().ToArray();
+                    box.SelectedItem = chosen;
+                }
+            };
+        }
         ProjectPerson? Person(ComboBox box, string previousName, ProjectPerson? previous)
         {
             var chosen = (string?)box.SelectedItem ?? "";
@@ -592,11 +639,11 @@ public sealed partial class ProjectWindow : Window
                     ZoningAuthority = AuthorityIndex() is var authorityIndex && authorityIndex >= 0
                         ? authorities[authorityIndex] : details.Profile.ZoningAuthority,
                     Engineer = preparer, CheckedBy = (string?)checker.SelectedItem ?? "",
-                    ClientAddress = address?.Text ?? clientDetails?.Address ?? "",
-                    ClientContact = contact?.Text ?? clientDetails?.Contact ?? "", ClientReference = reference.Text,
+                    ClientAddress = address?.Text ?? (clientChoice.Name == details.Client ? details.Profile.ClientAddress : clientDetails?.Address ?? ""),
+                    ClientContact = contact?.Text ?? (clientChoice.Name == details.Client ? details.Profile.ClientContact : clientDetails?.Contact ?? ""), ClientReference = reference.Text,
                     ClientDirectoryDetails = clientDetails is null ? null : clientDetails with
                         { Address = address?.Text ?? clientDetails.Address, Contact = contact?.Text ?? clientDetails.Contact },
-                    ContractorDirectoryDetails = contractorDetails,
+                    ContractorDirectoryDetails = contractorDetails, ThirdParties = thirdParties.Value,
                     PreparedByDetails = prepared, CheckedByDetails = CheckedBy(),
                     // Kept as single lines for reports and the WPF app. Older projects keep their typed values
                     // until a preparer with a company profile is chosen.
@@ -617,13 +664,13 @@ public sealed partial class ProjectWindow : Window
             if (AuthorityIndex() < 0)
             {
                 sections.SelectedIndex = 0;
-                ReportStatus("Select a planning authority.");
+                ReportStatus("Select a planning authority.", Alert.Error);
                 FocusWhenLoaded(authority);
                 return;
             }
             var input = Read();
             input = (input with { Profile = input.Profile with { Property = property.Read() } }).Validated();
-            input = office.WithCompany(input);
+            input = IsBuilder ? office.WithCompany(input) : office.WithParties(input);
             if (creating)
             {
                 var allocated = numbering.Reserve(NumberedEntity.Project, DateOnly.FromDateTime(DateTime.Now));
@@ -637,7 +684,7 @@ public sealed partial class ProjectWindow : Window
                 project = workbook.Save(projectPath, project with { Details = input });
             if (project is null || projectPath is null) return;
             ShowDetails(project.Details, false);
-            Status.Text = $"Saved · {projectPath}";
+            ReportStatus($"Saved · {projectPath}");
             history.Record(new RecentProject(projectPath, project.Id, project.Details.Name));
             company.Add(projectPath);
         };
@@ -748,7 +795,7 @@ public sealed partial class ProjectWindow : Window
             field.TextChanged += ClearError;
         }
         field.Focus(FocusState.Programmatic);
-        ReportStatus(message);
+        ReportStatus(message, Alert.Error);
         return false;
 
         void ClearError(object sender, TextChangedEventArgs args)
@@ -827,7 +874,7 @@ public sealed partial class ProjectWindow : Window
         if (!await CanLeaveProject()) return;
         ForgetProject();
         ShowProjects();
-        Status.Text = "Ready";
+        ClearStatus();
     });
     private async void DuplicateProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
@@ -848,7 +895,7 @@ public sealed partial class ProjectWindow : Window
         var destination = await PickSave(".estibak", "ARTO backup", Path.GetFileNameWithoutExtension(projectPath));
         if (destination is null) return;
         workbook.CopySnapshot(projectPath, destination);
-        Status.Text = $"Backup created · {destination}";
+        ReportStatus($"Backup created · {destination}");
     });
     private async void RestoreProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
@@ -867,7 +914,7 @@ public sealed partial class ProjectWindow : Window
         var output = await PickSave(".estipkg", "ARTO project package", Path.GetFileNameWithoutExtension(saved));
         if (output is null) return;
         await Working("Exporting the package…", () => PortableProject.Export(workbook, saved, output));
-        Status.Text = $"Exported · {output}";
+        ReportStatus($"Exported · {output}");
     });
 
     private async void RestoreProjectPackage(object sender, RoutedEventArgs args) => await Run(async () =>
@@ -887,7 +934,7 @@ public sealed partial class ProjectWindow : Window
         var output = await PickSave(".estires", "ARTO resource package", "Project resources");
         if (output is null) return;
         await Working("Exporting resources…", () => DefinitionExchange.ExportResources(output, workbook.OpenReadOnly(saved).Resources));
-        Status.Text = $"Exported · {output}";
+        ReportStatus($"Exported · {output}");
     });
 
     private async void ImportResourcePackage(object sender, RoutedEventArgs args) => await Run(async () =>
@@ -897,7 +944,7 @@ public sealed partial class ProjectWindow : Window
         if (file is null) return;
         var definitions = await Working("Reading resources…", () => DefinitionExchange.ImportResources(file));
         workbook.PinResources(saved, owner.Id, definitions);
-        Status.Text = $"Imported {definitions.Count:N0} resource versions.";
+        ReportStatus($"Imported {definitions.Count:N0} resource versions.");
     });
 
 }

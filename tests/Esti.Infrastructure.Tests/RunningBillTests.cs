@@ -82,7 +82,7 @@ public sealed class RunningBillTests : IDisposable
              new TenderState("Sent", "2027-01-11", true, false)],
             [new ProjectTask("t", "Footings", "", 3, "", 0, [])], "2027-01-01", []);
         Assert.Equal(2, notices.Count);
-        Assert.Contains(notices, item => item.Text == "Bid not submitted for Works: due in 2 day(s).");
+        Assert.Contains(notices, item => item.Text == "Bid not submitted for Works: due in 2 days.");
         Assert.Contains(notices, item => item.Section == "schedule");
     }
 

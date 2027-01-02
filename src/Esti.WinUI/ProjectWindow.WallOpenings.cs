@@ -28,7 +28,7 @@ public sealed partial class ProjectWindow
         }
         catch (Exception error) when (error is ArgumentException or ArithmeticException)
         {
-            page.Children.Add(Label(error.Message));
+            page.Children.Add(AlertView.Notice(Alert.Error, error.Message));
         }
         var list = new ListView { Header = "Positioned openings", DisplayMemberPath = nameof(OpeningRow.Label),
             ItemsSource = items.Select(item => new OpeningRow(item)).ToArray(), MaxHeight = 300 };
@@ -61,7 +61,7 @@ public sealed partial class ProjectWindow
                 {
                     SaveWallOpenings(owner, path, wall with { WallOpenings = null });
                     ShowMeasuredElements();
-                    ReportStatus("Aggregate opening area is available in the wall editor.");
+                    ReportStatus("Aggregate opening area is available in the wall editor.", Alert.Information);
                     return Task.CompletedTask;
                 }));
         }

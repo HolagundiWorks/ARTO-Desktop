@@ -54,7 +54,8 @@ foreach ($color in $primitives.Keys) {
 $roles = @{
     EstiBackground = 'background'; EstiLayer = 'layer'; EstiField = 'field'; EstiHighlight = 'highlight'; EstiBorder = 'border'; EstiText = 'text'; EstiTextSecondary = 'text-secondary'
     EstiInteractiveText = 'link'; EstiDangerForeground = 'error'; EstiDangerBackground = 'error'; EstiSupportSuccess = 'success-text'
-    EstiSupportWarning = 'warning'; EstiSupportError = 'error'; EstiSupportInformation = 'info'; TextControlBorderBrushFocused = 'focus'
+    EstiSupportWarning = 'warning'; EstiSupportWarningText = 'warning-text'; EstiErrorFill = 'error-fill'; EstiWarningFill = 'warning-fill'
+    EstiSuccessFill = 'success-fill'; EstiInformationFill = 'info-fill'; EstiSupportError = 'error'; EstiSupportInformation = 'info'; TextControlBorderBrushFocused = 'focus'
     TextControlBorderBrush = 'border-strong'; ListViewItemBackgroundSelected = 'highlight'
     AccentButtonBackground = 'action'; AccentButtonBackgroundPointerOver = 'action-hover'; AccentButtonBackgroundPressed = 'action-pressed'
 }
@@ -101,8 +102,30 @@ foreach ($theme in 'Light') {
     AssertContrast $theme AccentButtonForegroundPointerOver AccentButtonBackgroundPointerOver 4.5
     AssertContrast $theme AccentButtonForegroundPressed AccentButtonBackgroundPressed 4.5
     AssertContrast $theme EstiChartSeries EstiLayer 3
+    foreach ($alert in 'Error', 'Warning', 'Success', 'Information') {
+        $words = $alert -eq 'Warning' ? 'EstiSupportWarningText' : "EstiSupport$alert"
+        foreach ($surface in 'EstiBackground', 'EstiLayer', "Esti${alert}Fill") { AssertContrast $theme $words $surface 4.5 }
+        AssertContrast $theme EstiText "Esti${alert}Fill" 4.5
+    }
 }
 foreach ($role in 'EstiBackground', 'EstiLayer', 'EstiText', 'EstiTextSecondary', 'EstiChartSeries') {
     if ($themes.HighContrast[$role] -notmatch '^\{ThemeResource SystemColor') { throw "$role must follow Windows High Contrast." }
 }
+# A name without a picture closes the app when its page opens, so each one named in the source must exist.
+$pictures = Get-Content -Raw (Join-Path $PSScriptRoot '../src/Esti.WinUI/CarbonIcons.g.cs')
+$icons, $pictograms = $pictures -split 'Pictograms = new'
+$names = { param($text) [regex]::Matches($text, '\["([a-z0-9-]+)"\] = \(') | ForEach-Object { $_.Groups[1].Value } }
+$iconNames = & $names $icons
+$pictogramNames = & $names $pictograms
+if (!$iconNames -or !$pictogramNames) { throw 'The icon list could not be read.' }
+foreach ($file in Get-ChildItem (Join-Path $PSScriptRoot '../src/Esti.WinUI') -Recurse -Filter *.cs | Where-Object FullName -NotMatch '[\\/](bin|obj)[\\/]') {
+    $source = Get-Content -Raw $file.FullName
+    foreach ($use in [regex]::Matches($source, 'EmptyState\("([^"]+)"')) {
+        if ($use.Groups[1].Value -notin $pictogramNames) { throw "$($file.Name) uses a picture that does not exist: $($use.Groups[1].Value)" }
+    }
+    foreach ($use in [regex]::Matches($source, 'NavigationIcon\("([^"]+)"')) {
+        if ($use.Groups[1].Value -notin $iconNames) { throw "$($file.Name) uses an icon that does not exist: $($use.Groups[1].Value)" }
+    }
+}
+
 'Shared palette, contrast and application token checks passed.'

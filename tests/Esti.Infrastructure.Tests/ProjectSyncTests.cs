@@ -205,4 +205,19 @@ public sealed class ProjectSyncTests : IDisposable
         Assert.Throws<InvalidDataException>(() => workbook.SyncProject(path, project));
         Assert.False(File.Exists(Path.Combine(directory, "none.artodb")));
     }
+
+    [Fact]
+    public void Level_names_are_written_as_drawings_take_them_and_impossible_levels_are_refused()
+    {
+        Assert.Equal("LVL-1", BuildingLevel.DrawingName("LVL 1"));
+        Assert.Equal("Ground-floor", BuildingLevel.DrawingName(" Ground  floor "));
+        Assert.True(BuildingLevel.DrawingName(new string('a', 40)).Length <= 24);
+
+        static BuildingLevels Building(params (string Name, decimal At)[] levels) =>
+            new("b", "House", [.. levels.Select((level, index) => new BuildingLevel($"l{index}", level.Name, level.At, null))]);
+        Assert.Null(Building(("LVL 0", 0), ("LVL 1", 3)).DrawingProblem(0, 0.15m));
+        Assert.Contains("named", Building(("First floor", 0), ("First-floor", 3)).DrawingProblem(0, null));
+        Assert.Contains("slab", Building(("Ground", 0), ("First", 0.1m)).DrawingProblem(0, 0.15m));
+        Assert.Contains("something else", Building(("Section 1", 0)).DrawingProblem(0, null));
+    }
 }

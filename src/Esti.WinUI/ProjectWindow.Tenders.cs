@@ -83,7 +83,7 @@ public sealed partial class ProjectWindow
         }
 
         var choices = tenders.Select(record => new TenderChoice(record,
-            $"{record.Package.EstimateName} · revision {record.Package.Revision} · {record.Bids.Count} bid(s)" +
+            $"{record.Package.EstimateName} · revision {record.Package.Revision} · {Counted.Of(record.Bids.Count, "bid")}" +
             (record.Package.DueDate.Length > 0 ? $" · due {record.Package.DueDate}" : ""))).ToArray();
         var picker = new ComboBox { Header = "Tender", ItemsSource = choices, DisplayMemberPath = "Label", MinWidth = 420 };
         picker.SelectedItem = choices.FirstOrDefault(choice => choice.Record.Package.TenderId == selected) ?? choices.FirstOrDefault(choice => choice.Record.Bids.Count > 0) ?? choices[0];
@@ -181,7 +181,7 @@ public sealed partial class ProjectWindow
                 rows.Children.Add(Label($"{change.Item} — {change.Kind}" +
                     (change.Issued.Length + change.Bid.Length > 0 ? $": {(change.Issued.Length > 0 ? change.Issued : "—")} → {(change.Bid.Length > 0 ? change.Bid : "—")}" : "") +
                     (change.Remark.Length > 0 ? $". {change.Remark}" : "")));
-            page.Children.Add(new Expander { Header = $"{group.Key} · {group.Count()} record(s)", Content = rows,
+            page.Children.Add(new Expander { Header = $"{group.Key} · {Counted.Of(group.Count(), "record")}", Content = rows,
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch });
         }
 

@@ -34,6 +34,18 @@ public sealed record ProjectPartyDetails(string Address, string Contact, string 
     };
 }
 
+/// <summary>Someone else on the project, such as a consultant or a trade contractor, as the company's list has them.</summary>
+public sealed record ProjectThirdParty(string Type, string Name, ProjectPartyDetails Details)
+{
+    public static IReadOnlyList<ProjectThirdParty>? Validate(IReadOnlyList<ProjectThirdParty>? parties)
+    {
+        if (parties is not { Count: > 0 }) return null;
+        if (parties.Any(party => string.IsNullOrWhiteSpace(party?.Name) || party.Details is null))
+            throw new ArgumentException("A third party of the project has no name.");
+        return parties.Select(party => new ProjectThirdParty(party.Type?.Trim() ?? "", party.Name.Trim(), party.Details.Trimmed())).ToArray();
+    }
+}
+
 /// <summary>An engineer's details copied from the company profile when the project is saved.</summary>
 public sealed record ProjectPerson(string Name, string Designation, string Discipline, string Registration, string Credentials)
 {
@@ -88,6 +100,8 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
     public string BuilderCode { get; init; } = "";
     public ProjectPartyDetails? ClientDirectoryDetails { get; init; }
     public ProjectPartyDetails? ContractorDirectoryDetails { get; init; }
+    /// <summary>The others on the project, besides its client and main contractor. Null when there are none.</summary>
+    public IReadOnlyList<ProjectThirdParty>? ThirdParties { get; init; }
     /// <summary>Preparing-office details copied from company settings when the project is saved.</summary>
     public ProjectPartyDetails? CompanyDirectoryDetails { get; init; }
     public ProjectPerson? PreparedByDetails { get; init; }
@@ -144,6 +158,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             BuilderCode = BuilderCode?.Trim() ?? "",
             ClientDirectoryDetails = ClientDirectoryDetails?.Trimmed(),
             ContractorDirectoryDetails = ContractorDirectoryDetails?.Trimmed(),
+            ThirdParties = ProjectThirdParty.Validate(ThirdParties),
             CompanyDirectoryDetails = CompanyDirectoryDetails?.Trimmed(),
             PreparedByDetails = PreparedByDetails,
             CheckedByDetails = CheckedByDetails

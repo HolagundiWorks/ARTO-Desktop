@@ -88,7 +88,7 @@ public sealed class CompanyDesk(CompanyWorkspace workspace, SqliteProjectWorkboo
         details = details.Validated();
         if (details.Number.Length == 0)
             details = details with { Number = Numbering.Reserve(NumberedEntity.Project, DateOnly.FromDateTime(DateTime.Now)) };
-        details = Office.WithCompany(details);
+        details = Office.WithParties(details);
         var (project, file) = ProjectFolders.Create(workbook, parent, details);
         Committed(project);
         workspace.Add(file);

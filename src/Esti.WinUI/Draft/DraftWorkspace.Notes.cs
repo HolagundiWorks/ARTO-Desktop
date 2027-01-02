@@ -65,7 +65,7 @@ sealed partial class DraftWorkspace
         };
         Button Action(string text, Action run)
         {
-            var button = new Button { Content = text };
+            var button = new Button { Content = text, Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0) };
             AutomationProperties.SetName(button, text);
             button.Click += (_, _) => run();
             return button;
@@ -99,7 +99,7 @@ sealed partial class DraftWorkspace
         var writing = new StackPanel { Spacing = 8, Width = 400 };
         writing.Children.Add(title);
         writing.Children.Add(body);
-        var columns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        var columns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         columns.Children.Add(list);
         columns.Children.Add(writing);
         var page = new StackPanel { Spacing = 8 };

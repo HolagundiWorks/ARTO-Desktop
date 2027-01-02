@@ -94,3 +94,6 @@ The handbook provides suggestions for these choices. Existing use of multiple es
 - [ADR 0066 · ARTO Launcher inside ARTO](0066-launcher-inside-arto.md) removes the separate launcher program.
 - [ADR 0067 · Estimation and Drafting modes, and standard names](0067-modes-and-nomenclature.md) sets the window order, the floating menu pane and the names of layers, schedules and pages.
 - [ADR 0068 · One place for each shared detail](0068-one-place-for-each-detail.md) says where company, client, contractor and project details are kept.
+- [ADR 0069 · Project parameters declared in QS](0069-project-parameters.md) gives levels, sizes and types one page each, and both modes one menu bar.
+- [ADR 0070 · One workflow, one place for each page, one set of alerts](0070-one-workflow-and-alerts.md) sets the steps of a project, where pages are and what each alert colour means.
+- [ADR 0071 · The company and its parties are kept in ARTO Office](0071-parties-in-arto-office.md) leaves ARTO to choose a project's client and third parties.

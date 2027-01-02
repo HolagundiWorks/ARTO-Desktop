@@ -40,8 +40,10 @@ public sealed partial class ProjectWindow
         var add = Action("Add specification to family", () =>
         {
             if (picker.SelectedItem is FamilyWorkChoice entry)
-                ReportStatus(assign(entry.Item) ? "Specification selected. Save family specifications to retain it."
-                    : "This specification is already selected or its unit is incompatible.");
+            {
+                if (assign(entry.Item)) ReportStatus("Specification selected. Save family specifications to retain it.", Alert.Information);
+                else ReportStatus("This specification is already selected or its unit is incompatible.", Alert.Error);
+            }
             return Task.CompletedTask;
         });
         panel.Children.Add(add);
@@ -87,7 +89,7 @@ public sealed partial class ProjectWindow
                     available = LoadWork(edition).Where(row => Compatible(row.Row.Get("unit")))
                         .Select(row => ToSpecification(row.Row, edition)).ToArray();
                 }
-                catch (IOException) { ReportStatus("The selected SOR version is unavailable."); }
+                catch (IOException) { ReportStatus("The selected SOR version is unavailable.", Alert.Warning); }
             }
             Filter();
         }

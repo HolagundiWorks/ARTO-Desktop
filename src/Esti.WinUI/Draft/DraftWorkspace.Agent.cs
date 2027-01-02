@@ -32,7 +32,7 @@ internal sealed partial class DraftWorkspace
         var where = new TextBlock { TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
         var setup = new TextBox { AcceptsReturn = true, IsReadOnly = true, IsSpellCheckEnabled = false, TextWrapping = TextWrapping.NoWrap };
         AutomationProperties.SetName(setup, "Setup text");
-        var copy = new Button { Content = "Copy" };
+        var copy = new Button { Content = "Copy", Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0) };
         app.SelectionChanged += (_, _) =>
         {
             var client = AiAgents.Clients[app.SelectedIndex];
@@ -76,7 +76,7 @@ internal sealed partial class DraftWorkspace
             chosen.Save();
             session.Say(chosen.Enabled ? $"AI on: {chosen.Name}. Start a line with / to ask it." : "AI off.");
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { session.Say(exception.Message); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { session.Problem(exception.Message); }
         finally
         {
             dialog = false;

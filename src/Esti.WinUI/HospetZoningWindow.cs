@@ -260,6 +260,7 @@ internal sealed class HospetZoningWindow : Window
         var calculateAll = new Button { Content = "Calculate all", HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center, Style = (Style)CarbonDesktop.Resources["AccentButtonStyle"] };
         CarbonActionIcons.SetLabel(calculateAll, "Calculate all");
+        CarbonButtons.Size(calculateAll);
         StyleControl(calculateAll);
         StyleControl(exportPdf);
         calculateAll.Click += (_, _) => CalculateAll();
@@ -269,24 +270,10 @@ internal sealed class HospetZoningWindow : Window
             report = bylo?.IncludeProject(report) ?? report;
             exporting = true;
             exportPdf.IsEnabled = false;
-            exportStatus.Text = "";
+            ToolWindows.Tell(exportStatus, "");
             try
             {
-                var picker = new FileSavePicker(owner)
-                {
-                    SuggestedFileName = "Hospet zoning calculation",
-                    DefaultFileExtension = ".pdf"
-                };
-                picker.FileTypeChoices.Add("PDF document", [".pdf"]);
-                var destination = await picker.PickSaveFileAsync();
-                if (destination is null) return;
-                await Task.Run(() => ReportWriter.Write(destination.Path, report));
-                exportStatus.Text = $"PDF saved to {destination.Path}";
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
-                or System.Runtime.InteropServices.COMException)
-            {
-                exportStatus.Text = $"PDF export failed. {error.Message}";
+                await ReportPdf.Save(owner, "Hospet zoning calculation", report, exportStatus);
             }
             finally
             {
@@ -463,7 +450,7 @@ internal sealed class HospetZoningWindow : Window
             foreach (var content in readouts) content.Children.Clear();
             calculatedReport = null;
             exportPdf.IsEnabled = false;
-            exportStatus.Text = "";
+            ToolWindows.Tell(exportStatus, "");
         }
 
         void CalculateAll()
@@ -510,7 +497,7 @@ internal sealed class HospetZoningWindow : Window
             if (property is null) inputs.AddRange(widening.SelectMany(input => input.Report()));
             inputs.Add(("Rule source", SourceText));
             calculatedReport = new ReportDocument("Hospet zoning calculation", "Preliminary assessment", inputs, tables);
-            exportStatus.Text = "";
+            ToolWindows.Tell(exportStatus, "");
             exportPdf.IsEnabled = !exporting;
         }
 

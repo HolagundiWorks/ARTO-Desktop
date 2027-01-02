@@ -15,7 +15,7 @@ public static partial class Commands
         All.Where(c => !c.ScriptOnly && (c.Name.StartsWith(start, StringComparison.OrdinalIgnoreCase) || c.Aliases.Contains(start, StringComparer.OrdinalIgnoreCase)))
             .OrderByDescending(c => c.Aliases.Contains(start, StringComparer.OrdinalIgnoreCase));
 
-    /// <summary>What Estimation has: measuring, and what changes only the view of the drawing.</summary>
+    /// <summary>What Quantity surveying has: measuring, and what changes only the view of the drawing.</summary>
     public static readonly IReadOnlySet<string> Measuring = new HashSet<string>(StringComparer.Ordinal)
     {
         "DIST", "AREA", "TAKEOFF", "UNDO", "REDO", "SAVE", "HELP", "HISTORY",

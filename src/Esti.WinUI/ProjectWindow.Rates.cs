@@ -49,7 +49,7 @@ public sealed partial class ProjectWindow
         {
             var unavailable = Show("rate-card-unavailable", "PWD schedule of rates");
             unavailable.Children.Add(Label(catalogueError));
-            ReportStatus(catalogueError);
+            ReportStatus(catalogueError, Alert.Warning);
             return;
         }
         loadingRates = true;
@@ -62,7 +62,7 @@ public sealed partial class ProjectWindow
             var file = await PickSave(".csv", "Rate card CSV", $"ARTO-rates-{selected.Name}");
             if (file is null) return;
             await Working("Exporting…", () => rates.Export(selected.Name, file, selected.Frozen));
-            Status.Text = "Rate card exported.";
+            ReportStatus("Rate card exported.");
         });
         rateWizard = Action("Rate creator wizard", () =>
         {
@@ -75,7 +75,7 @@ public sealed partial class ProjectWindow
                 || RateVersions.SelectedItem is not RateVersion { Frozen: null } selected) return Task.CompletedTask;
             var definition = RateCard.EstimateWork(entry, selected.Name);
             workbook.PinResource(projectPath, project.Id, definition);
-            Status.Text = $"Pinned {definition.Code} · {definition.Edition}";
+            ReportStatus($"Pinned {definition.Code} · {definition.Edition}");
             return Task.CompletedTask;
         });
         page.Children.Add(Actions(rateExport, rateWizard, ratePin));
@@ -83,7 +83,7 @@ public sealed partial class ProjectWindow
             if (filter.Parent is Panel owner) owner.Children.Remove(filter);
         page.Children.Add(new StackPanel
         {
-            Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Left,
+            Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Left,
             Children = { RateVersions, RateChapters }
         });
         rateSearch = AddText(page, "Search code or description", "");
@@ -200,7 +200,7 @@ public sealed partial class ProjectWindow
         previousRatePage!.IsEnabled = ratePage > 0;
         nextRatePage!.IsEnabled = (ratePage + 1) * pageSize < rateMatches.Length;
         var pages = Math.Max(1, (rateMatches.Length + pageSize - 1) / pageSize);
-        Status.Text = $"{rateMatches.Length:N0} records · page {ratePage + 1} of {pages}";
+        ReportStatus($"{rateMatches.Length:N0} records · page {ratePage + 1} of {pages}", Alert.Information);
         UpdateRatePin();
     }
 
@@ -217,7 +217,7 @@ public sealed partial class ProjectWindow
             if (review is null) return Task.CompletedTask;
             rates.Create(review);
             ShowRateCard(review.Name);
-            Status.Text = $"Created rate version {review.Name}.";
+            ReportStatus($"Created rate version {review.Name}.");
             return Task.CompletedTask;
         }, true);
         create.IsEnabled = false;
@@ -232,7 +232,7 @@ public sealed partial class ProjectWindow
             var path = await PickSave(".csv", "Rate card CSV", $"ARTO-rates-{basis}");
             if (path is null) return;
             await Working("Exporting…", () => rates.Export(basis, path));
-            Status.Text = $"Base CSV exported · {path}";
+            ReportStatus($"Base CSV exported · {path}");
         }), Action("Choose edited CSV…", async () =>
         {
             var path = await PickOpen(".csv");
@@ -250,7 +250,7 @@ public sealed partial class ProjectWindow
             var file = edited;
             review = await Working("Reviewing rates…", () => rates.Review(value, basis, file));
             create.IsEnabled = name.Text == value;
-            Status.Text = $"{review.ChangedRows:N0} records changed.";
+            ReportStatus($"{review.ChangedRows:N0} records changed.");
         }), create, Action("Back", () => { ShowRateCard(basis); return Task.CompletedTask; })));
     }
 }

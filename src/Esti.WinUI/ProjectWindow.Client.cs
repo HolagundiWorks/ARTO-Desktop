@@ -108,19 +108,19 @@ public sealed partial class ProjectWindow
         var panel = new StackPanel { Spacing = WorkspaceSpacing.Related, Width = 330 };
         var name = AddText(panel, "Project name", about.Name);
         var location = AddText(panel, "Site location", about.Location);
-        var client = AddText(panel, "Client name", about.Client);
-        var address = AddText(panel, "Client address", about.Profile.ClientAddress);
-        var contact = AddText(panel, "Client contact", about.Profile.ClientContact);
+        var client = new PartyChoice(panel, "Client", about.Client);
+        client.List(office.Read().Clients.Select(item => item.Name));
+        panel.Children.Add(WherePartiesAre());
         if (await ShowDialogAsync(new ContentDialog
             {
                 Title = "Edit details", Content = new ScrollViewer { Content = panel }, PrimaryButtonText = "Save",
                 CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary
             }) != ContentDialogResult.Primary) return;
-        await server.Save(entry, about with
-        {
-            Name = name.Text, Location = location.Text, Client = client.Text,
-            Profile = about.Profile with { ClientAddress = address.Text, ClientContact = contact.Text }
-        });
+        var changed = about with { Name = name.Text, Location = location.Text, Client = client.Name };
+        // The details of the client before go with them.
+        if (client.Name != about.Client)
+            changed = changed with { Profile = about.Profile with { ClientAddress = "", ClientContact = "", ClientDirectoryDetails = null } };
+        await server.Save(entry, office.WithParties(changed));
         await ShowServerDesk();
         ReportStatus("Saved.");
     }

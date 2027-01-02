@@ -48,7 +48,7 @@ public static class Program
             try { await pipe.ConnectAsync(1500); }
             catch (TimeoutException)
             {
-                await Console.Error.WriteLineAsync("Open the project in ARTO and choose Drafting before using the drawing tools.");
+                await Console.Error.WriteLineAsync("Open the project in ARTO and choose Draft before using the drawing tools.");
                 return 1;
             }
         }

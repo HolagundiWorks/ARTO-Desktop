@@ -200,10 +200,11 @@ public sealed partial class ProjectWindow
         CompanyName.Text = name.Length > 0 ? name : Path.GetFileName(company.Folder.TrimEnd(Path.DirectorySeparatorChar));
         ToolTipService.SetToolTip(CompanyButton, $"{CompanyName.Text}. Open another company");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CompanyButton, $"Company {CompanyName.Text}. Open another company");
-        UserName.Text = signedInUser is { } user ? $"{user.Name} · {user.Role}" : protectedCompany ? "Not signed in" : "Sign-in off";
+        UserName.Text = signedInUser is { } user ? $"{user.Name} · {user.Role}" : "Not signed in";
+        // Nothing to say where sign-in is not in use.
+        UserName.Visibility = protectedCompany ? Visibility.Visible : Visibility.Collapsed;
         LockButton.Visibility = protectedCompany ? Visibility.Visible : Visibility.Collapsed;
-        ShellMenu.Items.First(item => (string)item.Tag == "Administration").Visibility =
-            CanAdminister ? Visibility.Visible : Visibility.Collapsed;
+        RefreshMenus();
     }
 
     private async Task Lock()

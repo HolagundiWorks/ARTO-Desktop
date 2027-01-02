@@ -92,7 +92,7 @@ internal static class KalaburagiZoningForm
             catch (Exception error) when (error is ArgumentException or OverflowException)
             {
                 Invalidate();
-                message.Text = error is OverflowException ? "Enter site dimensions and quantities within a practical range." : error.Message;
+                ToolWindows.Tell(message, error is OverflowException ? "Enter site dimensions and quantities within a practical range." : error.Message, Alert.Error);
             }
         };
         export.Click += async (_, _) =>
@@ -102,16 +102,7 @@ internal static class KalaburagiZoningForm
             export.IsEnabled = false;
             try
             {
-                var picker = new FileSavePicker(owner) { SuggestedFileName = title, DefaultFileExtension = ".pdf" };
-                picker.FileTypeChoices.Add("PDF document", [".pdf"]);
-                var file = await picker.PickSaveFileAsync();
-                if (file is null) return;
-                await Task.Run(() => ReportWriter.Write(file.Path, snapshot));
-                message.Text = $"PDF saved to {file.Path}";
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
-            {
-                message.Text = $"PDF export failed. {error.Message}";
+                await ReportPdf.Save(owner, title, snapshot, message);
             }
             finally { export.IsEnabled = report is not null; }
         };
@@ -133,7 +124,7 @@ internal static class KalaburagiZoningForm
             results.Clear();
             export.IsEnabled = false;
             calculate.IsEnabled = use.SelectedIndex >= 0 && exception.IsChecked != true;
-            message.Text = exception.IsChecked == true ? "Refer this site to KUDA for a site-specific assessment." : "";
+            ToolWindows.Tell(message, exception.IsChecked == true ? "Refer this site to KUDA for a site-specific assessment." : "", exception.IsChecked == true ? Alert.Warning : Alert.None);
         }
 
         void Calculate()
@@ -205,7 +196,7 @@ internal static class KalaburagiZoningForm
             if (a.HasValue) cover.Add(((string)large.Header, a.Value.ToString(CultureInfo.CurrentCulture)));
             report = new ReportDocument(title, "Draft 2041 screening · Confirm approved rules with KUDA", cover, results.Show(rows));
             export.IsEnabled = true;
-            message.Text = "Calculation complete.";
+            ToolWindows.Tell(message, "Calculation complete.", Alert.Success);
         }
     }
 

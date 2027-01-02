@@ -1,6 +1,7 @@
 # ADR 0068: One place for each shared detail
 
-Status: accepted, January 2027. Owner: the project owner.
+Status: accepted, January 2027; changed by [ADR 0071](0071-parties-in-arto-office.md), which makes ARTO Office the only
+editor of the company and its parties. Owner: the project owner.
 
 ## Problem
 

@@ -13,15 +13,13 @@ public sealed partial class ProjectWindow
     private static (string, string, string, decimal?, string) CsvRow(ContractorRateLine line) =>
         (line.Code, line.Description, line.Unit, line.Rate, line.ItemId);
 
-    /// <summary>The selected contractor's rate list on the Contractors page: versions, rates and ways to publish.</summary>
+    /// <summary>A contractor's rate list: versions, rates and ways to publish.</summary>
     private StackPanel ContractorRateSection(OfficeContact contact)
     {
         var section = WorkspaceSection("Rate list");
-        // Sits inside the selected contractor card, so it takes no surface of its own.
-        section.Style = null;
         if (contact.Id.Length == 0)
         {
-            section.Children.Add(Label("Edit and save this contractor once before adding rates."));
+            section.Children.Add(Label(IsBuilder ? "Save your company profile once before adding rates." : "Save this contractor once in ARTO Office before adding rates."));
             return section;
         }
         var versions = contractorRates.Versions(contact.Id).Reverse().ToArray();
@@ -84,7 +82,7 @@ public sealed partial class ProjectWindow
 
     private void ReviewContractorRates(OfficeContact contact, ContractorRateVersion? latest, IReadOnlyList<ContractorRateLine> lines)
     {
-        var page = Show(contact.Id == OwnRatesId ? "my-rates" : "Contractors", $"Publish rates · {contact.Name}", RateParents(contact));
+        var page = Show(contact.Id == OwnRatesId ? "my-rates" : "contractor-rates", $"Publish rates · {contact.Name}", RateParents(contact));
         var before = (latest?.Lines ?? []).ToDictionary(line => line.Key, StringComparer.OrdinalIgnoreCase);
         var added = lines.Count(line => !before.ContainsKey(line.Key));
         var changed = lines.Count(line => before.TryGetValue(line.Key, out var old) && old.Rate != line.Rate);
@@ -107,7 +105,7 @@ public sealed partial class ProjectWindow
     private void EditContractorRates(OfficeContact contact, ContractorRateVersion? latest)
     {
         RequireRecordsServer();
-        var page = Show(contact.Id == OwnRatesId ? "my-rates" : "Contractors", $"Edit rates · {contact.Name}", RateParents(contact));
+        var page = Show(contact.Id == OwnRatesId ? "my-rates" : "contractor-rates", $"Edit rates · {contact.Name}", RateParents(contact));
         var lines = (latest?.Lines ?? []).ToList();
         var list = new ListView { Header = "Rates (select one to change it)", MaxHeight = 320 };
         AsTable(list, Column<ContractorRateLine>("Code", 1, line => line.Code), Column<ContractorRateLine>("Description", 4, line => line.Description), Column<ContractorRateLine>("Unit", 1, line => line.Unit), Column<ContractorRateLine>("Rate (₹)", 1, line => MeasurementBook.Money(line.Rate), true));

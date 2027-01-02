@@ -40,8 +40,19 @@ public static class ProjectOverview
             ReceivedTender = builder && tenders.Count > 0, BidStarted = bids.Length > 0, BidSubmitted = bids.Any(bid => bid.Version > 0),
             Result = tenders.Select(item => result?.Invoke(item.Package.TenderId) ?? "").FirstOrDefault(value => value is "Won")
                 ?? tenders.Select(item => result?.Invoke(item.Package.TenderId) ?? "").FirstOrDefault(value => value is "Lost") ?? "",
-            Tasks = project.Details.Profile.Tasks?.Count ?? 0
+            Tasks = project.Details.Profile.Tasks?.Count ?? 0, Drawings = Drawings(project.Details.Profile.Sync)
         };
+    }
+
+    // A folder that is away, such as one on a shared drive, has no drawings to count.
+    private static int Drawings(ProjectSync? link)
+    {
+        try
+        {
+            return link is not null && System.IO.Path.GetDirectoryName(link.File) is { Length: > 0 } folder && Directory.Exists(folder)
+                ? Directory.EnumerateFiles(folder, "*.dxf").Count() : 0;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException) { return 0; }
     }
 
     public static ProjectSummary Read(IProjectWorkbook workbook, string path, bool builder = false, Func<string, string>? result = null)

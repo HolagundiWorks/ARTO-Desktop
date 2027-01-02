@@ -52,7 +52,7 @@ public sealed partial class ProjectWindow
         AutomationProperties.SetName(list, "Deviation and extra item requests");
         AsTable(list, Column<AdditionalWork>("Number", 1, item => item.Reference), Column<AdditionalWork>("Date", 1.2, item => item.Date),
             Column<AdditionalWork>("Contractor", 2, item => item.Contractor), Column<AdditionalWork>("Subject", 3, item => item.Subject),
-            Column<AdditionalWork>("Status", 1.2, item => item.Status.ToString()),
+            State<AdditionalWork>("Status", 1.2, item => item.Status.ToString()),
             Column<AdditionalWork>("Amount (₹)", 1.3, item => MeasurementBook.Money(item.Amount), true));
         page.Children.Add(list);
         page.Children.Add(Actions(Action("Open request", () =>
@@ -91,7 +91,7 @@ public sealed partial class ProjectWindow
         if (project is null || projectPath is null) return;
         var contractors = AgreedContractors();
         if (existing is null && contractors.Length == 0)
-            throw new InvalidOperationException("Freeze the contractor's agreement first: deviations and extra items are measured against it.");
+            throw new InvalidOperationException("Freeze the contractor's schedule of quantities first: deviations and extra items are measured against it.");
         var status = existing?.Status ?? AdditionalWorkStatus.Draft;
         var drafting = status == AdditionalWorkStatus.Draft && !readOnly;
         var checking = !IsBuilder && !readOnly && status is AdditionalWorkStatus.Submitted or AdditionalWorkStatus.Checked;

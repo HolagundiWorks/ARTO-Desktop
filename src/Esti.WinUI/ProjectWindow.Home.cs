@@ -17,7 +17,7 @@ public sealed partial class ProjectWindow
         {
             App.Log.Error("company", error);
             name = "";
-            page.Children.Add(Label(error.Message));
+            page.Children.Add(AlertView.Notice(Alert.Error, error.Message));
         }
         page.Children.Add(Label(name.Length > 0 ? $"{name} · {company.Folder}" : $"Company folder: {company.Folder}"));
         return page;
@@ -39,7 +39,7 @@ public sealed partial class ProjectWindow
             return;
         }
 
-        var page = CompanyPage("home", "Dashboard");
+        var page = CompanyPage("home", "Company dashboard");
         page.Children.Add(IsBuilder
             ? Actions(Action("Open tender…", OpenTender, true), Action("New project", CreateProject))
             : Actions(Action("New project", CreateProject, true), Action("Add existing project…", () => ChooseProject(false))));
@@ -47,9 +47,11 @@ public sealed partial class ProjectWindow
         if (OwnCompanyName().Length == 0)
         {
             var setup = WorkspaceSection("Set up your company");
-            setup.Children.Add(Label("Add your company's name and details. They appear on tenders, bids and reports."));
+            setup.Children.Add(Label(IsBuilder ? "Add your company's name and details. They appear on tenders, bids and reports."
+                : "Add your company's name and details in ARTO Office. They appear on drawings, tenders and reports."));
             if (CanEditRecords)
-                setup.Children.Add(Action("Edit company profile", () => { ShowOffice(CompanySection); return Task.CompletedTask; }));
+                setup.Children.Add(IsBuilder ? Action("Edit company profile", () => { ShowOffice(CompanySection); return Task.CompletedTask; }) : Actions(OfficeButton()));
+            partiesChanged = () => { if (OwnCompanyName().Length > 0) ShowHome(); };
             page.Children.Add(setup);
         }
         FilingsDue(page);
@@ -70,7 +72,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(SectionHeading("Needs attention"));
         var list = new ListView { ItemsSource = rows, MaxHeight = 280, SelectedIndex = 0 };
         AutomationProperties.SetName(list, "Needs attention");
-        AsTable(list, Column<CompanyNotice>("Priority", 0.8, row => row.Item.Urgent ? "Urgent" : "Soon"),
+        AsTable(list, State<CompanyNotice>("Priority", 0.9, row => row.Item.Urgent ? "Urgent" : "Soon"),
             Column<CompanyNotice>("Project", 2, row => row.Project), Column<CompanyNotice>("What", 5, row => row.Item.Text));
         page.Children.Add(list);
         page.Children.Add(Actions(Action("Deal with it", () => list.SelectedItem is CompanyNotice row
@@ -85,9 +87,9 @@ public sealed partial class ProjectWindow
         work.Children.Add(SummaryRow("Tenders called", Number(projects.Sum(item => item.Tenders.Count))));
         work.Children.Add(SummaryRow("Bids received", Number(projects.Sum(item => item.Bids))));
         var follow = WorkspaceSection("To follow up");
-        follow.Children.Add(SummaryRow("Tenders with no bid yet", Number(projects.Sum(item => item.Unanswered))));
-        follow.Children.Add(SummaryRow("Draft RA bills", Number(projects.Sum(item => item.DraftBills))));
-        follow.Children.Add(SummaryRow("Transmittals not acknowledged", Number(projects.Sum(item => item.Unacknowledged))));
+        follow.Children.Add(SummaryCount("Tenders with no bid yet", projects.Sum(item => item.Unanswered)));
+        follow.Children.Add(SummaryCount("Draft RA bills", projects.Sum(item => item.DraftBills)));
+        follow.Children.Add(SummaryCount("Transmittals not acknowledged", projects.Sum(item => item.Unacknowledged)));
         page.Children.Add(Compose(WorkspaceComposition.Paired, work, follow));
     }
 
@@ -107,7 +109,7 @@ public sealed partial class ProjectWindow
             Column<ProjectSummary>("Client", 2, item => item.Client),
             Column<ProjectSummary>("Stages", 1.1, item => $"{item.StagesDone} of {item.Stages}"),
             Column<ProjectSummary>("Next step", 1.8, item => item.NextStep),
-            Column<ProjectSummary>("Bids due", 1.3, item => item.NextDue)
+            State<ProjectSummary>("Bids due", 1.3, item => item.NextDue, item => item.Unanswered > 0 ? Alerts.ForDue(item.NextDue, CurrentDay) : Alert.None)
         };
         if (IsBuilder) columns.Insert(0, Column<ProjectSummary>("Our code", 1.2, item => item.OwnCode));
         AsTable(list, [.. columns]);
@@ -170,11 +172,16 @@ public sealed partial class ProjectWindow
         page.Children.Add(recovery);
     }
 
+    private static DateOnly CurrentDay => DateOnly.FromDateTime(DateTime.Today);
+
+    // What was sent and not signed for is still awaited.
+    private static string Acknowledged(string direction, string by) => by.Length == 0 && direction == "Sent" ? "Awaited" : by;
+
     private sealed record CompanyTender(string Path, string Code, string Project, TenderRow Tender);
 
     private void ShowCompanyTenders()
     {
-        var page = CompanyPage("company-tenders", "Tenders");
+        var page = CompanyPage("company-tenders", "All tenders");
         var projects = CompanyProjects(page);
         if (IsBuilder)
         {
@@ -192,7 +199,8 @@ public sealed partial class ProjectWindow
         var list = new ListView { ItemsSource = rows, MaxHeight = 460, SelectedIndex = 0 };
         AutomationProperties.SetName(list, "Company tenders");
         AsTable(list, Column<CompanyTender>("Project code", 1.6, row => row.Code), Column<CompanyTender>("Project", 2.5, row => row.Project),
-            Column<CompanyTender>("Tender", 2.5, row => row.Tender.Title), Column<CompanyTender>("Bids due", 1.3, row => row.Tender.Due),
+            Column<CompanyTender>("Tender", 2.5, row => row.Tender.Title), State<CompanyTender>("Bids due", 1.3, row => row.Tender.Due,
+                row => row.Tender.Bids == 0 ? Alerts.ForDue(row.Tender.Due, CurrentDay) : Alert.None),
             Column<CompanyTender>("Bids", 0.8, row => Number(row.Tender.Bids), true));
         page.Children.Add(list);
         page.Children.Add(Actions(Action("Open tender", () => list.SelectedItem is CompanyTender row
@@ -203,7 +211,7 @@ public sealed partial class ProjectWindow
 
     private void ShowCompanyDocuments()
     {
-        var page = CompanyPage("company-documents", "Transmittals");
+        var page = CompanyPage("company-documents", "All transmittals");
         var rows = CompanyProjects(page)
             .SelectMany(item => item.Documents.Select(document => new CompanyDocument(item.Path, item.Code, item.Name, document)))
             .OrderByDescending(row => row.Document.Date, StringComparer.Ordinal).ToArray();
@@ -218,7 +226,8 @@ public sealed partial class ProjectWindow
             Column<CompanyDocument>("Number", 1, row => row.Document.Reference), Column<CompanyDocument>("Date", 1.2, row => row.Document.Date),
             Column<CompanyDocument>("Direction", 1, row => row.Document.Direction), Column<CompanyDocument>("Party", 2, row => row.Document.Party),
             Column<CompanyDocument>("Subject", 2.5, row => row.Document.Subject),
-            Column<CompanyDocument>("Acknowledged by", 1.6, row => row.Document.Acknowledged));
+            State<CompanyDocument>("Acknowledged by", 1.6, row => Acknowledged(row.Document.Direction, row.Document.Acknowledged),
+                row => row.Document.Direction == "Sent" && row.Document.Acknowledged.Length == 0 ? Alert.Warning : Alert.None));
         page.Children.Add(list);
         page.Children.Add(Actions(Action("Open in project", () => list.SelectedItem is CompanyDocument row
             ? OpenFromCompany(row.Path, ShowTransmittals) : Task.CompletedTask)));

@@ -53,7 +53,7 @@ public sealed partial class ProjectWindow
             or ArgumentException or InvalidOperationException)
         {
             App.Log.Error("project sync", error);
-            ReportStatus($"Could not sync with the drawing. {error.Message}");
+            ReportStatus($"Could not sync with the drawing. {error.Message}", Alert.Error);
         }
     }
 
@@ -84,7 +84,7 @@ public sealed partial class ProjectWindow
         }
         if (link is null)
         {
-            section.Children.Add(Label("In Drafting, save the drawing and run SYNC. Then link the .artodb file it makes beside the drawing."));
+            section.Children.Add(Label("In Draft, save the drawing and run SYNC. Then link the .artodb file it makes beside the drawing."));
             if (!readOnly) section.Children.Add(Actions(Action("Link drawing database…", Link)));
             return section;
         }

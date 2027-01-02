@@ -28,6 +28,7 @@ public static partial class Commands
         });
         yield return name;
         if (name.Entered) yield break;
+        if (action.Keyword is "New" or "Elevation" or "Height" or "Delete") s.OwnLevels(name.Text);
         var set = DrawingSet.Is(drawing);
         var kind = DrawingSet.Get(drawing, DrawingSet.KindKey) is { Length: > 0 } held && held != DrawingSet.View && held != DrawingSet.Site
             ? held : DrawingSet.Architecture;
@@ -157,7 +158,7 @@ public static partial class Commands
             return;
         }
         if (s.MeasureOnly && !drawing.Levels.Any(l => Levels.IsCentre(l.Name)))
-            throw new InvalidOperationException("This drawing has no centre lines yet. Switch to Drafting to draw them.");
+            throw new InvalidOperationException("This drawing has no centre lines yet. Switch to Draft to draw them.");
         if (!drawing.Levels.Any(l => Levels.IsFloor(l.Name))) Levels.Add(drawing, DrawingSet.FirstFloor, 0);
         if (!drawing.Levels.Any(l => Levels.IsCentre(l.Name))) Levels.Add(drawing, Levels.Centre, 0);
         drawing.CurrentLevel = Levels.Centre;

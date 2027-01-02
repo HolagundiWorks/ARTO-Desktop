@@ -22,16 +22,27 @@
             <Thickness x:Key="TextControlThemePadding">8,2,6,3</Thickness>
             <x:Double x:Key="ComboBoxMinHeight">24</x:Double>
             <Thickness x:Key="ComboBoxPadding">8,1,0,2</Thickness>
-            <Thickness x:Key="ButtonPadding">8,1,8,2</Thickness>
+            <Thickness x:Key="ButtonPadding">8,2,8,3</Thickness>
             <x:Double x:Key="ListViewItemMinHeight">24</x:Double>
             <x:Double x:Key="CheckBoxMinHeight">24</x:Double>
-            <x:Double x:Key="TabViewItemMinHeight">24</x:Double>
-            <x:Double x:Key="TabViewItemMinWidth">48</x:Double>
-            <Thickness x:Key="TabViewItemHeaderPadding">8,1,4,1</Thickness>
-            <Thickness x:Key="TabViewItemHeaderPaddingWithCloseButton">8,1,4,1</Thickness>
-            <Thickness x:Key="TabViewItemHeaderPaddingWithoutCloseButton">8,1,8,1</Thickness>
+            <!-- The native style fixes its own 32 height, which a resource does not reach. -->
+            <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
+                <Setter Property="MinHeight" Value="24" />
+                <Setter Property="MinWidth" Value="24" />
+                <Setter Property="Padding" Value="8,3,0,0" />
+            </Style>
             <Style TargetType="Expander">
                 <Setter Property="MinHeight" Value="24" />
+            </Style>
+            <!-- The native dialog gives its plain buttons more height than the primary one beside them. -->
+            <Style x:Key="EstiDialogButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Padding" Value="8,2,8,3" />
+                <Setter Property="MinHeight" Value="24" />
+            </Style>
+            <Style TargetType="ContentDialog" BasedOn="{StaticResource DefaultContentDialogStyle}">
+                <Setter Property="PrimaryButtonStyle" Value="{StaticResource EstiDialogButton}" />
+                <Setter Property="SecondaryButtonStyle" Value="{StaticResource EstiDialogButton}" />
+                <Setter Property="CloseButtonStyle" Value="{StaticResource EstiDialogButton}" />
             </Style>
             <Style x:Key="DangerConfirmationButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
                 <Setter Property="Background" Value="{ThemeResource EstiDangerBackground}" />

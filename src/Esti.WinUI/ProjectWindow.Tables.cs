@@ -7,13 +7,22 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Esti.WinUI;
 
-/// <summary>Carbon data table for selectable records: a header row, ruled 28 epx rows and aligned columns.</summary>
+/// <summary>Carbon data table for selectable records: a header row, ruled 24 epx rows and aligned columns.</summary>
 public sealed partial class ProjectWindow
 {
-    private sealed record TableColumn(string Title, double Weight, Func<object, string> Value, bool Numeric = false);
+    private sealed record TableColumn(string Title, double Weight, Func<object, string> Value, bool Numeric = false)
+    {
+        /// <summary>The alert a cell stands for, which is then shown as a tag.</summary>
+        public Func<object, Alert>? State { get; init; }
+    }
 
     private static TableColumn Column<T>(string title, double weight, Func<T, string> value, bool numeric = false) =>
         new(title, weight, row => row is T item ? value(item) : "", numeric);
+
+    /// <summary>A column of states. A word with an alert of its own shows as a tag in that colour.</summary>
+    private static TableColumn State<T>(string title, double weight, Func<T, string> value, Func<T, Alert>? alert = null) =>
+        new(title, weight, row => row is T item ? value(item) : "")
+        { State = row => row is not T item ? Alert.None : alert?.Invoke(item) ?? Alerts.ForState(value(item)) };
 
     private static DataTemplate? tableRowTemplate;
 
@@ -33,6 +42,16 @@ public sealed partial class ProjectWindow
             if (AutomationProperties.GetName(list).Length == 0) AutomationProperties.SetName(list, caption);
         }
         header.Children.Add(headings);
+        // Column names over nothing look like a fault, so an empty table says that it is empty.
+        var none = Label("None yet.");
+        header.Children.Add(none);
+        void ShowHeadings()
+        {
+            headings.Visibility = list.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            none.Visibility = list.Items.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+        list.Items.VectorChanged += (_, _) => ShowHeadings();
+        ShowHeadings();
         list.Header = header;
 
         // WinUI insets and rounds its own selection, which does not meet the ruled cells, so the row draws it instead.
@@ -57,7 +76,7 @@ public sealed partial class ProjectWindow
         {
             if (args.ItemContainer.ContentTemplateRoot is not Grid cells) return;
             var item = args.Item;
-            Fill(cells, columns, column => column.Value(item));
+            Fill(cells, columns, column => column.Value(item), alert: column => column.State?.Invoke(item) ?? Alert.None);
             cells.Width = RowWidth();
             MarkSelected(cells, args.ItemContainer.IsSelected);
             if (watched.Add(args.ItemContainer))
@@ -83,6 +102,8 @@ public sealed partial class ProjectWindow
         var clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         foreach (var state in new[] { "", "PointerOver", "Pressed" }) list.Resources["ListViewItemBackgroundSelected" + state] = clear;
         list.Resources["ListViewItemSelectionIndicatorVisualEnabled"] = false;
+        // Square, or the item clips the corners of the ruled cells and draws part of their line twice.
+        list.Resources["ListViewItemCornerRadius"] = new CornerRadius(0);
     }
 
     private static void MarkSelected(Grid row, bool selected)
@@ -187,7 +208,8 @@ public sealed partial class ProjectWindow
         return grid;
     }
 
-    private static void Fill(Grid grid, TableColumn[] columns, Func<TableColumn, string> value, bool strong = false)
+    private static void Fill(Grid grid, TableColumn[] columns, Func<TableColumn, string> value, bool strong = false,
+        Func<TableColumn, Alert>? alert = null)
     {
         var cells = new TableCells(columns);
         grid.Children.Clear();
@@ -203,6 +225,13 @@ public sealed partial class ProjectWindow
                 TextAlignment = column.Numeric ? TextAlignment.Right : TextAlignment.Left
             };
             if (strong) text.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            if (alert?.Invoke(column) is { } state and not Alert.None && text.Text.Length > 0)
+            {
+                var tag = AlertView.Tag(state, text.Text);
+                tag.Margin = CarbonDesktop.CellPadding;
+                cells.Children.Add(new Border { Child = tag, Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["RateTableCell"] });
+                continue;
+            }
             cells.Children.Add(new Border
             {
                 // A figure too long for its column is drawn smaller rather than cut off or broken.

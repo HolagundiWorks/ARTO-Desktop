@@ -255,7 +255,7 @@ internal sealed partial class LeftPane : UserControl
         }
         catch (InvalidOperationException exception)
         {
-            session.Say(exception.Message);
+            session.Problem(exception.Message);
             // Puts the value that stands back in the box.
             shown = "";
             session.Change(_ => { });

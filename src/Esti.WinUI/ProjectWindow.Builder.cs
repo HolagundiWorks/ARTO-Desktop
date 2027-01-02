@@ -63,11 +63,11 @@ public sealed partial class ProjectWindow
     private void ReturnFromRates(OfficeContact contact)
     {
         if (contact.Id == OwnRatesId) ShowMyRates();
-        else ShowOffice("Contractors", contact);
+        else ShowContractorRates(contact);
     }
 
     private BreadcrumbStep[] RateParents(OfficeContact contact) => contact.Id == OwnRatesId
-        ? [new("My rate lists", ShowMyRates)] : [new("Contractors", () => ShowOffice("Contractors", contact))];
+        ? [new("My rate lists", ShowMyRates)] : [new("Contractor rates", () => ShowContractorRates(contact))];
 
     /// <summary>The tenders received into the open project, and the bid priced for each.</summary>
     private void ShowBuilderTenders(string? selected)
@@ -189,8 +189,9 @@ public sealed partial class ProjectWindow
             Column<BidRegisterEntry>("Project code", 1.8, item => item.ProjectCode),
             Column<BidRegisterEntry>("Version", 1.1, item => item.BidVersion == 0 ? "" : $"V{item.BidVersion}"),
             Column<BidRegisterEntry>("Project", 2.5, item => item.Project),
-            Column<BidRegisterEntry>("Issued by", 2, item => item.IssuedBy), Column<BidRegisterEntry>("Bids due", 1.6, item => item.DueDate),
-            Column<BidRegisterEntry>("Status", 1.3, item => item.Status),
+            Column<BidRegisterEntry>("Issued by", 2, item => item.IssuedBy), State<BidRegisterEntry>("Bids due", 1.6, item => item.DueDate,
+                item => item.Status is "Received" or "Draft" ? Alerts.ForDue(item.DueDate, CurrentDay) : Alert.None),
+            State<BidRegisterEntry>("Status", 1.3, item => item.Status),
             Column<BidRegisterEntry>("Amount (₹)", 2, item => item.Amount == 0 ? "" : MeasurementBook.Money(item.Amount), true));
         page.Children.Add(list);
         BidRegisterEntry Selected() => list.SelectedItem as BidRegisterEntry ?? throw new ArgumentException("Select a tender.");

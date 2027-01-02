@@ -19,8 +19,8 @@ internal static class CarbonActionIcons
         "Back up company…" => "save",
         "Choose backup folder…" => "folder--open",
         "Add existing project…" => "folder--open",
-        // Named: one folder icon for each could not be told apart.
-        "Open in ARTO Sheets" or "Open in ARTO Model" or "Open ARTO Office" => null,
+        // The folder is for a file or a project. What opens a page of ARTO or another app is named.
+        "Open project" => "folder--open",
         // Not the cross that closes the page beside it.
         "Cancel order…" => "trash-can",
         "Set up agreement" => "add",
@@ -33,30 +33,23 @@ internal static class CarbonActionIcons
         "Paste rows" => "copy",
         "Add assembly" or "Edit assembly" => "layers",
         "Calculate all" => "list--checked",
-        "Mapped items" => "category",
-        "Linked quantities" => "link",
         "Work calendar" => "settings",
-        "Pricing and issue" => "money",
-        "Split by trade" => "tools",
-        "Estimate register" => "list",
-        "Measured elements" => "ruler",
-        "Specifications" or "Specification library" or "Browse specifications" => "book",
-        "Building and levels" => "building",
+        "Specification library" or "Browse specifications" => "book",
         "Licences" => "license",
         "Report a problem" => "help",
-        "Enter measurements" or "Drawing takeoff" => "ruler",
+        "Enter measurements" => "ruler",
         "Call for tender…" or "Call for tender" => "partnership",
         _ => text.Split(' ', 2)[0].TrimEnd('…') switch
         {
             "New" or "Create" or "Add" or "Generate" => "add",
-            "Open" => "folder--open",
+            "Open" => text.EndsWith('…') ? "folder--open" : null,
             "Choose" or "Browse" => "catalog",
             "Save" => "save",
             "Close" or "Cancel" or "Clear" or "Disconnect" or "Stop" => "close",
             "Edit" or "Change" or "Adjust" or "Update" or "Set" => "edit",
             "Back" => "arrow--left",
             "Previous" => "chevron--left",
-            "Next" or "Continue" => "chevron--right",
+            "Next" => "chevron--right",
             "Undo" => "undo",
             "Redo" => "redo",
             "Export" => "download",
@@ -89,10 +82,29 @@ internal static class CarbonActionIcons
         }
 
         button.Content = Create(name, button);
+        Labels.AddOrUpdate(button, name + "\n" + text);
         button.MinWidth = 0;
         AutomationProperties.SetName(button, text);
         ToolTipService.SetToolTip(button, text);
         return true;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Button, string> Labels = [];
+
+    /// <summary>
+    /// Gives words to the icon buttons of a page that could be taken for one another: two that show the same icon and do
+    /// different things. The one-word commands of a row keep the icon, as their place tells them apart.
+    /// </summary>
+    public static void TellApart(IEnumerable<Button> buttons)
+    {
+        var shown = buttons.Select(button => (Button: button, Label: Labels.TryGetValue(button, out var label) ? label.Split('\n') : null))
+            .Where(item => item.Label is not null).ToList();
+        foreach (var same in shown.GroupBy(item => item.Label![0]).Where(group => group.Select(item => item.Label![1]).Distinct().Count() > 1))
+            foreach (var (button, label) in same.Where(item => item.Label![1].Contains(' ')))
+            {
+                button.Content = label![1];
+                ToolTipService.SetToolTip(button, null);
+            }
     }
 
     public static void SetMeasurementIcon(Button button, bool remove, string label)
@@ -109,6 +121,8 @@ internal static class CarbonActionIcons
         var icon = (PathIcon)XamlReader.Load(
             $"<PathIcon xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Data=\"{data}\" />");
         icon.Data.Transform = new ScaleTransform { ScaleX = 16d / size, ScaleY = 16d / size };
+        // Without a size of its own the icon takes that of its shape, and icons in a column do not line up.
+        icon.Width = icon.Height = 16;
         return icon;
     }
 

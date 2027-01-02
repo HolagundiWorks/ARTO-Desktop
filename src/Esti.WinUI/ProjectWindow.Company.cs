@@ -74,7 +74,7 @@ public sealed partial class ProjectWindow
             WorkspaceFor(folder).Create();
         }
         await UseCompany(folder);
-        if (create) ShowOffice(CompanySection);
+        if (create && IsBuilder) ShowOffice(CompanySection);
     }
 
     private async Task UseCompany(string folder)
@@ -91,7 +91,7 @@ public sealed partial class ProjectWindow
         ResumeSharing();
         Directory.CreateDirectory(DataFolder());
         File.WriteAllText(LastCompanyFile, company.Folder);
-        Status.Text = "Ready";
+        ClearStatus();
         ShowHome();
         await RunDailyBackup();
     }
@@ -106,7 +106,7 @@ public sealed partial class ProjectWindow
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             App.Log.Error("company", error);
-            page.Children.Add(Label(error.Message));
+            page.Children.Add(AlertView.Notice(Alert.Error, error.Message));
         }
         foreach (var file in files)
         {
@@ -124,7 +124,7 @@ public sealed partial class ProjectWindow
         }
         if (missing.Count > 0)
         {
-            var section = WorkspaceSection($"{missing.Count} project file(s) missing or unreadable");
+            var section = WorkspaceSection($"{Counted.Of(missing.Count, "project file")} missing or unreadable");
             var list = new ListView { ItemsSource = missing, MaxHeight = 120, SelectedIndex = 0 };
             section.Children.Add(list);
             section.Children.Add(Action("Remove from company", () =>
@@ -158,6 +158,7 @@ public sealed partial class ProjectWindow
         if (section == "details") ShowDetails(project.Details, false);
         else if (section == "project-zoning") ShowProjectZoning();
         else if (section == "levels") ShowBuildingSetup();
+        else if (section == "standards") ShowStandards();
         else if (section == "elements") ShowElements();
         else if (section == "specifications") ShowSpecifications();
         else if (section == "mapper") ShowMapper();
@@ -168,6 +169,7 @@ public sealed partial class ProjectWindow
         else if (section == "agreement") ShowAgreement();
         else if (section == "schedule") ShowSchedule();
         else if (section == "billing") ShowBilling();
+        else if (section == "transmittals") ShowTransmittals();
         else ShowDashboard();
     }
 

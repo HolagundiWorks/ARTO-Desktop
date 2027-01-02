@@ -113,7 +113,9 @@ public static class SharedDatabase
 }
 
 /// <summary>Keeps one open drawing and its database in step: what either side changed since the last sync goes to the other.</summary>
-public sealed class SharedSync(string file)
+/// <param name="file">The project's database.</param>
+/// <param name="projectLevels">The project declares the floor levels, so the drawing takes them whole and adds none.</param>
+public sealed class SharedSync(string file, bool projectLevels = false)
 {
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
     private static readonly string[] Sets = ["wall", "type", "spec"];
@@ -203,14 +205,21 @@ public sealed class SharedSync(string file)
         }
 
         var held = Rows(drawing);
+        if (projectLevels && theirs.Keys.Any(k => Section(k) == "level"))
+            foreach (var id in mine.Keys.Where(k => Section(k) == "level" && !theirs.ContainsKey(k)))
+            {
+                result.Remove(id);
+                // What is drawn on a level is never dropped with it. The level then stays in this drawing alone.
+                if (Occupied(drawing, id[6..])) held.Remove(id);
+            }
         var taken = result.Count != held.Count || result.Any(r => held.GetValueOrDefault(r.Key) != r.Value);
         if (taken)
         {
             var file = File_(result);
             // Tried first, so that a row that cannot be used changes nothing on either side.
             var trial = drawing.Snapshot();
-            Take(trial, file);
-            change(d => Take(d, file));
+            Take(trial, file, projectLevels);
+            change(d => Take(d, file, projectLevels));
         }
         foreach (var id in result.Keys.Union(theirs.Keys))
             if (result.GetValueOrDefault(id) != theirs.GetValueOrDefault(id)) SharedDatabase.Put(db, transaction, id, result.GetValueOrDefault(id));
@@ -231,9 +240,15 @@ public sealed class SharedSync(string file)
         return taken;
     }
 
-    private static void Take(Drawing drawing, ProjectFile file)
+    private static bool Occupied(Drawing drawing, string level) => level.Equals(DrawingSet.Get(drawing, DrawingSet.FloorKey), StringComparison.OrdinalIgnoreCase)
+        || drawing.Entities.Any(e => e.Level.Equals(level, StringComparison.OrdinalIgnoreCase));
+
+    private static void Take(Drawing drawing, ProjectFile file, bool projectLevels)
     {
         var trial = drawing.Snapshot();
+        if (projectLevels && file.Levels.Count > 0)
+            trial.Levels.RemoveAll(l => Levels.IsFloor(l.Name) && !Occupied(trial, l.Name)
+                && !file.Levels.Any(f => f.Name.Equals(l.Name, StringComparison.OrdinalIgnoreCase)));
         // Lists are replaced, so that what was removed elsewhere goes here too.
         foreach (var key in trial.Info.Keys.Where(k => k.StartsWith("spec.", StringComparison.Ordinal) && file.Specifications is not null
             || k.StartsWith("walltype.", StringComparison.Ordinal)).ToArray()) trial.Info.Remove(key);

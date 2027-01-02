@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Page Remove="Carbon.WinUI.xaml" />
-    <Compile Remove="WorkspaceSpacing.cs;CarbonMotion.cs" />
+    <Compile Remove="WorkspaceSpacing.cs;CarbonMotion.cs;AlertView.cs" />
     <Resource Include="Fonts/*.ttf" />
   </ItemGroup>
 </Project>

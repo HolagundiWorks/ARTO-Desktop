@@ -137,7 +137,7 @@ public sealed partial class ProjectWindow
         }));
         if (existing is not null &&
             UseViewMode(page, "Edit scope of work", () => { ShowElements(); return Task.CompletedTask; }) is { } edit)
-            page.Children.Insert(Math.Min(1, page.Children.Count), edit);
+            page.Children.Insert(0, edit);
     }
 
     private void ShowCustomScopeItem()

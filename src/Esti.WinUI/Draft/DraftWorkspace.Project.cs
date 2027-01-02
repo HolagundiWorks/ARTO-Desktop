@@ -17,33 +17,23 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or FormatException)
         {
-            session.Say($"The company logo could not be read. {exception.Message}");
+            session.Problem($"The company logo could not be read. {exception.Message}");
             return null;
         }
     }
 
     /// <summary>
     /// The window for the details that go on the title plate. Those of the project, client and company are the project's,
-    /// shown here and changed in Estimation; the drawing's own, and its levels, are changed here.
+    /// shown here and changed on the project's pages; only the drawing's own are changed here.
     /// </summary>
-    private async void ProjectDetails(string start)
+    private async void ProjectDetails()
     {
         if (dialog) return;
         dialog = true;
         try
         {
-            // Opened from the level tabs, it is to name or add levels.
-            var editing = start == "Levels" || session.Drawing.Levels.Count == 0
-                && !Project.Fields.Any(f => f.Group == "Drawing" && Project.Get(session.Drawing, f.Key).Length > 0);
+            var editing = !Project.Fields.Any(f => f.Group == "Drawing" && Project.Get(session.Drawing, f.Key).Length > 0);
             var boxes = new List<(TextBox Box, ProjectField Field)>();
-            // Metric or imperial is chosen once: after that, or once something is drawn, the switch is fixed.
-            var locked = Cad.Project.SystemLocked(session.Drawing);
-            var system = new ToggleSwitch
-            {
-                OffContent = "Metric", OnContent = "Imperial (feet and inches)", IsOn = session.Drawing.Imperial,
-                IsEnabled = editing && !locked, MinWidth = 0
-            };
-            AutomationProperties.SetName(system, "Imperial units");
             var steps = new List<(string Title, StackPanel Page)>();
             foreach (var group in Project.Fields.GroupBy(f => f.Group == "Firm" ? "Company" : f.Group).OrderBy(g => g.Key != "Drawing"))
             {
@@ -52,14 +42,17 @@ internal sealed partial class DraftWorkspace
                 if (shown)
                     page.Children.Add(new TextBlock
                     {
-                        Text = group.Key == "Company" ? "From Company → Company profile." : "From Project details.",
+                        Text = group.Key == "Company" ? "From ARTO Office → Company." : "From Project details.",
                         TextWrapping = TextWrapping.Wrap
                     });
                 foreach (var field in group)
                 {
                     if (field.Key == Cad.Project.System)
                     {
-                        page.Children.Add(Row("Units", system));
+                        page.Children.Add(Row("Units", new TextBlock
+                        {
+                            Text = session.Drawing.Imperial ? "Imperial (feet and inches)" : "Metric", VerticalAlignment = VerticalAlignment.Center
+                        }));
                         continue;
                     }
                     if (shown)
@@ -83,12 +76,10 @@ internal sealed partial class DraftWorkspace
                 steps.Add((group.Key, page));
             }
 
-            var levels = new LevelRows(session, editing);
-            steps.Add(("Levels", levels.Page));
             var heading = TextSizes.SectionText("");
             heading.VerticalAlignment = VerticalAlignment.Center;
-            var previous = new Button { Content = "Previous" };
-            var next = new Button { Content = "Next" };
+            var previous = new Button { Content = "Previous", Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0) };
+            var next = new Button { Content = "Next", Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0) };
             var move = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
             move.Children.Add(previous);
             move.Children.Add(next);
@@ -110,13 +101,11 @@ internal sealed partial class DraftWorkspace
             }
             previous.Click += (_, _) => Show(step - 1);
             next.Click += (_, _) => Show(step + 1);
-            Show(Math.Max(0, steps.FindIndex(s => s.Title == start)));
+            Show(Math.Max(0, steps.FindIndex(s => s.Title == "Drawing")));
 
             var content = new StackPanel { Spacing = 8, Width = 420 };
             content.Children.Add(bar);
             content.Children.Add(pages);
-            var wrong = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
-            content.Children.Add(wrong);
             var window = new ContentDialog
             {
                 Title = TextSizes.TitleText("Title block details"), PrimaryButtonText = editing ? "Save" : "Edit",
@@ -126,59 +115,42 @@ internal sealed partial class DraftWorkspace
             };
             window.PrimaryButtonClick += (_, args) =>
             {
-                if (editing)
-                {
-                    // The window stays up while the levels cannot be taken as entered.
-                    if (levels.Problem() is { } message)
-                    {
-                        args.Cancel = true;
-                        wrong.Text = message;
-                        wrong.Visibility = Visibility.Visible;
-                    }
-                    return;
-                }
+                if (editing) return;
                 // Edit opens the boxes and leaves the window up.
                 args.Cancel = true;
                 editing = true;
                 foreach (var (box, _) in boxes) box.IsReadOnly = false;
-                system.IsEnabled = !locked;
-                levels.Edit();
                 window.PrimaryButtonText = "Save";
                 window.CloseButtonText = "Cancel";
             };
             var answer = await window.ShowAsync();
             if (answer == ContentDialogResult.Secondary)
             {
-                // The way to Estimation saves the drawing, which an open window would hold up.
+                // The way to the project's page saves the drawing, which an open window would hold up.
                 dialog = false;
-                editProject();
+                editProject("details");
                 return;
             }
             if (answer != ContentDialogResult.Primary) return;
 
             var changed = boxes.Where(b => b.Box.Text.Trim() != Project.Get(session.Drawing, b.Field.Key)).ToList();
             // One step to undo.
-            var entries = levels.Changed();
-            var chosenSystem = !locked && editing ? system.IsOn ? "imperial" : "metric" : null;
-            if (changed.Count > 0 || entries is not null || chosenSystem is not null)
+            if (changed.Count > 0)
                 session.Change(drawing =>
                 {
-                    if (chosenSystem is not null) Project.Set(drawing, Cad.Project.System, chosenSystem);
                     foreach (var (box, field) in changed) Project.Set(drawing, field.Key, box.Text);
-                    if (entries is not null) Levels.Apply(drawing, entries);
                 });
-            if (entries is not null) canvas.Fit();
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            session.Say($"Project details: {exception.Message}");
+            session.Problem($"Project details: {exception.Message}");
             Refresh();
         }
         finally { dialog = false; }
 
         static Grid Row(string label, FrameworkElement value)
         {
-            var row = new Grid { ColumnSpacing = 12, MinHeight = 24 };
+            var row = new Grid { ColumnSpacing = 8, MinHeight = 24 };
             row.ColumnDefinitions.Add(new() { Width = new(112) });
             row.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
             row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });

@@ -1,13 +1,13 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Arto.Cad;
 
-// Estimation shows the same drawing with its measuring tools only. Session.MeasureOnly refuses everything else.
+// Quantity surveying shows the same drawing with its measuring tools only. Session.MeasureOnly refuses everything else.
 internal sealed partial class DraftWorkspace
 {
-    private MenuBar menu = null!;
     private Button attach = null!;
     private StackPanel measureTools = null!;
 
@@ -21,22 +21,63 @@ internal sealed partial class DraftWorkspace
         canvas.CancelWindow();
         session.Measure(only);
         // The left pane holds properties to change and elements to draw.
-        menu.Visibility = leftHost.Visibility = attach.Visibility = Drafting;
+        leftHost.Visibility = attach.Visibility = Drafting;
         measureTools.Visibility = only ? Visibility.Visible : Visibility.Collapsed;
         northDial.IsEnabled = !only;
-        if (only) foot.Margin = new(8, 2, 8, 2);
         Refresh();
     }
 
-    /// <summary>Leaves room at the foot of the window for the mode, company and project, which stand there in both modes.</summary>
-    internal void ClearOf(FrameworkElement beside) => foot.Margin = root.ActualWidth > 0 && root.ActualWidth < 760
-        // Too narrow for both, so the drawing's line stands above.
-        ? new(8, 2, 8, beside.ActualHeight + 6)
-        : new(beside.ActualWidth + beside.Margin.Left + 12, 2, 8, 2);
+    /// <summary>Shows a message of the window in the command history.</summary>
+    /// <param name="problem">Something was not done, or needs a look.</param>
+    internal void Tell(string message, bool problem = false)
+    {
+        if (problem) session.Problem(message);
+        else session.Say(message);
+        Refresh();
+    }
+
+    internal bool Measuring => session.MeasureOnly;
+
+    internal void SelectAll() => session.SelectAll();
+
+    /// <summary>Whether the mode takes the command that a menu line starts.</summary>
+    internal bool Takes(string command) => Commands.Find(FirstWord(command)) is not { } found ? !session.MeasureOnly : session.Allows(found);
+
+    internal void FromMenu(Action<DraftWorkspace> run)
+    {
+        if (dialog) return;
+        FocusCommand();
+        run(this);
+    }
+
+    /// <summary>What the bottom bar says of the drawing: the place, the layer and the level.</summary>
+    internal TextBlock Place => status;
+
+    /// <summary>The drawing's part of the bottom bar: the zoom, and the settings that hold while drawing.</summary>
+    internal Panel Tools { get; private set; } = null!;
+
+    internal void CompactTools(bool on) => settingsBar.Compact(on);
+
+    /// <summary>The same part for a page with no drawing, which shows it inactive.</summary>
+    internal static Panel IdleTools()
+    {
+        // With nothing switched on, so that it reads as inactive.
+        var idle = new Settings(new Session(Drawing.New()) { OSnap = false }, () => { });
+        idle.Lead(new ToggleButton { Content = Icons.Label("layers", "Trace"), Height = 24, MinHeight = 24, MinWidth = 0, Padding = new(8, 0, 8, 0),
+            FontSize = TextSizes.Body });
+        idle.Refresh();
+        return Beside(new TextBlock { Text = "Zoom 100%", FontSize = (double)Application.Current.Resources["EstiLabelSize"] }, idle);
+    }
+
+    private static StackPanel Beside(TextBlock zoom, Settings settings)
+    {
+        zoom.VerticalAlignment = VerticalAlignment.Center;
+        return new() { Orientation = Orientation.Horizontal, Spacing = 8, Children = { zoom, settings } };
+    }
 
     private StackPanel MeasureTools()
     {
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new(8, 4, 8, 0), Visibility = Visibility.Collapsed };
+        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Visibility = Visibility.Collapsed };
         void Dress(Button button, string icon, string text, string tip)
         {
             button.Content = Icons.Label(icon, text);

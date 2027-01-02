@@ -75,7 +75,7 @@ public class MeasureOnlyTests
         Assert.False(session.Busy);
         session.Change(drawing => drawing.Remove([drawing.Entities[0].Id]));
         Assert.Equal(shape, Shape(session));
-        Assert.Contains("Switch to Drafting", session.Log[^1]);
+        Assert.Contains("Switch to Draft", session.Log[^1]);
         var layer = session.Drawing.Entities[0].Layer;
         session.Apply(drawing => drawing.SetLayer(drawing.LayerOf(layer) with { Visible = false }));
         Assert.False(session.Drawing.LayerOf(layer).Visible);
@@ -105,7 +105,7 @@ public class MeasureOnlyTests
             ["params"] = new JsonObject { ["name"] = tool, ["arguments"] = arguments }
         })!.ToJsonString();
         var shape = Shape(session);
-        Assert.Contains("Switch to Drafting", Call("run_commands", new() { ["commands"] = new JsonArray("ERASE ALL ") }));
+        Assert.Contains("Switch to Draft", Call("run_commands", new() { ["commands"] = new JsonArray("ERASE ALL ") }));
         Call("undo", []);
         Assert.Equal(shape, Shape(session));
         Assert.Contains("only be measured", Call("get_drawing", []));

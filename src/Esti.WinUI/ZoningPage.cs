@@ -8,7 +8,7 @@ namespace Esti.WinUI;
 /// <summary>One Resources page for zoning: pick the planning authority, then read its reference or run its calculator.</summary>
 internal static class ZoningPage
 {
-    internal static Grid CreateContent(WindowId owner)
+    internal static Grid CreateContent(WindowId owner, out PageTabs tabs)
     {
         var sets = ZoningReference.All;
         var calculators = new Dictionary<string, Func<FrameworkElement>>
@@ -26,39 +26,42 @@ internal static class ZoningPage
         var forms = new Dictionary<string, FrameworkElement>();
 
         var selector = RegionalZoningWindow.Choice("Zoning area", sets.Select(set => set.Name).ToArray());
-        var tabs = new SelectorBar { Items = { new SelectorBarItem { Text = "Reference", IsSelected = true },
-            new SelectorBarItem { Text = "Calculator" } } };
-        var host = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Stretch };
+        static ContentControl Host() => new() { HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch, IsTabStop = false };
+        var (referenceHost, calculatorHost) = (Host(), Host());
+        tabs = new PageTabs("Zoning sections");
+        tabs.Add("Reference", referenceHost);
+        tabs.Add("Calculator", calculatorHost);
+        var sections = tabs;
         var header = new StackPanel { Spacing = WorkspaceSpacing.Related,
-            Children = { ToolWindows.Title("Zoning"), selector, tabs } };
+            Children = { selector } };
         var layout = new Grid { Padding = ToolWindows.PagePadding };
         layout.RowDefinitions.Add(new() { Height = GridLength.Auto });
         layout.RowDefinitions.Add(new());
-        Grid.SetRow(host, 1);
+        Grid.SetRow(tabs, 1);
         layout.Children.Add(header);
-        layout.Children.Add(host);
+        layout.Children.Add(tabs);
 
         void Refresh()
         {
             if (selector.SelectedIndex < 0) return;
             var set = sets[selector.SelectedIndex];
-            if (tabs.SelectedItem?.Text == "Calculator")
+            if (sections.SelectedIndex == 1)
             {
                 if (!forms.TryGetValue(set.Id, out var form))
                     forms[set.Id] = form = calculators[set.Id]();
-                host.Content = form;
+                calculatorHost.Content = form;
             }
             else
             {
                 if (!references.TryGetValue(set.Id, out var reference))
                     references[set.Id] = reference = ZoningReferencePage.Create(set);
-                host.Content = reference;
+                referenceHost.Content = reference;
             }
         }
 
         selector.SelectionChanged += (_, _) => Refresh();
-        tabs.SelectionChanged += (_, _) => Refresh();
+        tabs.Changed += Refresh;
         selector.SelectedIndex = 0;
         return layout;
     }

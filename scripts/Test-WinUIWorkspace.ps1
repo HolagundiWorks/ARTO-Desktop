@@ -27,8 +27,8 @@ function Find-Control($parent, [string]$name, [string]$type) {
     }
     throw "Missing accessible $type named '$name'."
 }
-function Invoke-Command($window, $name) {
-    (Find-Control $window $name Button).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+function Invoke-Command($window, $name, $type = 'Button') {
+    (Find-Control $window $name $type).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 try {
     # Keep this test's appearance and recent files independent of any installed copy.
@@ -49,9 +49,9 @@ try {
     $window = $ae::FromHandle($handle)
     $dpi = [EstiWorkspaceProbe]::GetDpiForWindow($handle) / 96.0
     # Choose File, then Settings, through UI Automation. Typed shortcuts would go to whichever window has the foreground.
-    (Find-Control $window 'File' ListItem).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    $settings = Find-Control $window 'Settings' Button
-    $settings.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
+    (Find-Control $window 'File' MenuItem).GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+    Start-Sleep -Milliseconds 400
+    Invoke-Command $window 'Settings' MenuItem
     Invoke-Command $window 'Component gallery'
     foreach ($width in 550, 1400) {
         if (![EstiWorkspaceProbe]::MoveWindow($handle, 0, 0, [int]($width * $dpi), [int](900 * $dpi), $true)) {
@@ -67,6 +67,11 @@ try {
         if ($width -eq 1400 -and ($fields.X -le $commands.X -or $fields.Y -ne $commands.Y)) {
             throw 'The expanded layout should pair its sections.'
         }
+    }
+    # Every command, field and choice is one height. 24 is also the least a pointer target may be.
+    foreach ($control in @(('Primary action', 'Button'), ('Validate fields', 'Button'), ('Disable sample fields', 'CheckBox'), ('Command', 'Edit'))) {
+        $height = (Find-Control $window $control[0] $control[1]).Current.BoundingRectangle.Height / $dpi
+        if ([Math]::Abs($height - 24) -gt 0.75) { throw "$($control[0]) is $height DIP high, not 24." }
     }
     $primary = Find-Control $window 'Primary action' Button
     $primary.SetFocus()

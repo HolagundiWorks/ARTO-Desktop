@@ -37,6 +37,6 @@ internal static class TextDialog
                 }
             });
         }
-        catch (InvalidOperationException exception) { session.Say(exception.Message); }
+        catch (InvalidOperationException exception) { session.Problem(exception.Message); }
     }
 }

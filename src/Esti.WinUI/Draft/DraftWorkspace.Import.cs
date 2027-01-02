@@ -50,7 +50,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (Unreadable(exception) || exception is InvalidOperationException)
         {
-            session.Say($"Could not import {file.Name}. {exception.Message}");
+            session.Problem($"Could not import {file.Name}. {exception.Message}");
         }
         Refresh();
     }

@@ -54,6 +54,14 @@ internal static class ToolWindows
         return icon;
     }
 
+    /// <summary>Shows a message in the alert's colour, or clears the line.</summary>
+    public static void Tell(TextBlock line, string message, Alert alert = Alert.None)
+    {
+        line.Foreground = alert == Alert.None ? (Brush)Microsoft.UI.Xaml.Application.Current.Resources["EstiTextSecondary"] : AlertView.Words(alert);
+        line.Text = message;
+        AutomationProperties.SetName(line, AlertView.Spoken(alert, message));
+    }
+
     public static Border Divider() => new() { Style = (Style)Resources["WorkspaceDivider"] };
 
     public static TextBlock Title(string text) => Styled(text, "WorkspaceHeading");

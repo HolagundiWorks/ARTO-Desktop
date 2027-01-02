@@ -25,7 +25,7 @@ internal sealed partial class DraftWorkspace
             session.Change(drawing => views = Design.Redraw(drawing, placed, answers));
             session.Say($"{answers["Mark"]}: {placed.Design.Summary(answers)} {views} view{(views == 1 ? "" : "s")} drawn again.");
         }
-        catch (InvalidOperationException problem) { session.Say(problem.Message); }
+        catch (InvalidOperationException problem) { session.Problem(problem.Message); }
         Refresh();
     }
 
@@ -43,7 +43,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            session.Say($"Could not export. {exception.Message}");
+            session.Problem($"Could not export. {exception.Message}");
         }
         Refresh();
     }
@@ -54,7 +54,7 @@ internal sealed partial class DraftWorkspace
         if (await Target("DXF drawing", ".dxf", (path is null ? suggested : Path.GetFileNameWithoutExtension(path)) + "-permit") is not { } target) return;
         if (target.Equals(path, StringComparison.OrdinalIgnoreCase))
         {
-            session.Say("Choose another name; the permit copy never replaces the drawing.");
+            session.Problem("Choose another name; the permit copy never replaces the drawing.");
             Refresh();
             return;
         }
@@ -67,7 +67,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            session.Say($"Could not save the permit copy. {exception.Message}");
+            session.Problem($"Could not save the permit copy. {exception.Message}");
         }
         Refresh();
     }

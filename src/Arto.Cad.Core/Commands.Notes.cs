@@ -88,6 +88,7 @@ public static partial class Commands
         var floor = s.Drawing.Levels.FirstOrDefault(l => l.Name.Equals(name.Text.Trim(), StringComparison.OrdinalIgnoreCase))?.Name;
         if (floor is null)
         {
+            s.OwnLevels(name.Text);
             var storey = 3.0 / s.Drawing.MetresPerUnit;
             var usual = floors.Count == 0 ? 0 : s.Drawing.Levels.Where(l => Levels.IsFloor(l.Name)).Max(l => l.Elevation) + storey;
             var height = new Prompt(Ask.Distance, $"Elevation of the new level <{s.Drawing.Format(usual)}>");

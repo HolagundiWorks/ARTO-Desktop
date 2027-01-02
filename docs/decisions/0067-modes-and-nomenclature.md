@@ -2,6 +2,8 @@
 
 Status: accepted, January 2027. Owner: the project owner.
 
+The modes are named **QS** and **Draft** since [ADR 0069](0069-project-parameters.md), which also gives both one menu bar.
+
 ## Problem
 
 With Draft and the launcher inside ARTO ([ADR 0065](0065-integrated-draft.md), [ADR 0066](0066-launcher-inside-arto.md)),

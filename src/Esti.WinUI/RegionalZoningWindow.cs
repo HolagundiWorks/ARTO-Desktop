@@ -82,7 +82,7 @@ internal sealed class RegionalZoningWindow : Window
             catch (Exception error) when (error is ArgumentException or OverflowException)
             {
                 Invalidate();
-                status.Text = error.Message;
+                ToolWindows.Tell(status, error.Message, Alert.Error);
             }
         };
         export.Click += async (_, _) =>
@@ -92,16 +92,7 @@ internal sealed class RegionalZoningWindow : Window
             export.IsEnabled = false;
             try
             {
-                var picker = new FileSavePicker(owner) { SuggestedFileName = title, DefaultFileExtension = ".pdf" };
-                picker.FileTypeChoices.Add("PDF document", [".pdf"]);
-                var file = await picker.PickSaveFileAsync();
-                if (file is null) return;
-                await Task.Run(() => ReportWriter.Write(file.Path, snapshot));
-                status.Text = $"PDF saved to {file.Path}";
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
-            {
-                status.Text = $"PDF export failed. {error.Message}";
+                await ReportPdf.Save(owner, title, snapshot, status);
             }
             finally { export.IsEnabled = report is not null; }
         };
@@ -144,8 +135,8 @@ internal sealed class RegionalZoningWindow : Window
             parking.Visibility = selected is null or RegionalBuildingUse.House or RegionalBuildingUse.Apartments ? Visibility.Collapsed : Visibility.Visible;
             small.Visibility = regular.Visibility = large.Visibility = selected is RegionalBuildingUse.Apartments or RegionalBuildingUse.Mixed ? Visibility.Visible : Visibility.Collapsed;
             calculate.IsEnabled = selected.HasValue;
-            status.Text = complex.IsChecked == true ? "Refer this parcel for site-specific authority review." :
-                allowed.Count == 0 ? "Enter the mapped area, land use, plot area and existing road width." : "";
+            ToolWindows.Tell(status, complex.IsChecked == true ? "Refer this parcel for site-specific authority review." :
+                allowed.Count == 0 ? "Enter the mapped area, land use, plot area and existing road width." : "", complex.IsChecked == true ? Alert.Warning : Alert.None);
         }
 
         void Calculate()

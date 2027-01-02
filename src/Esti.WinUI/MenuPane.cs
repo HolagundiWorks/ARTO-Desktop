@@ -16,7 +16,7 @@ internal sealed record MenuEntry(string Text, string Icon, string Page, Action? 
 }
 
 /// <summary>
-/// The side pane of Estimation. It is Drafting's own floating pane (<see cref="AutoPane"/>): a strip of icons that is
+/// The side pane of Quantity surveying. It is Drafting's own floating pane (<see cref="AutoPane"/>): a strip of icons that is
 /// always there, and over the page, while the pointer is on it, the open menu with its groups as folding sections.
 /// </summary>
 internal sealed partial class MenuPane : UserControl

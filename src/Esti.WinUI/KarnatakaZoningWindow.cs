@@ -105,7 +105,7 @@ internal sealed class KarnatakaZoningWindow : Window
             catch (Exception error) when (error is ArgumentException or OverflowException)
             {
                 Invalidate();
-                status.Text = error is OverflowException ? "Enter dimensions and quantities within a practical range." : error.Message;
+                ToolWindows.Tell(status, error is OverflowException ? "Enter dimensions and quantities within a practical range." : error.Message, Alert.Error);
             }
         };
         export.Click += async (_, _) =>
@@ -115,16 +115,7 @@ internal sealed class KarnatakaZoningWindow : Window
             export.IsEnabled = false;
             try
             {
-                var picker = new FileSavePicker(owner) { SuggestedFileName = TitleText, DefaultFileExtension = ".pdf" };
-                picker.FileTypeChoices.Add("PDF document", [".pdf"]);
-                var file = await picker.PickSaveFileAsync();
-                if (file is null) return;
-                await Task.Run(() => ReportWriter.Write(file.Path, snapshot));
-                status.Text = $"PDF saved to {file.Path}";
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
-            {
-                status.Text = $"PDF export failed. {error.Message}";
+                await ReportPdf.Save(owner, TitleText, snapshot, status);
             }
             finally { export.IsEnabled = report is not null; }
         };
@@ -153,8 +144,8 @@ internal sealed class KarnatakaZoningWindow : Window
             SetParkingField(parking, first);
             SetParkingField(additional, second);
             calculate.IsEnabled = outside.IsChecked == true && special.IsChecked != true && selected;
-            status.Text = special.IsChecked == true ? "Refer this site for a site-specific assessment." :
-                outside.IsChecked != true ? "Confirm jurisdiction to calculate." : "";
+            ToolWindows.Tell(status, special.IsChecked == true ? "Refer this site for a site-specific assessment." :
+                outside.IsChecked != true ? "Confirm jurisdiction to calculate." : "", special.IsChecked == true ? Alert.Warning : Alert.None);
         }
 
         void Calculate()
@@ -253,7 +244,7 @@ internal sealed class KarnatakaZoningWindow : Window
             report = new ReportDocument(TitleText, Scope, cover,
                 results.Show(rows));
             export.IsEnabled = true;
-            status.Text = "Calculation complete.";
+            ToolWindows.Tell(status, "Calculation complete.", Alert.Success);
         }
     }
 

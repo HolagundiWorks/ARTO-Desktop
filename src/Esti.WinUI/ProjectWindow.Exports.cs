@@ -43,7 +43,7 @@ public sealed partial class ProjectWindow
         try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
         catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            ReportStatus($"Exported, but no app is set to open {System.IO.Path.GetExtension(path)} files. {path}");
+            ReportStatus($"Exported, but no app is set to open {System.IO.Path.GetExtension(path)} files. {path}", Alert.Warning);
         }
     }
 }

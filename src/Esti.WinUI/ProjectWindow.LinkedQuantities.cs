@@ -119,7 +119,7 @@ public sealed partial class ProjectWindow
             page.Children.Add(section);
             IReadOnlyList<LinkChain> saved;
             try { saved = chains.Read(); }
-            catch (InvalidDataException problem) { section.Children.Add(Label(problem.Message)); return; }
+            catch (InvalidDataException problem) { section.Children.Add(AlertView.Notice(Alert.Error, problem.Message)); return; }
             var usable = saved.Where(chain => chain.OnPlan == LinkedQuantities.OnPlan(selected)).ToArray();
             var fields = FormFields(section);
             if (usable.Length > 0)

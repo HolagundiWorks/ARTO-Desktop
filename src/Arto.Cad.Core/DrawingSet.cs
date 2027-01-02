@@ -210,7 +210,9 @@ public static class DrawingSet
         foreach (var file in Files(folder, name, Architecture + "-").Concat(Files(folder, name, Structural + "-")))
         {
             var plan = Dxf.Read(File.ReadAllBytes(file)).Drawing;
-            foreach (var level in Floors(plan).Where(l => !whole.Levels.Any(w => Same(w.Name, l.Name)))) whole.Levels.Add(level);
+            // A plan not opened since the levels changed may list one that is gone. It counts only with something drawn on it.
+            foreach (var level in Floors(plan).Where(l => !whole.Levels.Any(w => Same(w.Name, l.Name)) && plan.Entities.Any(e => Same(e.Level, l.Name))))
+                whole.Levels.Add(level);
             foreach (var (block, content) in plan.Blocks) whole.Blocks.TryAdd(block, content);
             foreach (var entity in plan.Entities.Where(e => !Underlay(e) && Levels.IsFloor(e.Level) && !Same(e.Layer, Levels.Layer)))
                 whole.Add(entity);
@@ -262,13 +264,23 @@ public static class DrawingSet
         return Dxf.Write(only);
     }
 
+    /// <summary>Draws the open section or elevation again from the plans.</summary>
+    public static void RedrawOpen(string folder, Drawing view)
+    {
+        if (Get(view, KindKey) != View) return;
+        if (Get(view, ViewKey).Length > 0) Draw(view, Compose(folder, view));
+        else Levels.Annotate(view);
+        view.Changed();
+    }
+
     /// <summary>Draws the sections and elevations again from the plans, and says which changed or could not be drawn.</summary>
-    public static IReadOnlyList<string> Redraw(string folder, Drawing from)
+    /// <param name="open">The file that is open, which its own window redraws.</param>
+    public static IReadOnlyList<string> Redraw(string folder, Drawing from, string? open = null)
     {
         var said = new List<string>();
         var name = Get(from, NameKey);
         Drawing? plans = null;
-        foreach (var file in Files(folder, name, ""))
+        foreach (var file in Files(folder, name, "").Where(f => open is null || !Path.GetFullPath(f).Equals(Path.GetFullPath(open), StringComparison.OrdinalIgnoreCase)))
         {
             try
             {

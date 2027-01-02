@@ -8,12 +8,13 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Esti.WinUI;
 
+// COBIT's company profile and clients. ARTO's are in ARTO Office.
 public sealed partial class ProjectWindow
 {
     [Flags]
-    private enum OfficeKind { Company = 1, Client = 2, Contractor = 4, All = Company | Client | Contractor }
+    private enum OfficeKind { Company = 1, Client = 2, All = Company | Client }
 
-    private enum FieldInput { Text, Upper, Multiline, Date }
+    private enum FieldInput { Text, Upper, Multiline }
 
     private sealed record ContactField(string Label, OfficeKind Kinds, Func<OfficeContact, string> Get,
         Func<OfficeContact, string, OfficeContact> Set, FieldInput Input = FieldInput.Text);
@@ -24,24 +25,20 @@ public sealed partial class ProjectWindow
         new("Legal name", OfficeKind.Company, item => item.LegalName, (item, value) => item with { LegalName = value }),
         new("Branch or office", OfficeKind.Company, item => item.Branch, (item, value) => item with { Branch = value }),
         new("Contact person", OfficeKind.All, item => item.Contact ?? "", (item, value) => item with { Contact = value }),
-        new("Designation", OfficeKind.Company | OfficeKind.Contractor, item => item.Designation, (item, value) => item with { Designation = value }),
+        new("Designation", OfficeKind.Company, item => item.Designation, (item, value) => item with { Designation = value }),
         new("Email", OfficeKind.All, item => item.Email ?? "", (item, value) => item with { Email = value }),
         new("Phone", OfficeKind.All, item => item.Phone ?? "", (item, value) => item with { Phone = value }),
         new("Address", OfficeKind.All, item => item.Address ?? "", (item, value) => item with { Address = value }, FieldInput.Multiline),
         new("Website", OfficeKind.Company, item => item.Website, (item, value) => item with { Website = value }),
-        new("GSTIN", OfficeKind.Company | OfficeKind.Contractor, item => item.Gstin, (item, value) => item with { Gstin = value }, FieldInput.Upper),
-        new("PAN", OfficeKind.Company | OfficeKind.Contractor, item => item.Pan, (item, value) => item with { Pan = value }, FieldInput.Upper),
-        new("Reference", OfficeKind.Client | OfficeKind.Contractor, item => item.Reference ?? "", (item, value) => item with { Reference = value }),
+        new("GSTIN", OfficeKind.Company, item => item.Gstin, (item, value) => item with { Gstin = value }, FieldInput.Upper),
+        new("PAN", OfficeKind.Company, item => item.Pan, (item, value) => item with { Pan = value }, FieldInput.Upper),
+        new("Reference", OfficeKind.Client, item => item.Reference ?? "", (item, value) => item with { Reference = value }),
         new("Registration number", OfficeKind.All, item => item.Registration ?? "", (item, value) => item with { Registration = value }),
-        new("Registration class or category", OfficeKind.Contractor, item => item.RegistrationClass, (item, value) => item with { RegistrationClass = value }),
-        new("Registered with", OfficeKind.Contractor, item => item.RegisteredWith, (item, value) => item with { RegisteredWith = value }),
-        new("Registration valid until", OfficeKind.Contractor, item => item.RegistrationValidUntil,
-            (item, value) => item with { RegistrationValidUntil = value }, FieldInput.Date),
     ];
 
     private static OfficeKind KindOf(string section) => section switch
     {
-        "Company settings" => OfficeKind.Company, "Clients" => OfficeKind.Client, _ => OfficeKind.Contractor
+        "Company settings" => OfficeKind.Company, _ => OfficeKind.Client
     };
 
     private static IEnumerable<ContactField> FieldsFor(OfficeKind kind) => ContactFields.Where(field => field.Kinds.HasFlag(kind));
@@ -53,7 +50,7 @@ public sealed partial class ProjectWindow
         _ => "Tax and registration"
     };
 
-    private static bool HasLogo(OfficeKind kind) => kind is OfficeKind.Company or OfficeKind.Contractor;
+    private static bool HasLogo(OfficeKind kind) => kind == OfficeKind.Company;
 
     private void ShowOffice(string section, OfficeContact? selected = null)
     {
@@ -72,8 +69,8 @@ public sealed partial class ProjectWindow
             ShowEngineers(page, profile);
             return;
         }
-        var singular = kind == OfficeKind.Client ? "client" : "contractor";
-        var entries = kind == OfficeKind.Client ? profile.Clients : profile.Contractors;
+        const string singular = "client";
+        var entries = profile.Clients;
         var list = new ListView { ItemsSource = entries,
             DisplayMemberPath = nameof(OfficeContact.DisplayLabel), MaxHeight = 230, SelectedItem = selected };
         AsTable(list, Column<OfficeContact>("Number", 1, item => item.Number), Column<OfficeContact>("Name", 3, item => item.Name));
@@ -109,7 +106,6 @@ public sealed partial class ProjectWindow
             {
                 if (CanEditRecords) summary.Children.Add(edit);
                 if (!string.IsNullOrWhiteSpace(contact.Number)) summary.Children.Add(SummaryRow("Record number", contact.Number));
-                if (kind == OfficeKind.Contractor) summary.Children.Add(ContractorRateSection(contact));
                 ShowContactSummary(summary, contact, kind);
             }
             else summary.Children.Add(Label($"Select a {singular} to see details."));
@@ -130,25 +126,30 @@ public sealed partial class ProjectWindow
             var section = WorkspaceSection(group.Key);
             var fields = FormFields(section);
             foreach (var field in group)
-                fields.Children.Add(SummaryRow(field.Label, field.Input == FieldInput.Date ? FormatDate(field.Get(contact)) : field.Get(contact)));
+                fields.Children.Add(SummaryRow(field.Label, field.Get(contact)));
             return section;
         }).ToArray();
         target.Children.Add(Compose(WorkspaceComposition.FullWidth, sections));
     }
 
-    private Border SummaryRow(string label, string value)
+    private Border SummaryRow(string label, string value, Alert alert = Alert.None)
     {
         var name = SummaryLabel(label);
-        var text = Label(string.IsNullOrWhiteSpace(value) ? "—" : value);
+        FrameworkElement text = alert == Alert.None ? Label(string.IsNullOrWhiteSpace(value) ? "—" : value) : AlertView.Tag(alert, value);
         var row = new WorkspaceGrid(WorkspaceComposition.ListDetail, WorkspaceSpacing.Micro) { Children = { name, text } };
-        return new Border { Child = row, Padding = new Thickness(0, 0, 0, WorkspaceSpacing.Related),
+        return new Border { Child = row, Padding = new Thickness(0, 0, 0, WorkspaceSpacing.Micro),
             Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["StructuredRow"] };
     }
+
+    /// <summary>A count that should be nothing: it carries an alert while it is not.</summary>
+    private Border SummaryCount(string label, int count, Alert alert = Alert.Warning) =>
+        SummaryRow(label, Number(count), count == 0 ? Alert.None : alert);
 
     private TextBlock SummaryLabel(string label)
     {
         var text = Label(label);
-        text.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+        // Quieter than the value it names, so that only the section's title stands out.
+        text.Foreground = (Microsoft.UI.Xaml.Media.Brush)CarbonDesktop.Resources["TextFillColorSecondaryBrush"];
         return text;
     }
 
@@ -171,7 +172,7 @@ public sealed partial class ProjectWindow
         RequireOwnRecords();
         var kind = KindOf(section);
         var company = kind == OfficeKind.Company;
-        var singular = kind == OfficeKind.Client ? "client" : "contractor";
+        const string singular = "client";
         var page = Show(section, company ? "Edit company profile" : record is null ? $"New {singular}" : $"Edit {singular}",
             [new(section, () => ShowOffice(section, record))]);
         var existing = record ?? new OfficeContact("");
@@ -194,16 +195,6 @@ public sealed partial class ProjectWindow
             foreach (var field in group)
             {
                 var label = field.Label == "Name" ? (company ? "Display name (required)" : "Name (required)") : field.Label;
-                if (field.Input == FieldInput.Date)
-                {
-                    var picker = new CalendarDatePicker { Header = label, PlaceholderText = "No date", HorizontalAlignment = HorizontalAlignment.Stretch };
-                    if (DateOnly.TryParseExact(field.Get(existing), OfficeContact.DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-                        picker.Date = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue));
-                    fields.Children.Add(picker);
-                    readers.Add(item => field.Set(item, picker.Date is { } chosen
-                        ? DateOnly.FromDateTime(chosen.Date).ToString(OfficeContact.DateFormat, CultureInfo.InvariantCulture) : ""));
-                    continue;
-                }
                 var box = AddText(fields, label, field.Get(existing));
                 if (field.Input == FieldInput.Upper) box.CharacterCasing = CharacterCasing.Upper;
                 if (field.Input == FieldInput.Multiline) { box.AcceptsReturn = true; box.TextWrapping = TextWrapping.Wrap; box.MinHeight = 64; }
@@ -220,7 +211,7 @@ public sealed partial class ProjectWindow
         {
             if (!CheckRequiredName(nameBox!, "Enter a name.")) return Task.CompletedTask;
             var updated = Read().Validated();
-            var entity = kind == OfficeKind.Client ? NumberedEntity.Client : NumberedEntity.Contractor;
+            const NumberedEntity entity = NumberedEntity.Client;
             RequireOwnRecords();
             office.Update(current =>
             {
@@ -230,8 +221,7 @@ public sealed partial class ProjectWindow
                         throw new InvalidOperationException("The company profile changed. Reopen the editor.");
                     return current with { Company = updated };
                 }
-                var clients = kind == OfficeKind.Client;
-                var entries = (clients ? current.Clients : current.Contractors).ToList();
+                var entries = current.Clients.ToList();
                 var index = record is null ? -1 : entries.IndexOf(record);
                 if ((record is not null && index < 0) || entries.Where((_, position) => position != index)
                     .Any(item => item.Name.Equals(updated.Name, StringComparison.OrdinalIgnoreCase)))
@@ -247,11 +237,11 @@ public sealed partial class ProjectWindow
                     if (string.IsNullOrWhiteSpace(updated.Id)) updated = updated with { Id = Guid.NewGuid().ToString("D") };
                     entries[index] = updated;
                 }
-                return clients ? current with { Clients = [.. entries] } : current with { Contractors = [.. entries] };
+                return current with { Clients = [.. entries] };
             });
             if (!company && record is null) RecordCommittedNumber(entity, updated.Number, updated.Id);
             ShowOffice(section, updated);
-            Status.Text = "Saved.";
+            ReportStatus("Saved.");
             return Task.CompletedTask;
         };
         SetFormActions(Action("Cancel", () =>
@@ -291,7 +281,7 @@ public sealed partial class ProjectWindow
             RequireOwnRecords();
             office.Save(current.WithEngineers(engineers.Where(item => item != engineer)));
             ShowOffice(CompanySection);
-            Status.Text = $"Removed {engineer.Name}.";
+            ReportStatus($"Removed {engineer.Name}.");
         });
         if (CanEditRecords) page.Children.Add(Actions(Action("New engineer", () =>
         {
@@ -349,7 +339,7 @@ public sealed partial class ProjectWindow
             RequireOwnRecords();
             office.Save(current.WithEngineers(list));
             ShowOffice(CompanySection);
-            Status.Text = $"Saved {updated.Name}.";
+            ReportStatus($"Saved {updated.Name}.");
             return Task.CompletedTask;
         };
         SetFormActions(Action("Cancel", async () =>

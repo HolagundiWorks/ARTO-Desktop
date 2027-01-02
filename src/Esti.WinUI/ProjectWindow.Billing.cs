@@ -21,8 +21,8 @@ public sealed partial class ProjectWindow
         var agreements = workbook.ReadAgreements(path, owner.Id).Where(item => item.FrozenVersions().Any()).ToArray();
         if (agreements.Length == 0)
         {
-            page.Children.Add(EmptyState("receipt", "Bills are priced at a contractor's frozen agreement. Freeze an agreement first."));
-            page.Children.Add(Action("Open agreement", () => { ShowAgreement(); return Task.CompletedTask; }, true));
+            page.Children.Add(EmptyState("receipt", "Bills use the contractor's agreed rates. Freeze the schedule of quantities first."));
+            page.Children.Add(Action("Open schedule of quantities", () => { ShowAgreement(); return Task.CompletedTask; }, true));
             return;
         }
         var contractor = agreements.FirstOrDefault(item => item.Contractor.Equals(selected ?? owner.Details.Profile.Contractor,
@@ -85,7 +85,7 @@ public sealed partial class ProjectWindow
             row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(bill.Number.ToString(CultureInfo.InvariantCulture), true), 0));
             row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(FormatBillDate(bill.BillDate)), 1));
             row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(bill.AgreementVersion), 2));
-            row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(bill.Final ? $"Final · {bill.CertifiedBy}" : "Draft"), 3));
+            row.Children.Add(MeasurementBook.Cell(bill.Final ? AlertView.Tag(Alert.Success, $"Final · {bill.CertifiedBy}") : MeasurementBook.Text("Draft"), 3));
             row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(Sum(lines, line => line.ThisAmount))), 4, right: true));
             row.Children.Add(MeasurementBook.Cell(MeasurementBook.Text(MeasurementBook.Money(Sum(lines, line => line.UpToDateAmount()))), 5, right: true));
             var open = new Button { Content = bill.Final ? "View" : "Open", MinWidth = 0 };
@@ -187,8 +187,8 @@ public sealed partial class ProjectWindow
         date.HorizontalAlignment = HorizontalAlignment.Stretch;
         billFields.Children.Add(date);
         if (editable) details.Children.Add(AdditionalItems(bill, path, owner.Id, () => Measured(book.Read())));
-        else if (bill.Additions.Count > 0) details.Children.Add(Label($"{bill.Additions.Count} additional item(s) first billed here."));
-        TabView? billTabs = null;
+        else if (bill.Additions.Count > 0) details.Children.Add(Label($"{Counted.Of(bill.Additions.Count, "additional item")} first billed here."));
+        PageTabs? billTabs = null;
         // Exports what is on screen: a draft's unsaved measurements are included and marked DRAFT.
         var exports = ReportButtons(() =>
         {
@@ -327,7 +327,7 @@ public sealed partial class ProjectWindow
                 var lines = bill.Final ? bill.Lines : BillPricing.Calculate(Measured(book.Read()), agreement, earlier);
                 abstractPanel.Children.Add(BillAbstract(lines));
             }
-            catch (ArgumentException problem) { abstractPanel.Children.Add(Label(problem.Message)); }
+            catch (ArgumentException problem) { abstractPanel.Children.Add(AlertView.Notice(Alert.Error, problem.Message)); }
         }
         book.Updated += DrawAbstract;
         DrawAbstract();
@@ -390,11 +390,12 @@ public sealed partial class ProjectWindow
             var row = TableRow();
             var text = new StackPanel { Spacing = 2, Children = { MeasurementBook.Text(MeasurementBook.Reflow(line.Specification)) } };
             if (line.Additional)
-                text.Children.Add(MeasurementBook.Text(line.Reference.Length > 0 ? $"Additional item · {line.Reference}" : "Additional item · no reference", true));
+                text.Children.Add(line.Reference.Length > 0 ? MeasurementBook.Text($"Additional item · {line.Reference}", true)
+                    : AlertView.Tag(Alert.Warning, "Additional item · no reference"));
             if (line.Status.Length > 0)
             {
                 var status = MeasurementBook.Text(line.Status);
-                status.Foreground = (Microsoft.UI.Xaml.Media.Brush)Microsoft.UI.Xaml.Application.Current.Resources["SystemFillColorCriticalBrush"];
+                status.Foreground = AlertView.Words(Alert.Error);
                 text.Children.Add(status);
             }
             var places = "F" + MoneyRounding.QuantityDecimals(line.Unit);

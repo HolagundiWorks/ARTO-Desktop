@@ -4,7 +4,7 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 ## Combined ARTO workspace
 
-ARTO and ARTO Draft are one app ([ADR 0065](decisions/0065-integrated-draft.md), 2027-01-02). ARTO Launcher is part of ARTO too ([ADR 0066](decisions/0066-launcher-inside-arto.md), 2027-01-02): ARTO opens by itself, makes and lists projects, and serves or connects as the launcher did. The project window has two modes, **Estimation** (the drawing to measure only) and **Drafting** ([ADR 0067](decisions/0067-modes-and-nomenclature.md)). The separate Draft launcher button and installer are gone.
+ARTO and ARTO Draft are one app ([ADR 0065](decisions/0065-integrated-draft.md), 2027-01-02). ARTO Launcher is part of ARTO too ([ADR 0066](decisions/0066-launcher-inside-arto.md), 2027-01-02): ARTO opens by itself, makes and lists projects, and serves or connects as the launcher did. The project window has two modes, **QS** (the drawing to measure only) and **Draft** ([ADR 0067](decisions/0067-modes-and-nomenclature.md)). Levels, sizes and types are declared in QS and the drawings follow ([ADR 0069](decisions/0069-project-parameters.md)). The separate Draft launcher button and installer are gone.
 
 ### Done
 

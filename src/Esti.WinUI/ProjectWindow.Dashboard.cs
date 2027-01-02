@@ -13,18 +13,15 @@ public sealed partial class ProjectWindow
     {
         if (project is not { } owner || projectPath is not { } path) return;
         var saved = workbook.OpenReadOnly(path);
-        var profile = saved.Project.Details.Profile;
-        var agreements = workbook.ReadAgreements(path, owner.Id);
         var bills = workbook.ReadBills(path, owner.Id);
         var finalBills = bills.Where(bill => bill.Final).ToArray();
         var billAmounts = finalBills.Select(bill => Sum(bill.Lines, line => line.ThisAmount)).ToArray();
         decimal? certified = billAmounts.All(amount => amount.HasValue) ? billAmounts.Sum() : null;
 
         var page = Show("dashboard", "Project dashboard", ProjectBreadcrumbs());
-        page.Children.Add(Label(saved.Project.Details.Name));
-        if (readOnly) page.Children.Add(Label("Read-only project"));
+        if (readOnly) page.Children.Add(AlertView.Notice(Alert.Information, "Read-only project"));
 
-        var facts = ProjectOverview.Facts(workbook, path, saved, IsBuilder, TenderResult);
+        var facts = ProjectOverview.Facts(workbook, path, saved, IsBuilder, TenderResult) with { Mapped = workbook.HasMappedQuantities(path) };
         var notices = ProjectOverview.NeedsAttention(workbook, path, saved, DateOnly.FromDateTime(DateTime.Today), IsBuilder, TenderResult);
         if (notices.Count > 0)
         {
@@ -33,37 +30,21 @@ public sealed partial class ProjectWindow
             {
                 var open = OpenArea("Open", () => ShowStage(notice.Section));
                 AutomationProperties.SetName(open, $"Open: {notice.Text}");
-                attention.Children.Add(Label(notice.Text));
-                attention.Children.Add(open);
+                attention.Children.Add(AlertView.Notice(notice.Urgent ? Alert.Error : Alert.Warning, notice.Text, open));
             }
             page.Children.Add(attention);
         }
         page.Children.Add(WorkflowPanel(ProjectWorkflow.Stages(facts)));
 
-        var design = WorkspaceSection("Design and measurements");
-        design.Children.Add(SummaryRow("Building elements", Number(profile.ElementSetup?.Families.Count(item => item.Enabled) ?? 0)));
-        design.Children.Add(SummaryRow("Saved measurements", Number(profile.MeasuredElements?.Count ?? 0)));
-        design.Children.Add(Actions(OpenArea("Scope of work", ShowElements), OpenArea("Measured elements", ShowMeasuredElements)));
-
-        var estimating = WorkspaceSection("Estimating");
-        estimating.Children.Add(SummaryRow("Estimates", Number(saved.Estimates.Count)));
-        estimating.Children.Add(OpenArea("Estimate register", () => ShowEstimates()));
-
-        var contract = WorkspaceSection("Contracts and billing");
-        contract.Children.Add(SummaryRow("Contractor schedules with a frozen version",
-            Number(agreements.Count(agreement => agreement.FrozenVersions().Any()))));
-        contract.Children.Add(SummaryRow("Draft RA bills", Number(bills.Count(bill => !bill.Final))));
-        contract.Children.Add(SummaryRow("Final RA bills", Number(finalBills.Length)));
-        contract.Children.Add(SummaryRow("Certified work amount (₹)", finalBills.Length == 0 ? "No final bills"
-            : certified is { } total ? MeasurementBook.Money(total) : "Incomplete bill amounts"));
-        contract.Children.Add(Actions(OpenArea("Schedule of quantities", () => ShowAgreement()), OpenArea("RA bill register", () => ShowBilling())));
-
-        // A project that arrived as a tender has no design of its own to report.
-        if (!facts.ReceivedTender || saved.Estimates.Count > 0) page.Children.Add(Compose(WorkspaceComposition.Paired, design, estimating));
-        page.Children.Add(contract);
+        // The steps say how much there is of everything else, and lead to it.
+        if (finalBills.Length == 0) return;
+        var work = WorkspaceSection("Certified work");
+        work.Children.Add(SummaryRow("Amount (₹)", certified is { } total ? MeasurementBook.Money(total) : "Incomplete bill amounts",
+            certified is null ? Alert.Warning : Alert.None));
+        page.Children.Add(work);
     }
 
-    // The estimating workflow in order. The first incomplete stage is the next action and carries the primary command.
+    // The work in order, under the menus that hold it. The first incomplete stage is next and carries the primary command.
     private StackPanel WorkflowPanel(IReadOnlyList<WorkflowStage> stages)
     {
         var section = WorkspaceSection("Project workflow");
@@ -74,16 +55,31 @@ public sealed partial class ProjectWindow
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 200 });
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-        for (var row = 0; row < stages.Count; row++)
+        var phase = "";
+        for (var number = 0; number < stages.Count; number++)
         {
-            var stage = stages[row];
+            var stage = stages[number];
+            if (stage.Phase != phase)
+            {
+                phase = stage.Phase;
+                var heading = Label(phase);
+                heading.Style = (Style)CarbonDesktop.Resources["WorkspaceCaption"];
+                heading.Margin = new Thickness(0, number == 0 ? 0 : WorkspaceSpacing.Related, 0, 0);
+                AutomationProperties.SetHeadingLevel(heading, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level3);
+                Grid.SetRow(heading, grid.RowDefinitions.Count);
+                Grid.SetColumnSpan(heading, 4);
+                grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
+                grid.Children.Add(heading);
+            }
+            var row = grid.RowDefinitions.Count;
             grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
-            var state = Label(stage.State switch { WorkflowState.Done => "Done", WorkflowState.Next => "Next",
-                _ => stage.Optional ? "Optional" : "To do" });
-            if (stage.State == WorkflowState.Next) state.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
-            var title = Label($"{row + 1}. {stage.Title}");
+            var said = stage.State switch { WorkflowState.Done => "Done", WorkflowState.Next => "Next", _ => stage.Optional ? "Optional" : "To do" };
+            FrameworkElement state = Alerts.ForState(said) is var alert and not Alert.None ? AlertView.Tag(alert, said) : Label(said);
+            var title = Label($"{number + 1}. {stage.Title}");
             var detail = Label(stage.Detail);
-            var open = CreateCommandButton(stage.State == WorkflowState.Done ? "Review" : "Open", stage.State == WorkflowState.Next);
+            var next = stage.State == WorkflowState.Next;
+            var open = CreateCommandButton("Open", next);
+            if (!next) CarbonButtons.Ghost(open);
             AutomationProperties.SetName(open, $"Open {stage.Title}");
             var target = stage.Section;
             open.Click += async (_, _) => await NavigateToSection(target);

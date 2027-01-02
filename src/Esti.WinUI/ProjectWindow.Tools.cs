@@ -7,7 +7,7 @@ public sealed partial class ProjectWindow
 {
     private SorReferenceWindow? sorReference;
 
-    private void ToggleSorReference(object sender, RoutedEventArgs args)
+    private void ToggleSorReference()
     {
         if (sorReference?.AppWindow.IsVisible == true)
         {
@@ -18,7 +18,7 @@ public sealed partial class ProjectWindow
         if (sorReference is null)
         {
             var versions = rates.Versions().Where(RateCard.IsMainVersion).ToArray();
-            if (versions.Length == 0) { ReportStatus("No SOR rate versions are available."); return; }
+            if (versions.Length == 0) { ReportStatus("No SOR rate versions are available.", Alert.Error); return; }
             sorReference = new SorReferenceWindow(rates, versions, versions[^1]);
             sorReference.Closed += (_, _) => sorReference = null;
         }
@@ -66,7 +66,7 @@ public sealed partial class ProjectWindow
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Data.Common.DbException or InvalidDataException)
         {
             App.Log.Error("takeoff update", error);
-            ReportStatus(error.Message);
+            ReportStatus(error.Message, Alert.Error);
         }
     }
 

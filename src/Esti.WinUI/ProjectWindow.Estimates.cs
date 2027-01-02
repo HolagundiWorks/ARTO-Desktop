@@ -56,6 +56,8 @@ public sealed partial class ProjectWindow
         list.SelectionChanged += (_, _) => { UpdateActions(); split.IsEnabled = edit.IsEnabled; };
         UpdateActions();
         split.IsEnabled = edit.IsEnabled;
+        // The register first; the less used ways to start an estimate follow it.
+        var after = new List<UIElement>();
         if (!readOnly)
         {
             page.Children.Add(Actions(add, Action("Import takeoff…", ImportCadTakeoff)));
@@ -68,13 +70,14 @@ public sealed partial class ProjectWindow
                     EditEstimate(null, EstimateStart.FrozenSpecifications);
                     return Task.CompletedTask;
                 }));
-            page.Children.Add(alternate);
-            page.Children.Add(TradeEstimates(entries.Select(item => item.Estimate).ToArray()));
+            after.Add(alternate);
+            after.Add(TradeEstimates(entries.Select(item => item.Estimate).ToArray()));
         }
         var register = WorkspaceSection("Estimate register");
         register.Children.Add(entries.Length == 0 ? EmptyState("documentation", "No estimates yet.") : list);
         if (entries.Length > 0) register.Children.Add(readOnly ? Actions(open, price) : Actions(open, price, edit, split));
         page.Children.Add(register);
+        foreach (var item in after) page.Children.Add(item);
         page.Children.Add(CadDrawingSection());
         estimateRegisterPage = Workspace.Content;
     }
@@ -163,10 +166,10 @@ public sealed partial class ProjectWindow
             {
                 discardedEdits[estimate.Id] = book.Read();
                 ShowDraft(estimate, selected);
-                ReportStatus("Discarded the unsaved edits. Redo brings them back.");
+                ReportStatus("Discarded the unsaved edits. Redo brings them back.", Alert.Information);
                 return;
             }
-            if (!history.CanUndo) { ReportStatus("Nothing to undo."); return; }
+            if (!history.CanUndo) { ReportStatus("Nothing to undo.", Alert.Information); return; }
             await Replay(true);
         }
         async Task Redo()
@@ -177,7 +180,7 @@ public sealed partial class ProjectWindow
                 ReportStatus("Brought back the unsaved edits.");
                 return;
             }
-            if (!history.CanRedo) { ReportStatus("Nothing to redo."); return; }
+            if (!history.CanRedo) { ReportStatus("Nothing to redo.", Alert.Information); return; }
             await Replay(false);
         }
         // Undo and Redo save the earlier or later items as a new draft version, so approved history is never rewritten.
@@ -186,7 +189,7 @@ public sealed partial class ProjectWindow
             if (!await CanLeave()) return;
             discardedEdits.Remove(estimate.Id);
             var latest = workbook.ReadDraft(path, owner.Id, estimate.Id);
-            if (history.Sync(latest.Version)) { ShowDraft(estimate, selected); ReportStatus("The measurements changed elsewhere, so undo history was cleared."); return; }
+            if (history.Sync(latest.Version)) { ShowDraft(estimate, selected); ReportStatus("The measurements changed elsewhere, so undo history was cleared.", Alert.Warning); return; }
             var target = undo ? history.PeekUndo() : history.PeekRedo();
             var saved = workbook.SaveDraft(path, owner.Id, estimate.Id, latest with { Items = target.Items });
             if (undo) history.CommitUndo(latest, saved.Version); else history.CommitRedo(latest, saved.Version);
@@ -221,7 +224,7 @@ public sealed partial class ProjectWindow
                 var saved = SaveTracked(Current());
                 ShowDraft(estimate, selected);
                 var issues = saved.Items.Sum(item => MeasurementCalculator.Calculate(item).Rows.Values.Count(row => row.Diagnostic is not null));
-                ReportStatus(issues == 0 ? "Measurements saved." : $"Measurements saved. {issues} row(s) need attention.");
+                ReportStatus(issues == 0 ? "Measurements saved." : $"Measurements saved. {Counted.Of(issues, "row")} to check.", issues == 0 ? Alert.Success : Alert.Warning);
                 return Task.CompletedTask;
             };
             hasPendingEdit = () => book.Changed() || rateVersion != initialRateVersion;
@@ -358,7 +361,7 @@ public sealed partial class ProjectWindow
             var result = MeasurementCalculator.Calculate(updated).Rows[value.Id];
             ReportStatus(result.Diagnostic is { } diagnostic
                 ? $"Measurement saved with a diagnostic. {diagnostic}"
-                : "Measurement saved.");
+                : "Measurement saved.", result.Diagnostic is null ? Alert.Success : Alert.Warning);
             return Task.CompletedTask;
         };
         SetFormActions(Action("Cancel", () => { ShowDraft(estimate, item.Id); return Task.CompletedTask; }),

@@ -33,7 +33,7 @@ public sealed partial class ProjectWindow
         catch (Exception error) when (error is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException)
         {
             App.Log.Error("office records", error);
-            ReportStatus($"Company records were not updated. {error.Message}");
+            ReportStatus($"Company records were not updated. {error.Message}", Alert.Error);
         }
     }
 
@@ -95,9 +95,9 @@ public sealed partial class ProjectWindow
                     PrimaryButtonText = "Use the server's", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close
                 }) != ContentDialogResult.Primary) return;
             await ReceiveRecords(client, "");
-            var message = Status.Text;
+            var (message, alert) = (Status.Text, statusAlert);
             await ShowServerProjects();
-            ReportStatus(message);
+            ReportStatus(message, alert);
         })));
         return section;
     }

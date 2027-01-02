@@ -101,7 +101,7 @@ public sealed record ProjectFile(
         foreach (var level in file.Levels ?? [])
         {
             var at = entries.FindIndex(l => l.Name.Equals(level.Name, StringComparison.OrdinalIgnoreCase));
-            var entry = new LevelEntry(at < 0 ? null : entries[at].Was, level.Name, level.Elevation / drawing.MetresPerUnit);
+            var entry = new LevelEntry(at < 0 ? null : entries[at].Was, level.Name, Math.Round(level.Elevation / drawing.MetresPerUnit, 6));
             if (at < 0) entries.Add(entry);
             else entries[at] = entry;
         }

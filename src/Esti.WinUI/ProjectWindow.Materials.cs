@@ -116,7 +116,7 @@ public sealed partial class ProjectWindow
             static decimal Whole(decimal quantity) => decimal.Round(quantity, 2, MidpointRounding.ToPositiveInfinity);
             if (!await CanLeave()) return;
             EditOrder(null, code, wanted.Select(need => new OrderLine(need.Item.Id, Whole(need.ToOrder), rates.GetValueOrDefault(need.Item.Id) ?? 0)).ToArray());
-            ReportStatus("Choose the supplier and check each rate before placing the order.");
+            ReportStatus("Choose the supplier and check each rate before placing the order.", Alert.Warning);
         }, true)));
     }
 }

@@ -93,7 +93,21 @@ public sealed partial class Session
     {
         messages++;
         Log.Add(line);
-        if (Log.Count > 500) Log.RemoveRange(0, Log.Count - 500);
+        if (Log.Count <= 500) return;
+        Log.RemoveRange(0, Log.Count - 500);
+        problems.IntersectWith(Log);
+    }
+
+    private readonly HashSet<string> problems = [];
+
+    /// <summary>The lines of the log that say something was not done, which are shown as errors.</summary>
+    public IReadOnlySet<string> Problems => problems;
+
+    /// <summary>Says that something asked for was not done.</summary>
+    public void Problem(string line)
+    {
+        problems.Add(line);
+        Say(line);
     }
 
     public void Load(Drawing drawing)
@@ -229,7 +243,7 @@ public sealed partial class Session
     private void Fail(string message)
     {
         failed = true;
-        Say(message);
+        Problem(message);
     }
 
     private void Answer(Prompt prompt, string text)
@@ -639,7 +653,7 @@ public sealed partial class Session
         Updated?.Invoke();
     }
 
-    // Estimation: the drawing is measured and looked at, never edited.
+    // Quantity surveying: the drawing is measured and looked at, never edited.
 
     // What was done before measuring began is not undone or redone from there.
     private int undoFloor, redoFloor;
@@ -649,6 +663,14 @@ public sealed partial class Session
 
     /// <summary>Where the project's, client's and firm's details are changed when the drawing belongs to a project; empty when it is here.</summary>
     public string DetailsFrom { get; set; } = "";
+
+    /// <summary>Where the floor levels are declared when the drawing belongs to a project; empty when it is here.</summary>
+    public string LevelsFrom { get; set; } = "";
+
+    internal void OwnLevels(string name)
+    {
+        if (LevelsFrom.Length > 0 && Levels.IsFloor(name)) throw new InvalidOperationException($"The project's levels are set in {LevelsFrom}.");
+    }
 
     public void Measure(bool only)
     {
@@ -661,7 +683,7 @@ public sealed partial class Session
 
     public bool Allows(Command command) => !MeasureOnly || Commands.Measuring.Contains(command.Name);
 
-    private static string MeasureRefusal(string what) => $"{what} is not available in Estimation, where the drawing is only measured. Switch to Drafting to use it.";
+    private static string MeasureRefusal(string what) => $"{what} is not available in QS, where the drawing is only measured. Switch to Draft to use it.";
 
     /// <summary>A script, which an agent writes, never opens a dialog or a file.</summary>
     internal void Request(string command, string argument)

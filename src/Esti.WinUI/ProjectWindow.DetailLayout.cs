@@ -7,37 +7,16 @@ namespace Esti.WinUI;
 
 public sealed partial class ProjectWindow
 {
-    private static ScrollViewer WorkspacePage(string heading, out StackPanel page)
+    private static ScrollViewer WorkspacePage(out StackPanel page)
     {
-        var title = new TextBlock
-        {
-            Text = heading,
-            Style = (Style)CarbonDesktop.Resources["WorkspaceHeading"]
-        };
-        AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level1);
-        var header = new StackPanel
-        {
-            Spacing = WorkspaceSpacing.Related,
-            Margin = new Thickness(0, 0, 0, WorkspaceSpacing.Related),
-            Children = { title, WorkspaceDivider() }
-        };
-        page = new StackPanel
-        {
-            Spacing = WorkspaceSpacing.Padding,
-            Padding = new Thickness(WorkspaceSpacing.Padding),
-            Children = { header }
-        };
+        page = new StackPanel { Spacing = WorkspaceSpacing.Padding, Padding = new Thickness(WorkspaceSpacing.Padding) };
         return new ScrollViewer { Content = page };
     }
 
-    private static TabView WorkspaceTabs(string name, params (string Header, UIElement Content)[] sections)
+    private static PageTabs WorkspaceTabs(string name, params (string Header, UIElement Content)[] sections)
     {
-        var tabs = new TabView { IsAddTabButtonVisible = false, CanDragTabs = false, CanReorderTabs = false,
-            TabWidthMode = TabViewWidthMode.SizeToContent };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(tabs, name);
-        foreach (var (header, content) in sections)
-            tabs.TabItems.Add(new TabViewItem { Header = header, Content = content, IsClosable = false });
-        tabs.SelectedIndex = 0;
+        var tabs = new PageTabs(name);
+        foreach (var (header, content) in sections) tabs.Add(header, content);
         return tabs;
     }
 
@@ -73,7 +52,7 @@ public sealed partial class ProjectWindow
     private static WorkspaceGrid Compose(WorkspaceComposition composition, params FrameworkElement[] content)
     {
         var grid = new WorkspaceGrid(composition)
-            { Margin = new Thickness(0, WorkspaceSpacing.Section, 0, WorkspaceSpacing.Micro) };
+            { Margin = new Thickness(0, 0, 0, WorkspaceSpacing.Micro) };
         foreach (var item in content) grid.Children.Add(item);
         return grid;
     }

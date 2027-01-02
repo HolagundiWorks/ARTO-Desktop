@@ -28,7 +28,7 @@ public sealed partial class ProjectWindow
     private void ShowDrawingTree()
     {
         if (project is null || projectPath is null) return;
-        var page = Show("drawing-tree", "Drawing tree", [.. ProjectBreadcrumbs(), new("Transmittals", ShowTransmittals)]);
+        var page = Show("drawing-tree", "Drawing tree", ProjectBreadcrumbs());
         DrawingRegister register;
         try { register = Register(); }
         catch (Exception error) when (error is ArgumentException or InvalidDataException or IOException or Microsoft.Data.Sqlite.SqliteException)
@@ -89,8 +89,8 @@ public sealed partial class ProjectWindow
         TransmittalPackage? package = null;
         await Working("Writing the transmittal…", () => package = register.Send(transmittal, cover));
         if (package is null) return;
-        ReportStatus($"{transmittal.Reference}: transmittal and {package.Drawings} drawing(s) in {package.Folder}."
-            + (package.Missing.Count > 0 ? $" No issued PDF for {string.Join(", ", package.Missing)}." : ""));
+        ReportStatus($"{transmittal.Reference}: transmittal and {Counted.Of(package.Drawings, "drawing")} in {package.Folder}."
+            + (package.Missing.Count > 0 ? $" No issued PDF for {string.Join(", ", package.Missing)}." : ""), package.Missing.Count == 0 ? Alert.Success : Alert.Warning);
         OpenFile(package.Folder);
     }
 }

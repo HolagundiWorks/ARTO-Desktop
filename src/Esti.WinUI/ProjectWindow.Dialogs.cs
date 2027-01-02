@@ -36,7 +36,7 @@ public sealed partial class ProjectWindow
             dialog.Resources["ContentDialogMaxWidth"] = Math.Clamp(ShellRoot.ActualWidth - WorkspaceSpacing.Major, 1, 480);
             if (body is null) return;
             // Leave room for the title, native padding, and confirmation buttons.
-            body.MaxHeight = Math.Clamp(ShellRoot.ActualHeight - 180, 32, 320);
+            body.MaxHeight = Math.Clamp(ShellRoot.ActualHeight - 180, 32, 420);
             body.MinHeight = Math.Min(56, body.MaxHeight);
         }
         void FitOnResize(object sender, SizeChangedEventArgs args) => FitBody();

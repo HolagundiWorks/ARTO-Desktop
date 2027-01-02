@@ -140,4 +140,24 @@ public sealed class DrawingSetTests : IDisposable
         Assert.Contains(sheets, s => s.Contains("House-Architecture-Ground.dxf", StringComparison.Ordinal));
         Assert.Contains(sheets, s => s.Contains("House-Architecture-First.dxf", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void Sections_and_elevations_follow_levels_set_in_the_project_open_or_not()
+    {
+        Split(Single());
+        var plan = Read("House-Architecture-Ground.dxf");
+        var section = DrawingSet.CreateView(folder, plan, true, new(-1000, 2000), new(7000, 2000), new(3000, 3000));
+        var elevation = DrawingSet.CreateView(folder, plan, false, new(-1000, -2000), new(7000, -2000), new(3000, 3000));
+        double[] Marks(Drawing view) => [.. view.Entities.OfType<LineEntity>().Where(l => l.Layer == Levels.Layer).Select(l => l.A.Y).Order()];
+
+        // The section is the file on screen; its window draws it, and the elevation is drawn as a file.
+        var open = Read(Path.GetFileName(section));
+        var first = open.Levels.FindIndex(l => l.Name == "First");
+        open.Levels[first] = new("First", 3600);
+        DrawingSet.RedrawOpen(folder, open);
+        Assert.Equal([0d, 3600d], Marks(open));
+        Assert.Single(DrawingSet.Redraw(folder, open, section));
+        Assert.Equal([0d, 3600d], Marks(Read(Path.GetFileName(elevation))));
+        Assert.Equal([0d, 3000d], Marks(Read(Path.GetFileName(section))));
+    }
 }

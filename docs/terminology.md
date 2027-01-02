@@ -11,16 +11,18 @@ One name for one thing, in both apps, their reports and the guides. Menu items, 
 | Office server | Database, cloud | What ARTO and COBIT connect to: the main PC with sharing on. |
 | Site records | From site, site inbox, sync | The records and running bills that ARTO, the phone app, sent for a project. |
 | Take out, send back | Check out, sync | Reserving a server project to edit it, and returning it. |
+| Third party | Vendor, party | Anyone else on a project: a contractor, consultant, vendor or authority. |
 | Company profile | Company settings | The firm's name, registrations, logo and engineers. |
 | Project file | Workbook | The `.esti` file of one project. "Excel workbook" is only an export. |
 | Project code | Project number | The code ARTO assigns, shared with bidders. |
 | Our code | Builder code | A builder's own code for a project. |
-| Project dashboard | Overview | One project's figures and workflow. "Dashboard" alone is the company's. |
+| Project dashboard | Overview | One project's workflow and what needs attention. |
+| Company dashboard, All tenders, All transmittals | Dashboard, Tenders, Transmittals | The company's pages, so that none shares its name with a project's page. |
 | Building element | BIM item, building item | What Scope of work selects. |
 | Tender, bid | Quote | The invitation, and one bidder's answer to it. |
 | Bidder | | A firm answering a tender. |
 | Contractor | | The firm doing the work under an agreement. |
-| Estimation, Drafting | Estimating, Draft, ARTO Draft | The two modes of a project: to measure and price, and to draw and edit. |
+| QS, Draft | Estimation, Estimating, ARTO Draft | The two modes of a project. QS is quantity surveying: to measure and price. Draft is drafting: to draw and edit. |
 | Schedule of quantities | Agreement schedule, contract and rates | The frozen contractor rates. |
 | RA bill | Running bill | A running account bill. |
 | Transmittal | Document register | A record of documents sent or received. |

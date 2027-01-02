@@ -27,7 +27,7 @@ public sealed partial class ProjectWindow
                 page.Children.Add(Label($"Preliminary reinforcement allowance: {concrete.Net * allowance.KilogramsPerCubicMetre} kg · " +
                     $"{allowance.KilogramsPerCubicMetre} kg/m³ · {allowance.Source}"));
             }
-            catch (Exception error) when (error is ArgumentException or ArithmeticException) { page.Children.Add(Label(error.Message)); }
+            catch (Exception error) when (error is ArgumentException or ArithmeticException) { page.Children.Add(AlertView.Notice(Alert.Error, error.Message)); }
         }
         if (element.Reinforcement is { } set)
         {

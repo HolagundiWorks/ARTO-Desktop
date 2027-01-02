@@ -13,7 +13,7 @@ sealed partial class DraftWorkspace
         if (dialog) return;
         if (path is null)
         {
-            session.Say("Save the drawing first; its versions are kept beside it.");
+            session.Problem("Save the drawing first; its versions are kept beside it.");
             Refresh();
             return;
         }
@@ -24,7 +24,7 @@ sealed partial class DraftWorkspace
         {
             Content = t.Title, MinWidth = 160, IsChecked = t.Name == session.Drawing.Tab
         })).ToList();
-        var ticks = new Grid { ColumnSpacing = 12 };
+        var ticks = new Grid { ColumnSpacing = 8 };
         ticks.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         ticks.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         for (var i = 0; i < tabs.Count; i++)
@@ -47,7 +47,7 @@ sealed partial class DraftWorkspace
             list.ItemsSource = versions.Select(Line).ToList();
             if (versions.Count > 0) list.SelectedIndex = 0;
         }
-        var save = new Button { Content = "Save version" };
+        var save = new Button { Content = "Save version", Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0) };
         save.Click += (_, _) =>
         {
             try
@@ -97,7 +97,7 @@ sealed partial class DraftWorkspace
                 session.Say($"Restored {Line(chosen)}. U takes it back.");
             }
         }
-        catch (Exception exception) when (VersionFailure(exception)) { session.Say($"That version could not be used. {exception.Message}"); }
+        catch (Exception exception) when (VersionFailure(exception)) { session.Problem($"That version could not be used. {exception.Message}"); }
         Refresh();
     }
 

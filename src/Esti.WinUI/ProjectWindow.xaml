@@ -28,57 +28,74 @@
         </Grid.KeyboardAccelerators>
         <TitleBar x:Name="ShellTitleBar" Title="ARTO" Visibility="Collapsed"
                   IsPaneToggleButtonVisible="False" />
-        <SelectorBar x:Name="ShellMenu" Grid.Row="2" Margin="8,0" SelectionChanged="SelectMenu"
-                     AutomationProperties.Name="Application menu" />
-        <Grid x:Name="DrawingHost" Grid.Row="2" Grid.RowSpan="3" Visibility="Collapsed" />
-        <!-- The pane floats, so the page keeps clear of its strip of icons only. -->
+        <!-- One menu bar and one bottom bar for every page and both modes. What does not apply is inactive. -->
+        <ScrollViewer x:Name="ShellMenu" Grid.Row="2" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden"
+                      VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" IsTabStop="False">
+            <MenuBar x:Name="Menus" AutomationProperties.Name="Application menu" />
+        </ScrollViewer>
+        <Grid x:Name="DrawingHost" AutomationProperties.Name="Drafting" Grid.Row="3" Visibility="Collapsed" />
+        <!-- The page runs to the sides of the window and the pane floats over it, as in Drafting. Text keeps clear of the strip. -->
         <Grid x:Name="MenuHost" Grid.Row="3">
-            <Grid Background="{ThemeResource EstiLayer}" Margin="48,0,4,0" CornerRadius="8"
+            <!-- Every page has the same rows at the same heights, so nothing moves from one page to the next: tabs, heading, content.
+                 The tab row is where Draft has its own. -->
+            <Grid x:Name="PageFrame" Background="{ThemeResource EstiBackground}" Margin="4,0,4,0" CornerRadius="8"
                   BorderBrush="{ThemeResource EstiBorder}" BorderThickness="1">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <StackPanel>
-                    <BreadcrumbBar x:Name="WorkspaceBreadcrumbs" Margin="8,2,8,0"
-                                   Visibility="Collapsed" ItemClicked="OpenBreadcrumb"
-                                   AutomationProperties.Name="Workspace breadcrumbs" />
-                    <TabView x:Name="EstimateTabs" Margin="8,0,8,0" Visibility="Collapsed"
-                             IsAddTabButtonVisible="False" CanDragTabs="False" CanReorderTabs="False"
-                             TabWidthMode="SizeToContent" SelectionChanged="SelectEstimateTab"
-                             AutomationProperties.Name="Open estimate">
-                        <TabViewItem Header="Estimate register" Tag="estimates" IsClosable="False" />
-                        <TabViewItem Header="Measurements" Tag="draft" IsClosable="False" />
-                        <TabViewItem Header="Pricing and issue" Tag="price" IsClosable="False" />
-                    </TabView>
-                </StackPanel>
-                <ContentControl x:Name="Workspace" Grid.Row="1"
+                <Border x:Name="TabBand" Height="28" Padding="0,4,0,0" CornerRadius="7,7,0,0" Background="{ThemeResource EstiLayer}"
+                        AutomationProperties.Name="Page tabs" />
+                <Grid x:Name="HeadBand" Grid.Row="1" Height="32" Margin="52,0,8,0" ColumnSpacing="8" SizeChanged="FitHeading"
+                      BorderBrush="{ThemeResource EstiBorder}" BorderThickness="0,0,0,1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="PageTrail" Orientation="Horizontal" VerticalAlignment="Center" AutomationProperties.Name="Workspace breadcrumbs" />
+                    <TextBlock x:Name="PageTitle" Grid.Column="1" Style="{StaticResource WorkspaceHeading}" TextWrapping="NoWrap"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
+                    <ContentControl x:Name="PageActions" Grid.Column="2" IsTabStop="False" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Page actions" />
+                </Grid>
+                <ContentControl x:Name="Workspace" Grid.Row="2" Margin="44,0,0,0"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                 AutomationProperties.LandmarkType="Main" AutomationProperties.Name="Workspace" />
-                <Border x:Name="FormCommandBand" Grid.Row="2" Visibility="Collapsed" Padding="8,4"
+                <Border x:Name="FormCommandBand" Grid.Row="3" Visibility="Collapsed" Padding="52,4,8,4"
                         Style="{StaticResource WorkspaceShellBand}">
                     <ContentControl x:Name="FormCommands" IsTabStop="False" HorizontalContentAlignment="Stretch"
                                     AutomationProperties.Name="Form commands" />
                 </Border>
-                <Border x:Name="CommandBand" Grid.Row="3" Margin="4" Padding="4" MaxWidth="800" HorizontalAlignment="Stretch" CornerRadius="8"
+                <Border x:Name="CommandBand" Grid.Row="4" Margin="4" Padding="4" MaxWidth="800" HorizontalAlignment="Stretch" CornerRadius="8"
                         Background="{ThemeResource EstiBackground}" BorderBrush="{ThemeResource EstiBorder}" BorderThickness="1">
                     <AutoSuggestBox x:Name="CommandBox" PlaceholderText="Type a command or page (Ctrl+K)"
                                     AutomationProperties.Name="Command" TextChanged="SuggestCommands" QuerySubmitted="RunTypedCommand" />
                 </Border>
             </Grid>
         </Grid>
-        <!-- Where you are, at the same place in both modes: the mode, the company and the project. -->
-        <StackPanel x:Name="PlaceBand" Grid.Row="4" Orientation="Horizontal" Spacing="8" Margin="8,1" HorizontalAlignment="Left"
-                    VerticalAlignment="Center" SizeChanged="MoveStatus">
+        <Grid x:Name="BottomBar" Grid.Row="4" Margin="8,1" ColumnSpacing="8" RowSpacing="2" MinHeight="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <!-- Where you are: the mode, the company and the project. -->
+        <StackPanel x:Name="PlaceBand" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left"
+                    VerticalAlignment="Center" AutomationProperties.Name="Mode, company and project">
             <Border x:Name="WorkspaceSwitch" VerticalAlignment="Center" Visibility="Collapsed" CornerRadius="8" Background="{ThemeResource EstiLayer}"
                     BorderBrush="{ThemeResource EstiBorder}" BorderThickness="1">
-                <StackPanel Orientation="Horizontal" Spacing="2" Padding="2" AutomationProperties.Name="Mode">
-                    <ToggleButton x:Name="EstimationMode" Content="Estimation" IsChecked="True" Click="ChooseMode" Padding="10,1" BorderThickness="0"
-                                  ToolTipService.ToolTip="Measure the drawing and price the work. The drawing cannot be edited." />
-                    <ToggleButton x:Name="DraftingMode" Content="Drafting" Click="ChooseMode" Padding="10,1" BorderThickness="0"
-                                  ToolTipService.ToolTip="Draw and edit" />
+                <StackPanel Orientation="Horizontal" Spacing="2" Padding="1" AutomationProperties.Name="Mode">
+                    <ToggleButton x:Name="EstimationMode" Content="QS" IsChecked="True" Click="ChooseMode" Padding="10,0" MinHeight="24" BorderThickness="0"
+                                  ToolTipService.ToolTip="Quantity surveying: measure the drawing and price the work. The drawing cannot be edited." />
+                    <ToggleButton x:Name="DraftingMode" Content="Draft" Click="ChooseMode" Padding="10,0" MinHeight="24" BorderThickness="0"
+                                  ToolTipService.ToolTip="Drafting: draw and edit" />
                 </StackPanel>
             </Border>
             <Button x:Name="CompanyButton" Click="ChangeCompany" Padding="8,2">
@@ -99,7 +116,8 @@
             <TextBlock x:Name="ProjectNumber" Style="{StaticResource WorkspaceCaption}" VerticalAlignment="Center"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </StackPanel>
-        <Grid x:Name="StatusBand" Grid.Row="4" Padding="8,1" ColumnSpacing="12">
+        <!-- Then what goes on there, and the drawing's settings. -->
+        <Grid x:Name="StatusBand" Grid.Column="1" ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -107,22 +125,24 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <Grid x:Name="StatusLine" ColumnSpacing="4" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ContentControl x:Name="StatusIcon" IsTabStop="False" VerticalAlignment="Center" />
+                <TextBlock x:Name="Status" Grid.Column="1" Text="Ready" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           Style="{StaticResource WorkspaceCaption}" ToolTipService.ToolTip="{Binding Text, ElementName=Status}"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+            <Border x:Name="DrawingPlace" Visibility="Collapsed" VerticalAlignment="Center" />
+            <Button x:Name="OpenExportButton" Grid.Column="1" Click="OpenLastExport" Content="Open export"
+                    Visibility="Collapsed" Padding="8,4" />
+            <ContentControl x:Name="DrawingTools" Grid.Column="2" IsTabStop="False" IsEnabled="False" VerticalAlignment="Center" />
             <TextBlock x:Name="UserName" Grid.Column="3" TextTrimming="CharacterEllipsis" MaxWidth="200" VerticalAlignment="Center"
                        Style="{StaticResource WorkspaceCaption}" />
             <Button x:Name="LockButton" Grid.Column="4" Click="LockCompany" Content="Lock" Padding="8,4" />
-            <TextBlock x:Name="Status" Text="Ready" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                       Style="{StaticResource WorkspaceCaption}" ToolTipService.ToolTip="{Binding Text, ElementName=Status}"
-                       AutomationProperties.LiveSetting="Polite" />
-            <Button x:Name="OpenExportButton" Grid.Column="1" Click="OpenLastExport" Content="Open export"
-                    Visibility="Collapsed" Padding="8,4" />
-            <Button x:Name="ReferenceTool" Grid.Column="2" Click="ToggleSorReference" Padding="8,4" HorizontalAlignment="Right"
-                    ToolTipService.ToolTip="Browse the SOR item reference"
-                    AutomationProperties.Name="SOR item reference">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <ContentControl x:Name="ReferenceIcon" IsTabStop="False" VerticalAlignment="Center" />
-                    <TextBlock Text="SOR reference" Style="{StaticResource WorkspaceCaption}" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
+        </Grid>
         </Grid>
     </Grid>
 </Window>

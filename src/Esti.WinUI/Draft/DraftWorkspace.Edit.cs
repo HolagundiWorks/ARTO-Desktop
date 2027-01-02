@@ -24,7 +24,7 @@ internal sealed partial class DraftWorkspace
                 Clipboard.Flush();
                 clipHeld = true;
             }
-            catch (System.Runtime.InteropServices.COMException) { session.Say("Windows did not take the copy; it can be pasted in this window."); clipHeld = true; }
+            catch (System.Runtime.InteropServices.COMException) { session.Problem("Windows did not take the copy; it can be pasted in this window."); clipHeld = true; }
         };
         clipboardWatch = async (_, _) => await ReadClipboard();
         owner.Activated += clipboardWatch;
@@ -43,7 +43,7 @@ internal sealed partial class DraftWorkspace
     }
 
     /// <summary>An item of the Edit menu. The selection stays for the command to take.</summary>
-    private void EditCommand(string command)
+    internal void EditCommand(string command)
     {
         if (session.Busy) session.Cancel();
         session.Submit(command);

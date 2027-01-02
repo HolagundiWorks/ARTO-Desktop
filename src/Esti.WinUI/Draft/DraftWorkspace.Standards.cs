@@ -22,7 +22,7 @@ internal sealed partial class DraftWorkspace
         {
             if (path is null)
             {
-                session.Say("Save the drawing first; its database is made beside it.");
+                session.Problem("Save the drawing first; its database is made beside it.");
                 return;
             }
             var file = projectDatabase ?? throw new InvalidOperationException("Open a project first.");
@@ -39,7 +39,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (SyncFailure(exception))
         {
-            session.Say($"Could not sync. {exception.Message}");
+            session.Problem($"Could not sync. {exception.Message}");
         }
         finally { Refresh(); }
     }
@@ -64,7 +64,7 @@ internal sealed partial class DraftWorkspace
             catch (Exception exception) when (SyncFailure(exception))
             {
                 // Said once, not every second.
-                if (said != exception.Message) { session.Say($"Could not sync. {exception.Message}"); Refresh(); }
+                if (said != exception.Message) { session.Problem($"Could not sync. {exception.Message}"); Refresh(); }
                 said = exception.Message;
             }
         };
@@ -74,12 +74,32 @@ internal sealed partial class DraftWorkspace
     private bool KeepInStep(bool always)
     {
         if (LinkedDatabase() is not { } file) return false;
-        if (shared?.File != file) (shared, inStep) = (new SharedSync(file), default);
+        if (shared?.File != file) (shared, inStep) = (new SharedSync(file, projectLevels: true), default);
         if (!always && inStep == (path, session.Drawing.Version, SharedDatabase.Revision(file))) return false;
+        var floors = Storeys();
         var took = shared.Sync(session.Drawing, path is null ? null : System.IO.Path.GetFileName(path), session.Apply);
+        if (took && Storeys() != floors) RedrawLevels();
         inStep = (path, session.Drawing.Version, SharedDatabase.Revision(file));
         if (took) session.Say("Updated from ARTO.");
         return took;
+    }
+
+    private string Storeys() => string.Join('|', session.Drawing.Levels.Where(l => Levels.IsFloor(l.Name)).Select(l => $"{l.Name} {l.Elevation:R}"));
+
+    /// <summary>The project's levels have changed: every section and elevation is drawn to them, open or not.</summary>
+    private void RedrawLevels()
+    {
+        if (SetFolder() is not { } folder) return;
+        try
+        {
+            if (DrawingSet.Get(session.Drawing, DrawingSet.KindKey) == DrawingSet.View)
+                session.Apply(drawing => DrawingSet.RedrawOpen(folder, drawing));
+            foreach (var said in DrawingSet.Redraw(folder, session.Drawing, path)) session.Say(said);
+        }
+        catch (Exception exception) when (SetFailure(exception))
+        {
+            session.Problem($"Sections and elevations could not be drawn again. {exception.Message}");
+        }
     }
 
     /// <summary>A drawing opened or first saved in a project folder joins the database there, without being asked.</summary>
@@ -105,7 +125,7 @@ internal sealed partial class DraftWorkspace
                 return;
             }
             var fresh = session.Drawing.Snapshot();
-            shared = new SharedSync(projectDatabase);
+            shared = new SharedSync(projectDatabase, projectLevels: true);
             shared.Sync(fresh, null, change => change(fresh));
             var floor = DrawingSet.LowestFloor(fresh);
             session.Load(DrawingSet.Part(fresh, name, DrawingSet.Architecture, floor));
@@ -118,7 +138,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (SyncFailure(exception))
         {
-            session.Say($"Could not open the project folder. {exception.Message}");
+            session.Problem($"Could not open the project folder. {exception.Message}");
             Refresh();
         }
     }
@@ -149,7 +169,7 @@ internal sealed partial class DraftWorkspace
             }
             catch (Exception exception) when (Unreadable(exception) || exception is InvalidOperationException)
             {
-                session.Say($"Could not read {Path.GetFileName(file)}. {exception.Message}");
+                session.Problem($"Could not read {Path.GetFileName(file)}. {exception.Message}");
             }
         }
         if (action != "Reload" && files.Count > 0) canvas.Fit();

@@ -75,6 +75,10 @@
             <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{ThemeResource CarbonGray70}" />
             <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{ThemeResource CarbonGray70}" />
             <SolidColorBrush x:Key="TextControlHeaderForeground" Color="{ThemeResource CarbonGray70}" />
+            <SolidColorBrush x:Key="ComboBoxHeaderForeground" Color="{ThemeResource CarbonGray70}" />
+            <SolidColorBrush x:Key="CalendarDatePickerHeaderForeground" Color="{ThemeResource CarbonGray70}" />
+            <SolidColorBrush x:Key="RadioButtonsHeaderForeground" Color="{ThemeResource CarbonGray70}" />
+            <SolidColorBrush x:Key="ToggleSwitchHeaderForeground" Color="{ThemeResource CarbonGray70}" />
             <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="{ThemeResource CarbonGray70}" />
             <StaticResource x:Key="SliderThumbBackground" ResourceKey="AccentFillColorDefaultBrush" />
             <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
@@ -106,6 +110,16 @@
             <SolidColorBrush x:Key="EstiSupportWarning" Color="{ThemeResource CarbonYellow30}" />
             <StaticResource x:Key="InfoBarWarningSeverityIconBackground" ResourceKey="EstiSupportWarning" />
             <SolidColorBrush x:Key="InfoBarWarningSeverityIconForeground" Color="{ThemeResource CarbonGray100}" />
+            <SolidColorBrush x:Key="EstiSupportWarningText" Color="{ThemeResource CarbonYellow60}" />
+            <!-- Tints behind a state or a notice. The words on them keep 4.5:1. -->
+            <SolidColorBrush x:Key="EstiErrorFill" Color="{ThemeResource CarbonRed10}" />
+            <StaticResource x:Key="InfoBarErrorSeverityBackgroundBrush" ResourceKey="EstiErrorFill" />
+            <SolidColorBrush x:Key="EstiWarningFill" Color="{ThemeResource CarbonYellow10}" />
+            <StaticResource x:Key="InfoBarWarningSeverityBackgroundBrush" ResourceKey="EstiWarningFill" />
+            <SolidColorBrush x:Key="EstiSuccessFill" Color="{ThemeResource CarbonGreen10}" />
+            <StaticResource x:Key="InfoBarSuccessSeverityBackgroundBrush" ResourceKey="EstiSuccessFill" />
+            <SolidColorBrush x:Key="EstiInformationFill" Color="{ThemeResource CarbonBlue10}" />
+            <StaticResource x:Key="InfoBarInformationalSeverityBackgroundBrush" ResourceKey="EstiInformationFill" />
             <SolidColorBrush x:Key="EstiSupportError" Color="{ThemeResource CarbonRed60}" />
             <StaticResource x:Key="InfoBarErrorSeverityIconBackground" ResourceKey="EstiSupportError" />
             <SolidColorBrush x:Key="InfoBarErrorSeverityIconForeground" Color="{ThemeResource CarbonWhite}" />
@@ -130,9 +144,19 @@
             <SolidColorBrush x:Key="EstiSupportWarning" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="EstiSupportError" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="EstiSupportInformation" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="EstiSupportWarningText" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="EstiErrorFill" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="EstiWarningFill" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="EstiSuccessFill" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="EstiInformationFill" Color="{ThemeResource SystemColorWindowColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
     <Color x:Key="CarbonGray10">#F4F4F4</Color>
+    <Color x:Key="CarbonBlue10">#EDF5FF</Color>
+    <Color x:Key="CarbonRed10">#FFF1F1</Color>
+    <Color x:Key="CarbonGreen10">#DEFBE6</Color>
+    <Color x:Key="CarbonYellow10">#FCF4D6</Color>
+    <Color x:Key="CarbonYellow60">#8E6A00</Color>
     <Color x:Key="CarbonWhite">#FFFFFF</Color>
     <Color x:Key="CarbonGray20">#E0E0E0</Color>
     <Color x:Key="CarbonGray30">#C6C6C6</Color>
@@ -164,19 +188,13 @@
     <Thickness x:Key="MenuFlyoutItemThemePadding">11,3,11,4</Thickness>
     <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">11,3,11,4</Thickness>
     <Thickness x:Key="MenuFlyoutItemMargin">4,1,4,1</Thickness>
-    <Thickness x:Key="SelectorBarPadding">0</Thickness>
-    <Thickness x:Key="SelectorBarItemPadding">10,5,10,4</Thickness>
     <Thickness x:Key="ComboBoxItemThemePadding">11,3,11,4</Thickness>
     <Thickness x:Key="AutoSuggestListViewItemMargin">12,4,0,5</Thickness>
     <x:Double x:Key="ExpanderChevronButtonSize">22</x:Double>
     <Thickness x:Key="ExpanderHeaderPadding">8,0,0,0</Thickness>
     <Thickness x:Key="ExpanderContentPadding">8</Thickness>
-    <x:Double x:Key="CheckBoxHeight">24</x:Double>
-    <x:Double x:Key="CheckBoxSize">16</x:Double>
-    <Thickness x:Key="CheckBoxPadding">6,3,0,0</Thickness>
     <x:Double x:Key="TreeViewItemMinHeight">24</x:Double>
     <Thickness x:Key="TreeViewItemPresenterMargin">4,0</Thickness>
-    <Thickness x:Key="TabViewHeaderPadding">0,4,0,0</Thickness>
     <Thickness x:Key="ContentDialogPadding">16</Thickness>
     <Thickness x:Key="ContentDialogCommandSpaceMargin">0,16,0,0</Thickness>
     <Thickness x:Key="ContentDialogTitleMargin">0,0,0,8</Thickness>

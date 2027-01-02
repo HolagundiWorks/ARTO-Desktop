@@ -2,10 +2,18 @@
 
 ## Unreleased
 
-- A project has two modes, **Estimation** and **Drafting**, chosen in the bottom bar, where the company and project names now are too. Estimation shows the drawing with its measuring tools only and never changes it.
-- The Windows apps are ultra compact: controls, rows and tabs are 24 high, text is 12, and pages, menus and dialogs have less padding. Larger command buttons remain under **Settings → Appearance**.
-- The Estimation menus are in the same floating pane as the drawing's.
-- Each company, client, contractor and project detail is kept in one place. ARTO Office shows and edits ARTO's company, clients and contractors instead of a second copy, billing adds clients it does not have, and Drafting takes the project, client, company and logo from the project. Earlier ARTO Office entries are moved over.
+- The company, its engineers, clients and third parties are added and changed in ARTO Office only. ARTO chooses a project's client, contractor and third parties from those lists, and contractor rate lists are under Reference.
+- Alert colours: red for what was not done or is late, yellow for what needs a look, green for done and blue for under way, each with its own icon.
+- Pages that need something first have a button to where it is done, empty tables say that they are empty, and dialog buttons have one height. Long drawing prompts show all their choices. ARTO Office's forms fit the window.
+- The project dashboard shows each step once, under the menu that holds it, and adds Drawings and Drawings for construction. Transmittals and title block commands are under Project, Drawings.
+- A project has two modes, **QS** (quantity surveying) and **Draft**, chosen in the bottom bar, where the company and project names now are too. QS shows the drawing with its measuring tools only and never changes it.
+- The Windows apps are ultra compact: controls, rows and tabs are 24 high, text is 12, and pages, menus and dialogs have less padding. Check boxes, table rows and the mode switch follow the same height, labels have one colour, and only titles are bold. Larger command buttons remain under **Settings → Appearance**.
+- QS pages run to the sides of the window, with the same floating pane and the same tabs as the drawing.
+- Tabs, breadcrumbs, title, actions and command box stay at the same place on every page, so nothing jumps when you change page.
+- One menu bar and one bottom bar serve both modes, and what does not apply is inactive. Company and Administration are in **File**, and the drawing's polar, tracking, line weight and unit settings are behind one button.
+- Floor levels are declared once, in **Building and levels**. Every drawing of the project takes them, and its sections and elevations are drawn again. Before, a level changed in a drawing was quietly undone by the project.
+- New page **Standard sizes and types** for the project's heights, component types and specification codes. The same editors in the drawing are gone.
+- Each company, client, contractor and project detail is kept in one place. ARTO Office shows and edits ARTO's company, clients and contractors instead of a second copy, billing adds clients it does not have, and Draft takes the project, client, company and logo from the project. Earlier ARTO Office entries are moved over.
 - An address or scope of several lines keeps all its lines when it is opened again for editing.
 - Standard names: layers follow the AIA CAD Layer Guidelines pattern, doors carry their IS 4021 size, and schedules, billing and measurement use the words of the Indian Standards and CPWD practice. A drawing made with the earlier layer names is converted as it opens, and rates mapped to "shuttering" stay mapped to "formwork".
 

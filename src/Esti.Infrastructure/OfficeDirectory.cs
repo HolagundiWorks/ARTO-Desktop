@@ -25,6 +25,8 @@ public sealed partial record OfficeContact(string Name, string Contact = "", str
     public string RegistrationValidUntil { get; init; } = "";
     /// <summary>File name of a logo stored in the office logo folder, or empty.</summary>
     public string Logo { get; init; } = "";
+    /// <summary>What a third party is, such as Consultant. Empty for the company, a client and a contractor, whose list says it.</summary>
+    public string Type { get; init; } = "";
 
     public const string DateFormat = "yyyy-MM-dd";
 
@@ -38,7 +40,8 @@ public sealed partial record OfficeContact(string Name, string Contact = "", str
             LegalName = LegalName?.Trim() ?? "", Branch = Branch?.Trim() ?? "", Designation = Designation?.Trim() ?? "",
             Website = Website?.Trim() ?? "", Gstin = Gstin?.Trim().ToUpperInvariant() ?? "", Pan = Pan?.Trim().ToUpperInvariant() ?? "",
             RegistrationClass = RegistrationClass?.Trim() ?? "", RegisteredWith = RegisteredWith?.Trim() ?? "",
-            RegistrationValidUntil = RegistrationValidUntil?.Trim() ?? "", Logo = Logo?.Trim() ?? ""
+            RegistrationValidUntil = RegistrationValidUntil?.Trim() ?? "", Logo = Logo?.Trim() ?? "",
+            Type = Type?.Trim() ?? ""
         };
         if (value.Name.Length == 0) throw new ArgumentException("Enter a name.");
         if (value.Gstin.Length > 0 && !GstinPattern().IsMatch(value.Gstin))
@@ -89,6 +92,13 @@ public sealed record OfficeProfile(OfficeContact Company, string[] Engineers, Of
     /// <summary>Details for the names in <see cref="Engineers"/>. Older office files omit it.</summary>
     public OfficeEngineer[] EngineerProfiles { get; init; } = [];
 
+    /// <summary>Consultants, vendors, authorities and others, each with its type. Older office files omit it.</summary>
+    public OfficeContact[] ThirdParties { get; init; } = [];
+
+    /// <summary>Everyone a project can list as a third party: the contractors, then the others.</summary>
+    public IReadOnlyList<(string Type, OfficeContact Contact)> ProjectParties() =>
+        [.. Contractors.Select(item => ("Contractor", item)), .. ThirdParties.Select(item => (item.Type, item))];
+
     /// <summary>Every engineer in <see cref="Engineers"/> order, with details where recorded.</summary>
     public IReadOnlyList<OfficeEngineer> EngineerDetails() => Engineers
         .Select(name => EngineerProfiles.FirstOrDefault(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? new(name))
@@ -117,6 +127,7 @@ public sealed class OfficeDirectory(string? path = null)
         if (path is null || !File.Exists(path)) return OfficeProfile.Empty;
         OfficeProfile? profile = JsonData.Read<OfficeProfile>(path, "office directory");
         if (profile is not null && profile.EngineerProfiles is null) profile = profile with { EngineerProfiles = [] };
+        if (profile is not null && profile.ThirdParties is null) profile = profile with { ThirdParties = [] };
         Check(profile);
         return profile!;
     }
@@ -126,7 +137,7 @@ public sealed class OfficeDirectory(string? path = null)
         if (profile?.Company?.Name is null || profile.EngineerProfiles is null ||
             profile.Engineers is null || profile.Engineers.Any(string.IsNullOrWhiteSpace) ||
             profile.EngineerProfiles.Any(item => string.IsNullOrWhiteSpace(item?.Name)) ||
-            !ValidContacts(profile.Clients) || !ValidContacts(profile.Contractors))
+            !ValidContacts(profile.Clients) || !ValidContacts(profile.Contractors) || !ValidContacts(profile.ThirdParties))
             throw new InvalidDataException("The office directory contains invalid or missing records.");
     }
 
@@ -216,6 +227,45 @@ public sealed class OfficeDirectory(string? path = null)
             }
         };
     }
+
+    /// <summary>
+    /// The project with its company, client, contractor and third parties as the directory has them now. Each is found by
+    /// its number in the directory, or by name in a project from before that was kept. One that is not listed is left as
+    /// it is. A contractor keeps the name its agreements and bills are under.
+    /// </summary>
+    public ProjectDetails WithParties(ProjectDetails details)
+    {
+        details = WithCompany(details);
+        var directory = Read();
+        var profile = details.Profile;
+        if (Find(directory.Clients, profile.ClientDirectoryDetails, details.Client) is { } client)
+        {
+            var copy = Snapshot(client).Trimmed();
+            details = details with { Client = client.Name.Trim() };
+            profile = profile with
+            {
+                ClientDirectoryDetails = copy,
+                // What was typed in an older project stands until the directory says it.
+                ClientAddress = copy.Address.Length > 0 ? copy.Address : profile.ClientAddress,
+                ClientContact = copy.Contact.Length > 0 ? copy.Contact : profile.ClientContact
+            };
+        }
+        if (Find(directory.Contractors, profile.ContractorDirectoryDetails, profile.Contractor) is { } contractor)
+            profile = profile with { ContractorDirectoryDetails = Snapshot(contractor).Trimmed() };
+        if (profile.ThirdParties is { } parties)
+        {
+            var listed = directory.ProjectParties();
+            var now = parties.Select(party => Find(listed.Select(item => item.Contact), party.Details, party.Name) is { } found
+                ? new ProjectThirdParty(listed.First(item => item.Contact == found).Type, found.Name.Trim(), Snapshot(found).Trimmed()) : party).ToArray();
+            // The same list, where nothing changed, so that the project compares as unchanged.
+            if (!now.SequenceEqual(parties)) profile = profile with { ThirdParties = now };
+        }
+        return details with { Profile = profile };
+    }
+
+    private static OfficeContact? Find(IEnumerable<OfficeContact> listed, ProjectPartyDetails? held, string name) => name.Length == 0 ? null
+        : held is { DirectoryId.Length: > 0 } && listed.FirstOrDefault(item => item.Id == held.DirectoryId) is { } same ? same
+        : listed.FirstOrDefault(item => item.Name.Trim().Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Full path of a stored logo, or null when none is set or the file is missing.</summary>
     public string? LogoPath(string? name)

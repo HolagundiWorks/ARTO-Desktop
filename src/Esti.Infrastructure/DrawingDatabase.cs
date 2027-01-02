@@ -218,7 +218,10 @@ public static class DrawingSync
         {
             var resolved = building.Resolve(setup!.Datum);
             foreach (var level in building.Levels.Where(l => !l.IsDatumMarker))
-                mine["level/" + level.Name] = Json(Tidy(new Level(level.Name, resolved[level.Id] - setup.Datum)));
+            {
+                var name = BuildingLevel.DrawingName(level.Name);
+                mine["level/" + name] = Json(Tidy(new Level(name, resolved[level.Id] - setup.Datum)));
+            }
         }
 
         // Only what ARTO and ARTO Draft both keep. The drawing tree and its issues belong to ARTO Sheets; merged here

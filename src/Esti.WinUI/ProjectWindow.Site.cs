@@ -75,7 +75,7 @@ public sealed partial class ProjectWindow
         var list = new ListView { ItemsSource = rows, MaxHeight = 360 };
         AutomationProperties.SetName(list, "Records from site");
         page.Children.Add(AsTable(list, Column<SiteRow>("Kind", 1.2, row => row.Kind), Column<SiteRow>("Title", 3, row => row.Content.Title),
-            Column<SiteRow>("Date", 1, row => FormatBillDate(row.Content.Date)), Column<SiteRow>("Status", 1.4, row => row.Content.Status),
+            Column<SiteRow>("Date", 1, row => FormatBillDate(row.Content.Date)), State<SiteRow>("Status", 1.4, row => row.Content.Status),
             Column<SiteRow>("Changed by", 1, row => row.Record.By), Column<SiteRow>("Changed", 1.5, row => row.Changed)));
         var detail = new StackPanel();
         page.Children.Add(detail);

@@ -14,7 +14,7 @@ public sealed partial class ProjectWindow
         if (source is null) return;
         if (new FileInfo(source).Length > ElementWorksheet.MaxBytes)
         {
-            ReportStatus("The worksheet is larger than 4 MiB.");
+            ReportStatus("The worksheet is larger than 4 MiB.", Alert.Error);
             return;
         }
         var profile = owner.Details.Profile;
@@ -22,7 +22,7 @@ public sealed partial class ProjectWindow
             $"Worksheet {Path.GetFileName(source)}", () => Guid.NewGuid().ToString("N")));
         var page = Show("measured-elements", "Review worksheet import", MeasuredElementBreadcrumbs());
         page.Children.Add(Label(import.CanImport
-            ? $"{import.Rows.Count} element(s) are ready to add. Nothing is saved until you import."
+            ? $"{Counted.Of(import.Rows.Count, "element")} ready to add. Nothing is saved until you import."
             : "Fix the worksheet and import it again. Nothing is added unless every row passes."));
         foreach (var message in import.FileErrors) page.Children.Add(Label(message));
         var worksheet = new ListView
@@ -41,7 +41,7 @@ public sealed partial class ProjectWindow
             var saved = (profile.MeasuredElements ?? []).Concat(import.Elements).ToArray();
             project = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile with { MeasuredElements = saved } } });
             ShowMeasuredElements();
-            ReportStatus($"Added {import.Elements.Count} measured element(s) from the worksheet.");
+            ReportStatus($"Added {Counted.Of(import.Elements.Count, "measured element")} from the worksheet.");
             return Task.CompletedTask;
         }, true);
         import1.IsEnabled = import.CanImport;

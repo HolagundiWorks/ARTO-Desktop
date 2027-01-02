@@ -77,7 +77,7 @@ public sealed partial class ProjectWindow
                 await ShowCuttingPlan(stock.Text,steel.Text,(string)method.SelectedItem,price.Text,true,values);
             }
             catch(Exception error) when(error is ArgumentException or ArithmeticException or FormatException)
-            { ReportStatus(error.Message); }
+            { ReportStatus(error.Message, Alert.Error); }
         }
         return calculate ? Run() : Task.CompletedTask;
 

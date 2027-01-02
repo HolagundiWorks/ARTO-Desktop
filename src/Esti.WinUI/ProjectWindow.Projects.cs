@@ -98,7 +98,7 @@ public sealed partial class ProjectWindow
     {
         if (editor is null) return;
         if (editor.Dirty)
-            throw new InvalidOperationException("The drawing has changes that are not saved. Switch to Drafting and save it first.");
+            throw new InvalidOperationException("The drawing has changes that are not saved. Switch to Draft and save it first.");
         CloseDraft();
     }
 
@@ -149,7 +149,7 @@ public sealed partial class ProjectWindow
         var key = (app, Path.GetFullPath(file));
         if (companions.TryGetValue(key, out var open) && !open.HasExited)
         {
-            ReportStatus($"{name} already has this project open.");
+            ReportStatus($"{name} already has this project open.", Alert.Error);
             return;
         }
         var program = SuiteApps.Find(app, AppContext.BaseDirectory)
@@ -174,7 +174,7 @@ public sealed partial class ProjectWindow
             use?.Dispose();
             throw;
         }
-        ReportStatus($"Opening {name}…");
+        ReportStatus($"Opening {name}…", Alert.Information);
     }
 
     private void OpenOffice()
@@ -194,7 +194,7 @@ public sealed partial class ProjectWindow
                 .Count(notice => notice.Kind == OfficeStore.Filings.Name);
             if (due == 0) return;
             var section = WorkspaceSection("Filings due");
-            section.Children.Add(Label($"{due} filing(s) are due or overdue."));
+            section.Children.Add(Label($"{Counted.Of(due, "filing")} due or overdue."));
             section.Children.Add(Actions(Action("Open ARTO Office", () => { OpenOffice(); return Task.CompletedTask; })));
             page.Children.Add(section);
         }
@@ -226,7 +226,7 @@ public sealed partial class ProjectWindow
     }
 
     /// <summary>
-    /// Three steps: the project, the client, then units and where it is kept. Makes the project folder and its drawing
+    /// Three steps: the project, who it is for and with, then units and where it is kept. Makes the project folder and its drawing
     /// database, on this PC or on the server a client PC is connected to.
     /// </summary>
     private async Task NewProjectFolder()
@@ -236,9 +236,18 @@ public sealed partial class ProjectWindow
         var name = AddText(steps[0], "Project name", "");
         var code = AddText(steps[0], "Project code (leave empty for the next number)", "");
         var location = AddText(steps[0], "Site location", "");
-        var client = AddText(steps[1], "Client name", "");
-        var address = AddText(steps[1], "Client address", "");
-        var contact = AddText(steps[1], "Client contact", "");
+        var client = new PartyChoice(steps[1], "Client", "");
+        var contractor = new PartyChoice(steps[1], "Contractor", "");
+        var thirdParties = new ThirdPartyChoice(this, steps[1], null);
+        steps[1].Children.Add(WherePartiesAre());
+        void Lists()
+        {
+            var profile = office.Read();
+            client.List(profile.Clients.Select(item => item.Name));
+            contractor.List(profile.Contractors.Select(item => item.Name));
+            thirdParties.List(profile);
+        }
+        Lists();
         var system = new ComboBox { Header = "Units (cannot be changed later)", ItemsSource = new[] { "Metric", "Imperial" }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
         var unit = new ComboBox { Header = "Drawing unit", ItemsSource = new[] { "mm", "cm", "m" }, SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
         system.SelectionChanged += (_, _) =>
@@ -262,7 +271,7 @@ public sealed partial class ProjectWindow
         }
         else steps[2].Children.Add(Label("The project is made in the server's projects folder."));
 
-        var titles = new[] { "Project", "Client", "Units and folder" };
+        var titles = new[] { "Project", "Client and third parties", "Units and folder" };
         var heading = Label("");
         var said = Label("");
         var holder = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -303,14 +312,15 @@ public sealed partial class ProjectWindow
             try
             {
                 if (remote is null && !Path.IsPathFullyQualified(parent.Text)) throw new ArgumentException("Give the folder as a full path.");
-                var details = new ProjectDetails(code.Text, name.Text, location.Text, client.Text)
+                var details = office.WithParties(new ProjectDetails(code.Text, name.Text, location.Text, client.Name)
                 {
-                    Profile = new ProjectProfile(ClientAddress: address.Text, ClientContact: contact.Text)
+                    Profile = new ProjectProfile
                     {
+                        Contractor = contractor.Name, ThirdParties = thirdParties.Value,
                         UnitSystem = system.SelectedIndex == 0 ? ProjectProfile.Metric : ProjectProfile.Imperial,
                         DrawingUnit = (string)unit.SelectedItem
                     }
-                };
+                });
                 made = remote is null ? Desk.Create(details, parent.Text) : await remote.Create(details);
             }
             catch (Exception error) when (CompanyDesk.Expected(error))
@@ -321,7 +331,11 @@ public sealed partial class ProjectWindow
             finally { deferral.Complete(); }
         };
         Step();
-        if (await ShowDialogAsync(wizard) != ContentDialogResult.Primary || made.Length == 0) return;
+        // The page under the dialog reads the lists again too, once it is closed.
+        var page = partiesChanged;
+        partiesChanged = Lists;
+        try { if (await ShowDialogAsync(wizard) != ContentDialogResult.Primary || made.Length == 0) return; }
+        finally { partiesChanged = page; }
         if (remote is null) await OpenListed(made, ShowDashboard);
         else await ShowServerDesk();
         ReportStatus("Project created.");

@@ -141,7 +141,7 @@ public sealed partial class ProjectWindow
                 or InvalidOperationException or UnauthorizedAccessException)
             {
                 App.Log.Error("project access", error);
-                section.Children.Add(Label($"{name} cannot be read, so its access cannot be set."));
+                section.Children.Add(AlertView.Notice(Alert.Warning, $"{name} cannot be read, so its access cannot be set."));
             }
         }
         if (rows.Count == 0)
@@ -218,7 +218,7 @@ public sealed partial class ProjectWindow
         catch (Exception error) when (error is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException)
         {
             App.Log.Error("office server", error);
-            ReportStatus(error.Message);
+            ReportStatus(error.Message, Alert.Error);
         }
     }
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using Esti.Domain;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Esti.WinUI;
@@ -20,15 +21,20 @@ public sealed partial class ProjectWindow
     {
         if (project is not { } owner || projectPath is not { } path) return;
         var profile = owner.Details.Profile;
-        var page = Show("specifications", "Project specifications", afterFreeze is not null ? EstimateBreadcrumbs() : ProjectBreadcrumbs());
+        var page = Show("specifications", "Specifications", afterFreeze is not null ? EstimateBreadcrumbs() : ProjectBreadcrumbs());
         var selected = (pending ?? profile.Specifications ?? []).ToList();
         var list = SpecificationList();
         page.Children.Add(list);
-        void Refresh() => list.ItemsSource = SpecificationChoices(selected);
+        Button? remove = null;
+        void Refresh()
+        {
+            list.ItemsSource = SpecificationChoices(selected);
+            if (remove is not null) remove.Visibility = selected.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
         Refresh();
         if (profile.SpecificationsFrozenAt is { } frozen)
         {
-            page.Children.Insert(1, Label($"Frozen {frozen.ToLocalTime():d} · {selected.Count} specifications"));
+            page.Children.Insert(0, Label($"Frozen {frozen.ToLocalTime():d} · {selected.Count} specifications"));
             if (!readOnly)
                 page.Children.Add(Action("New estimate", () =>
                 {
@@ -38,9 +44,15 @@ public sealed partial class ProjectWindow
             return;
         }
         if (readOnly) return;
-        page.Children.Insert(1, Label(afterFreeze is not null
+        page.Children.Insert(0, Label(afterFreeze is not null
             ? "Step 1 of 2 · Select the project specifications, then review and freeze them to continue."
             : "Save catalogue items here, then assign them to building-item families and levels."));
+        // Beside the list it acts on, and there only when the list has something in it.
+        Action? removeChosen = null;
+        remove = Action("Remove", () => { removeChosen?.Invoke(); return Task.CompletedTask; });
+        page.Children.Add(remove);
+        Refresh();
+        page.Children.Add(SectionHeading("Add from the catalogue"));
         var version = AddChoice(page, "Catalogue version", RateCard.BundledVersion, rates.Versions());
         var filter = AddText(page, "Filter by category, code or specification", "");
         var picker = new ComboBox { Header = "Work catalogue", DisplayMemberPath = "Label", MaxWidth = 640 };
@@ -66,10 +78,15 @@ public sealed partial class ProjectWindow
         }
         // Keep the local custom catalogue usable without the optional source CSVs.
         try { LoadStandard(); }
-        catch (IOException) { ReportStatus("The bundled SOR files are unavailable. Custom works are available."); }
+        catch (IOException) { ReportStatus("The bundled SOR files are unavailable. Custom works are available.", Alert.Warning); }
         Filter();
         version.SelectionChanged += async (_, _) => await Run(() => { LoadStandard(); Filter(); return Task.CompletedTask; });
         filter.TextChanged += (_, _) => Filter();
+        removeChosen = () =>
+        {
+            if (list.SelectedItem is SpecificationChoice item) selected.Remove(item.Item);
+            Refresh(); Filter();
+        };
         bool Add(ProjectSpecification item)
         {
             if (selected.Any(entry => entry.SourceId == item.SourceId)) return false;
@@ -81,11 +98,6 @@ public sealed partial class ProjectWindow
         page.Children.Add(Actions(Action("Add selected specification", () =>
         {
             if (picker.SelectedItem is SpecificationChoice item) Add(item.Item);
-            return Task.CompletedTask;
-        }), Action("Remove", () =>
-        {
-            if (list.SelectedItem is SpecificationChoice item) selected.Remove(item.Item);
-            Refresh(); Filter();
             return Task.CompletedTask;
         })));
         var form = new StackPanel { Spacing = 8 };
@@ -136,7 +148,7 @@ public sealed partial class ProjectWindow
     {
         var profile = owner.Details.Profile;
         var parents = afterFreeze is not null ? EstimateBreadcrumbs() : ProjectBreadcrumbs();
-        var page = Show("specifications", "Project specifications", parents);
+        var page = Show("specifications", "Specifications", parents);
         page.Children.Add(SectionHeading("Step 2 of 2 · Review and freeze"));
         page.Children.Add(Label($"{selected.Count} selected specifications. Every new estimate in this project uses this frozen list as its approved scope."));
         var list = SpecificationList();
@@ -252,7 +264,7 @@ public sealed partial class ProjectWindow
         }
         catch (Exception error) when (error is IOException or InvalidDataException or Microsoft.VisualBasic.FileIO.MalformedLineException)
         {
-            ReportStatus("The SOR item list is unavailable. Manual entries remain available.");
+            ReportStatus("The SOR item list is unavailable. Manual entries remain available.", Alert.Warning);
         }
         var updating = false;
         void RefreshSources()

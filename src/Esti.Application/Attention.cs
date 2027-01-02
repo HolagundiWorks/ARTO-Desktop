@@ -27,27 +27,27 @@ public static class Attention
             if (!DateOnly.TryParseExact(tender.Due, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var due)) continue;
             var days = due.DayNumber - today.DayNumber;
             if (days > DueSoonDays) continue;
-            var when = days < 0 ? $"due {-days} day(s) ago" : days == 0 ? "due today" : $"due in {days} day(s)";
+            var when = days < 0 ? $"due {Counted.Of(-days, "day")} ago" : days == 0 ? "due today" : $"due in {Counted.Of(days, "day")}";
             items.Add(new($"{(builder ? "Bid not submitted" : "No bid received")} for {tender.Title}: {when}.", "tenders", days <= 0));
         }
         if (tasks.Count > 0 && scheduleStart.Length > 0)
         {
             var late = Schedule.Calculate(tasks, Schedule.Date(scheduleStart), calendar).Count(task => task.Late(today));
-            if (late > 0) items.Add(new($"{late} task(s) past their finish date.", "schedule", true));
+            if (late > 0) items.Add(new($"{Counted.Of(late, "task")} past the finish date.", "schedule", true));
         }
         foreach (var contractor in bills.GroupBy(item => item.Bill.Contractor, StringComparer.OrdinalIgnoreCase))
         {
             // The latest bill carries every item with its quantity to date.
             var latest = contractor.OrderByDescending(item => item.Bill.Number).First();
-            void Raise(int count, string text, bool urgent)
+            void Raise(int count, string what, string text, bool urgent)
             {
-                if (count > 0) items.Add(new($"{contractor.Key}: {count} {text}.", "billing", urgent));
+                if (count > 0) items.Add(new($"{contractor.Key}: {Counted.Of(count, what)} {text}.", "billing", urgent));
             }
-            Raise(latest.Lines.Count(line => line.ExcessQuantity > 0), "item(s) billed beyond the agreed quantity", true);
+            Raise(latest.Lines.Count(line => line.ExcessQuantity > 0), "item", "billed beyond the agreed quantity", true);
             Raise(latest.Lines.Count(line => !line.Additional && line.ExcessQuantity == 0 && line.AgreedQuantity is > 0
-                && line.UpToDateQuantity() >= line.AgreedQuantity * NearShare), "item(s) near the agreed quantity", false);
+                && line.UpToDateQuantity() >= line.AgreedQuantity * NearShare), "item", "near the agreed quantity", false);
             Raise(latest.Lines.Count(line => line.Additional && line.Reference.Length == 0),
-                "additional item(s) without an instruction or approval reference", true);
+                "additional item", "without an instruction or approval reference", true);
             if (!latest.Bill.Final) items.Add(new($"{contractor.Key}: RA bill {latest.Bill.Number} is still a draft.", "billing", false));
         }
         return items.OrderByDescending(item => item.Urgent).ToArray();

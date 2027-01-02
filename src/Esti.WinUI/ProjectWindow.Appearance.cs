@@ -18,7 +18,7 @@ public sealed partial class ProjectWindow
         try { density = history.ReadDensity(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or DbException)
         {
-            Status.Text = "Command density preference is unavailable. Using Compact.";
+            ReportStatus("Command density preference is unavailable. Using Compact.", Alert.Warning);
         }
         contrast = ThemeSettings.CreateForWindowId(AppWindow.Id);
         ApplyAppearance();
@@ -44,7 +44,6 @@ public sealed partial class ProjectWindow
     {
         carbonDesktop.ApplyDensity(density);
         StatusBand.MinHeight = carbonDesktop.ControlHeight;
-        carbonDesktop.StyleButton(ReferenceTool);
         carbonDesktop.StyleButton(CompanyButton);
         CarbonActionIcons.SetLabel(LockButton, "Lock");
         CarbonActionIcons.SetLabel(OpenExportButton, "Open export");
@@ -80,7 +79,7 @@ public sealed partial class ProjectWindow
                 catch { densities.SelectedIndex = (int)density; throw; }
                 density = selection;
                 ApplyDensity();
-                Status.Text = $"Command density set to {density}.";
+                ReportStatus($"Command density set to {density}.");
                 return Task.CompletedTask;
             });
         };
@@ -94,7 +93,7 @@ public sealed partial class ProjectWindow
             var on = remember.IsChecked == true;
             try { history.SetRememberProjects(on); }
             catch { remember.IsChecked = !on; throw; }
-            Status.Text = on ? "Recent projects are remembered." : "Recent projects are off and the list is cleared.";
+            ReportStatus(on ? "Recent projects are remembered." : "Recent projects are off and the list is cleared.");
             return Task.CompletedTask;
         });
     }

@@ -37,15 +37,26 @@ To change a value: edit `tokens.json`, run `scripts/Export-DesignTokens.ps1`, up
 | action, hover, pressed | Blue 60 `#0F62FE`, `#0050E6`, Blue 80 `#002D9C` | The one main action of a page or form |
 | link, focus | Blue 60 | Links, section headings on the phone, what is chosen, the focus ring |
 | highlight | Blue 20 `#D0E2FF` | Behind a selected item |
-| error | Red 60 `#DA1E28` | Errors, and commands that delete |
-| success, success-text | Green 50 `#24A148`, Green 60 `#198038` | Icons; words. Windows uses Green 60 for both. |
+| error, error-fill | Red 60 `#DA1E28`, Red 10 `#FFF1F1` | Errors, and commands that delete; the band behind them |
+| success, success-text, success-fill | Green 50 `#24A148`, Green 60 `#198038`, Green 10 `#DEFBE6` | Icons; words; the band behind them. Windows uses Green 60 for both. |
 | warning, warning-text, warning-fill | Yellow 30 `#F1C21B`, Yellow 60 `#8E6A00`, Yellow 10 `#FCF4D6` | Icons; words; the band behind a notice |
 | caution-text | Orange 60 `#BA4E00` | Between a warning and an error, in words |
-| info | Blue 70 `#0043CE` | Information icons |
+| info, info-fill | Blue 70 `#0043CE`, Blue 10 `#EDF5FF` | Information icons and words; the band behind them |
 | accent, accent-fill | Teal 60 `#007D79`, Teal 20 `#9EF0F0` | The accent of the logo. Never a button. |
 
 - Use a role, never a palette name or a hex value, in app code.
 - Colour never carries a meaning alone. Put a word, icon or figure with it.
+
+**Alerts.** What needs attention has one colour and one icon in every window. `Alert` decides which, and `AlertView` draws it as a line of words, a tag in a table or a notice across the page.
+
+| Alert | Use it for | Words | Fill |
+| --- | --- | --- | --- |
+| Error | Something asked for that was not done, or a date that is today or past | `error` | `error-fill` |
+| Warning | It goes ahead but needs a look, or is due within a week | `warning-text` | `warning-fill` |
+| Success | Done, saved or approved | `success-text` | `success-fill` |
+| Information | Under way, next, or nothing to do | `info` | `info-fill` |
+
+A state that is none of these, such as Draft or To do, has no colour. The contrast of each pair is checked by `Test-DesignTokens.ps1`.
 - A page has at most one filled blue button.
 - Text needs a contrast of 4.5:1 and icons, input edges and focus rings 3:1. Yellow 30 fails on white, so it is only an icon beside words.
 - Charts start with Blue 60, then Teal 60, Orange 60 and Gray 60, and label the values.
@@ -82,6 +93,16 @@ Noto Sans in one scale. The unit is DIP on Windows, sp on the phone and px on th
 On Windows group is 8, section 12 and major 16.
 
 Use 1 for rules and 2 for the fine padding inside controls. Prefer a divider to a wider gap, and a gap to a box.
+
+### Hierarchy on Windows
+
+- Tabs, heading line and command box keep one place and height on every page; a page never adds a heading of its own. Page actions go in the heading line, form actions above the command box.
+- One row of tabs. Put a second set of sections side by side instead.
+- One page title (16 SemiBold), then section titles (13 SemiBold), then text (12). Nothing else on a page is bold except a table's heading and totals, and the current item.
+- Labels are the secondary text colour, over a field or beside a value. The value is the primary one.
+- 8 between parts that belong together and inside a box, 12 between sections. A scrolling list keeps 12 at its right for the scroll bar.
+- An icon is 16 in a 24 button, also in the side strips, menus and tables.
+- Native styles that fix their own height, such as the check box, are set in `App.xaml`. The workspace smoke test measures a button, a field and a check box.
 
 ### Size
 

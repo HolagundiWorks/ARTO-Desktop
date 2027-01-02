@@ -43,7 +43,13 @@ public sealed partial class ProjectWindow
         });
         if (contractor.Length == 0)
         {
-            page.Children.Add(Label("Choose a contractor from the project directory."));
+            page.Children.Add(EmptyState("documentation", parties.Any(item => item.Length > 0) ? "Choose the contractor." : "No contractors yet."));
+            if (!IsBuilder)
+            {
+                page.Children.Add(WherePartiesAre());
+                var listed = office.Read().Contractors.Length;
+                partiesChanged = () => { if (office.Read().Contractors.Length != listed) ShowAgreement(); };
+            }
             return;
         }
         var editable = !readOnly && record?.IsFrozen != true;
@@ -66,7 +72,7 @@ public sealed partial class ProjectWindow
             : office.Read().Contractors.FirstOrDefault(item => item.Name.Equals(contractor, StringComparison.OrdinalIgnoreCase))?.Id ?? "";
         var rateVersions = contractorRates.Versions(contractorId).Reverse().ToArray();
         var rateCaption = Label(rateList is null ? "" : $"Contractor rates applied: {rateList}");
-        var schedule = new StackPanel { Spacing = 12 };
+        var schedule = new StackPanel { Spacing = 8 };
         var comparisonRows = new StackPanel { Spacing = WorkspaceSpacing.Micro };
         var comparisonCaption = Label("");
         var comparisonSources = LoadApprovedSources();
@@ -223,8 +229,8 @@ public sealed partial class ProjectWindow
                     ShowAgreement(contractor);
                     return Task.CompletedTask;
                 }, true));
-            if (catalogueError.Length > 0) ReportStatus(catalogueError);
-            else Status.Text = record?.FrozenVersion is { } frozen ? $"Frozen agreement · {frozen}" : "Read-only project.";
+            if (catalogueError.Length > 0) ReportStatus(catalogueError, Alert.Warning);
+            else ReportStatus(record?.FrozenVersion is { } frozen ? $"Frozen agreement · {frozen}" : "Read-only project.", Alert.Information);
             return;
         }
         var initialLines = lines.ToArray();
@@ -259,7 +265,7 @@ public sealed partial class ProjectWindow
                 if (await ShowDialogAsync(confirm) == ContentDialogResult.Primary) await Save(true);
             }, true));
         page.Children.Insert(page.Children.IndexOf(schedule), Label("Draft agreement. A blank override uses the base rate."));
-        Status.Text = "Draft agreement.";
+        ReportStatus("Draft agreement.", Alert.Information);
 
         IEnumerable<AgreementWork> ProjectWorks()
         {
@@ -269,7 +275,7 @@ public sealed partial class ProjectWindow
                 if (rates.HasVersion(baseVersion)) source = rates.Rows(baseVersion)
                     .Where(row => row.Category == "Works").ToDictionary(row => row.Id);
             }
-            catch (IOException) { ReportStatus("SOR files are unavailable. Enter or import rates for the selected specifications."); }
+            catch (IOException) { ReportStatus("SOR files are unavailable. Enter or import rates for the selected specifications.", Alert.Warning); }
             return specifications.OrderBy(item => item.Category, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(item => item.Code, StringComparer.OrdinalIgnoreCase)
                 .Select(item => new AgreementWork(item.SourceId, item.Code, item.Specification, item.Unit, item.Source,
@@ -289,7 +295,7 @@ public sealed partial class ProjectWindow
             CaptureRates();
             var saved = workbook.SaveAgreement(path, owner.Id, new(contractor, baseVersion, record?.Revision ?? 0, lines) { RateList = rateList }, freeze);
             ShowAgreement(contractor);
-            Status.Text = freeze ? $"Frozen agreement · {saved.FrozenVersion}" : "Draft agreement saved.";
+            ReportStatus(freeze ? $"Frozen agreement · {saved.FrozenVersion}" : "Draft agreement saved.");
             return Task.CompletedTask;
         }
 
@@ -419,7 +425,7 @@ public sealed partial class ProjectWindow
                 comparisonRows.Children.Add(Label("Every estimate work is in this agreement with a rate."));
                 return;
             }
-            comparisonRows.Children.Add(Label($"{attention.Length} item(s) need attention before billing:"));
+            comparisonRows.Children.Add(AlertView.Notice(Alert.Warning, attention.Length == 1 ? "1 item needs attention before billing:" : $"{attention.Length} items need attention before billing:"));
             foreach (var line in attention)
                 comparisonRows.Children.Add(Label($"{line.Code} · {line.Description} — " + line.Status switch
                 {
@@ -459,8 +465,8 @@ public sealed partial class ProjectWindow
                     ? item with { Quantity = quantity } : item).ToList();
                 DrawLines();
                 RefreshWorkMatches();
-                ReportStatus(skipped == 0 ? $"Added {added} work item(s) from the estimate."
-                    : $"Added {added} work item(s). {skipped} item(s) are custom or not in the {baseVersion} SOR.");
+                ReportStatus(skipped == 0 ? $"Added {Counted.Of(added, "work item")} from the estimate."
+                    : $"Added {Counted.Of(added, "work item")}. Left out {skipped}: custom or not in the {baseVersion} SOR.", skipped == 0 ? Alert.Success : Alert.Warning);
                 return Task.CompletedTask;
             });
             add.IsEnabled = approved.Length > 0;

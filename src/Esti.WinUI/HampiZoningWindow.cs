@@ -149,16 +149,7 @@ internal sealed class HampiZoningWindow : Window
             export.IsEnabled = false;
             try
             {
-                var picker = new FileSavePicker(owner) { SuggestedFileName = "Hampi zoning calculation", DefaultFileExtension = ".pdf" };
-                picker.FileTypeChoices.Add("PDF document", [".pdf"]);
-                var file = await picker.PickSaveFileAsync();
-                if (file is null) return;
-                await Task.Run(() => ReportWriter.Write(file.Path, snapshot));
-                message.Text = $"PDF saved to {file.Path}";
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
-            {
-                message.Text = $"PDF export failed. {error.Message}";
+                await ReportPdf.Save(owner, "Hampi zoning calculation", snapshot, message);
             }
             finally { export.IsEnabled = report is not null; }
         };
@@ -215,7 +206,7 @@ internal sealed class HampiZoningWindow : Window
         {
             report = null;
             output.Clear();
-            message.Text = "";
+            ToolWindows.Tell(message, "");
             calculate.IsEnabled = building.SelectedItem is HampiBuilding;
             export.IsEnabled = false;
         }
@@ -319,12 +310,12 @@ internal sealed class HampiZoningWindow : Window
                 report = new ReportDocument("Hampi zoning calculation", "Preliminary screening · HWHAMA confirmation required", inputs,
                     output.Show(rows));
                 export.IsEnabled = true;
-                message.Text = "Confirm the parcel classification and proposal with HWHAMA before filing.";
+                ToolWindows.Tell(message, "Confirm the parcel classification and proposal with HWHAMA before filing.", Alert.Warning);
             }
             catch (Exception error) when (error is ArgumentException or OverflowException)
             {
                 Invalidate();
-                message.Text = error.Message;
+                ToolWindows.Tell(message, error.Message, Alert.Error);
             }
         }
     }

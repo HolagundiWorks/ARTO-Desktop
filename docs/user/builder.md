@@ -30,7 +30,7 @@ Running bills list additional quantities and additional items separately, for yo
 
 ## Deviations and extra items
 
-Raise work outside your agreement under **Project → Deviations and extra items** and send it to the engineer's office. See [Deviations and extra items](manual.md#deviations-and-extra-items).
+Raise work outside your agreement under **Project → Execution → Deviations and extra items** and send it to the engineer's office. See [Deviations and extra items](manual.md#deviations-and-extra-items).
 
 ## Sharing projects on the office network
 

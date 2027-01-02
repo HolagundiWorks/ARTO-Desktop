@@ -1,6 +1,6 @@
 # Drafting in ARTO
 
-Drafting is the mode of ARTO that draws and edits. Estimation shows the same drawing with its measuring tools only.
+Draft is the mode of ARTO that draws and edits. QS shows the same drawing with its measuring tools only.
 
 ## Reinforcement sections
 
@@ -14,9 +14,9 @@ Run **Structure → Reinforcement section** (`BARSECTION` or `BSEC`), pick the m
 
 ## Start
 
-Open the project in ARTO, then choose **Drafting** at the bottom left. **Estimation** goes back to the project's pages, and **Quantities → Priced bill of quantities** opens the quantity review.
+Open the project in ARTO, then choose **Draft** at the bottom left. **QS** goes back to the project's pages, and **Quantities → Priced bill of quantities** opens the quantity review.
 
-Estimation accepts only the commands that read or measure the drawing: zoom, level and view settings, `DIST`, `AREA` and `TAKEOFF`. Anything else says to switch to Drafting.
+QS accepts only the commands that read or measure the drawing: zoom, level and view settings, `DIST`, `AREA` and `TAKEOFF`. Anything else says to switch to Draft.
 
 ## Command line
 
@@ -127,7 +127,7 @@ and give where the base point goes (0,0 by default). Layers go to the standard s
 - File, Project details, or `PROJECT`, opens a window with the project, client and site, the
   drawing's title, number, revision, stage and signatures, and your firm's name, address, contacts and registration, with
   Previous and Next between the project, the drawing and the firm. Details already entered open read only; Edit changes them.
-- The project, client and company details and the logo come from ARTO and are read only here. **Change project details…** goes to them; the company and its logo are in **Company → Company profile**.
+- The project, client and company details and the logo come from ARTO and are read only here. **Change project details…** goes to them; the company and its logo are in **ARTO Office → Company**.
 - The drawing's own details are saved in the drawing.
 - Without a designed title block, a drawing that has any of them plots with a frame and a title plate down the right. Otherwise it has one title
   line at the foot.
@@ -236,6 +236,8 @@ Levels are the floors of one drawing, sharing its layers and origin. Only the cu
 - `LEVEL New Ground 0` makes the first level and puts what is drawn so far on it; the column grid stays on every level.
 - `LEVEL Set`, `LEVEL Copy` (the current level's objects to another), `LEVEL Trace` (another level faded underneath, to snap
   to), `LEVEL ?`. A level with objects on it is not deleted.
+- A project declares its levels in **Building and levels**, in QS. In its drawings `LEVEL New`, `Height`, `Elevation` and
+  `Delete` of a floor are refused with that page's name; `FLOORS` opens it. Sections and elevations follow its heights.
 - `LEVELMARK` writes a level in metres at a point.
 - `LEVEL Height First 3300` sets the height from the floor below First in millimetre drawings. Higher floors move by the same change.
 - The takeoff counts all levels. A plot shows the current level.
@@ -292,7 +294,7 @@ which keeps them in an estimate.
   drawing; only the picked area prints. The paper turns upright or lies on its long side, whichever draws the area larger
   beside the title block. `Paper`, `Block`, `Scale` and `Colour` set the rest and are remembered with the drawing. The
   usual scale is `Auto`, the largest standard scale that fits; `Fit` fills the sheet. Print the PDF to get paper.
-- `TITLEBLOCK` (File > Title block designer) designs the block: a strip at the right or along the foot, or free boxes,
+- `TITLEBLOCK` (Project > Drawings > Title block designer) designs the block: a strip at the right or along the foot, or free boxes,
   holding the firm's logo and details, the project and drawing particulars, a north point and your own words and shapes.
   A block is saved to your library and, for a saved drawing, to `titleblocks.json` in its folder. **Use for plots** makes
   it the drawing's block.
@@ -445,7 +447,7 @@ the FSI). `AREATABLE` numbers closed shapes and lists their areas. `LINEGRID` dr
 
 - `TAG`: pick a component, then where the text goes. The words come from the component (number, code, size,
   specification, or a room's finishes) and follow it; `?` means it has been erased.
-- `SPEC` sets one code's description; `SPECLIST` edits the whole list. The list travels in the project file.
+- `SPEC` sets one code's description; `SPECLIST` and `STANDARDS` open the project's **Standard sizes and types** page. The list travels in the project file.
 - `SCHEDULE` (Quantities menu): openings, finishes, furniture and fixtures, kitchen units, walls, specifications and
   the area statement, columns, a structure summary, stairs, bars, levels, layers and the electrical ones, listed or placed on
   the drawing. A placed table does not change by itself: `SCHEDULE Update` counts them all again. **Export** saves one as an

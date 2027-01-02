@@ -23,22 +23,22 @@ public sealed partial class ProjectWindow
                 {
                     page.Children.Add(Label($"{sheet.Drawing} · {sheet.Rows.Count} rows"));
                     foreach (var group in sheet.Rows.GroupBy(r => r.Unit))
-                        page.Children.Add(Label($"{group.Sum(r => r.Quantity):N2} {group.Key} · {group.Count()} rows"));
+                        page.Children.Add(Label($"{group.Sum(r => r.Quantity):N2} {MeasurementCalculator.ShownUnit(group.Key)} · {group.Count()} rows"));
                     var rows = new StackPanel();
-                    foreach (var row in sheet.Rows) rows.Children.Add(Label($"{row.Mark}   {row.Quantity:N2} {row.Unit}"));
+                    foreach (var row in sheet.Rows) rows.Children.Add(Label($"{row.Mark}   {row.Quantity:N2} {MeasurementCalculator.ShownUnit(row.Unit)}"));
                     page.Children.Add(new Expander { Header = "Review measurements", Content = rows });
                 }
             }
             catch (Exception e) when (e is IOException or InvalidDataException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
-                page.Children.Add(Label($"Cannot read pending quantities. {e.Message}"));
+                page.Children.Add(AlertView.Notice(Alert.Error, $"Cannot read pending quantities. {e.Message}"));
             }
             return;
         }
         page.Children.Add(Actions(ProjectCutButton()));
         if (profile.Sync?.Drawings is not { Count: > 0 } drawings)
         {
-            page.Children.Add(Label("Freeze the project specifications and save a drawing in Drafting."));
+            page.Children.Add(Label("Freeze the project specifications and save a drawing in Draft."));
             return;
         }
         var standards = profile.Sync.Standards ?? DrawingStandards.Empty;

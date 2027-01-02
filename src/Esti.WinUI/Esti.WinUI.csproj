@@ -17,6 +17,7 @@
     <Page Include="../Esti.UI.Carbon/Carbon.WinUI.xaml" Link="Carbon.WinUI.xaml" />
     <Compile Include="../Esti.UI.Carbon/WorkspaceSpacing.cs" Link="WorkspaceSpacing.cs" />
     <Compile Include="../Esti.UI.Carbon/CarbonMotion.cs" Link="CarbonMotion.cs" />
+    <Compile Include="../Esti.UI.Carbon/AlertView.cs" Link="AlertView.cs" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="LiveChartsCore.SkiaSharpView" />
     <PackageReference Include="SkiaSharp.HarfBuzz" />

@@ -117,7 +117,7 @@ public sealed partial class ProjectWindow
             or System.Data.Common.DbException)
         {
             App.Log.Error("daily backup", error);
-            ReportStatus($"The daily backup was not made. {error.Message}");
+            ReportStatus($"The daily backup was not made. {error.Message}", Alert.Error);
         }
         finally { backingUp = false; }
     }

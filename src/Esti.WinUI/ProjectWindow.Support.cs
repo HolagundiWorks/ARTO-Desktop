@@ -112,7 +112,7 @@ public sealed partial class ProjectWindow
         var actual = Convert.ToHexString(await SHA256.HashDataAsync(stream));
         ReportStatus(actual.Equals(expected, StringComparison.OrdinalIgnoreCase)
             ? "Checksum matches. Verify the publisher signature separately before installation."
-            : "Checksum mismatch. Do not install this package.");
+            : "Checksum mismatch. Do not install this package.", actual.Equals(expected, StringComparison.OrdinalIgnoreCase) ? Alert.Success : Alert.Error);
     }
 
     private async Task ExportDiagnostics()

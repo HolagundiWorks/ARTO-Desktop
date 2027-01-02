@@ -145,7 +145,7 @@ internal static class CityDwellingWindow
                 report = new($"{city} zoning calculation", "Preliminary assessment", cover, results.Show(rows));
                 export.IsEnabled = !exporting;
             }
-            catch (ArgumentException error) { status.Text = error.Message; }
+            catch (ArgumentException error) { ToolWindows.Tell(status, error.Message, Alert.Error); }
         };
         export.Click += async (_, _) =>
         {
@@ -155,16 +155,7 @@ internal static class CityDwellingWindow
             export.IsEnabled = false;
             try
             {
-                var picker = new FileSavePicker(owner) { SuggestedFileName = $"{city} zoning", DefaultFileExtension = ".pdf" };
-                picker.FileTypeChoices.Add("PDF document", [".pdf"]);
-                if (await picker.PickSaveFileAsync() is not { } file) return;
-                await Task.Run(() => ReportWriter.Write(file.Path, snapshot));
-                status.Text = $"PDF saved to {file.Path}";
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
-                or System.Runtime.InteropServices.COMException)
-            {
-                status.Text = $"PDF export failed. {error.Message}";
+                await ReportPdf.Save(owner, $"{city} zoning", snapshot, status);
             }
             finally { exporting = false; export.IsEnabled = report is not null; }
         };
@@ -174,7 +165,7 @@ internal static class CityDwellingWindow
         {
             report = null;
             export.IsEnabled = false;
-            status.Text = "";
+            ToolWindows.Tell(status, "");
             results.Clear();
         }
     }

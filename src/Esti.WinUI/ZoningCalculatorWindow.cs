@@ -178,7 +178,7 @@ internal sealed class ZoningCalculatorWindow : Window
             projectPath = path;
             selector.SelectedIndex = Array.FindIndex(authorities, item => item.Id == savedAuthority);
             ShowAuthority();
-            status.Text = path is null ? "New project." : $"Opened {Path.GetFileName(path)}.";
+            ToolWindows.Tell(status, path is null ? "New project." : $"Opened {Path.GetFileName(path)}.");
         }
 
         async Task Save(bool saveAs)
@@ -202,7 +202,7 @@ internal sealed class ZoningCalculatorWindow : Window
             foreach (var (id, binding) in bindings)
                 if (drafts.TryGetValue(id, out var draft) && binding.Read().Values.SequenceEqual(draft.Values))
                     binding.MarkSaved();
-            status.Text = $"Saved {Path.GetFileName(path)}.";
+            ToolWindows.Tell(status, $"Saved {Path.GetFileName(path)}.", Alert.Success);
         }
 
         void AddCommand(MenuBarItem parent, string name, Func<Task> action, Windows.System.VirtualKey key = Windows.System.VirtualKey.None)
@@ -218,7 +218,7 @@ internal sealed class ZoningCalculatorWindow : Window
                 catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException
                     or System.Text.Json.JsonException or System.Runtime.InteropServices.COMException)
                 {
-                    status.Text = error.Message;
+                    ToolWindows.Tell(status, error.Message, Alert.Error);
                 }
                 finally { busy = false; }
             };

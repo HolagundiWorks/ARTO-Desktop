@@ -21,7 +21,7 @@ internal sealed partial class DraftWorkspace
         try { DrawingSet.LayUnder(session.Drawing, Path.GetDirectoryName(file)!); }
         catch (Exception exception) when (SetFailure(exception))
         {
-            session.Say($"The plan underneath could not be read. {exception.Message}");
+            session.Problem($"The plan underneath could not be read. {exception.Message}");
         }
     }
 
@@ -35,7 +35,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (SetFailure(exception))
         {
-            session.Say($"Sections and elevations could not be drawn again. {exception.Message}");
+            session.Problem($"Sections and elevations could not be drawn again. {exception.Message}");
         }
     }
 
@@ -49,7 +49,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (SetFailure(exception))
         {
-            session.Say($"The file for ARTO Model could not be written. {exception.Message}");
+            session.Problem($"The file for ARTO Model could not be written. {exception.Message}");
         }
     }
 
@@ -71,7 +71,7 @@ internal sealed partial class DraftWorkspace
                 var (kind, floor) = (words[copy ? 1 : 0], words[copy ? 2 : 1]);
                 if (session.MeasureOnly && !DrawingSet.Exists(folder, session.Drawing, kind, floor))
                 {
-                    session.Say($"There is no {kind.ToLowerInvariant()} drawing of {floor} yet. Switch to Drafting to make it.");
+                    session.Problem($"There is no {kind.ToLowerInvariant()} drawing of {floor} yet. Switch to Draft to make it.");
                     Refresh();
                     return;
                 }
@@ -90,11 +90,11 @@ internal sealed partial class DraftWorkspace
                     });
                 if (copy) session.Say($"{copied.Count} objects copied to {floor}.");
             }
-            else session.Say("Save the drawing first; the files of the set are made beside it.");
+            else session.Problem("Save the drawing first; the files of the set are made beside it.");
         }
         catch (Exception exception) when (SetFailure(exception))
         {
-            session.Say($"Could not open the drawing. {exception.Message}");
+            session.Problem($"Could not open the drawing. {exception.Message}");
         }
         Refresh();
     }
@@ -103,7 +103,7 @@ internal sealed partial class DraftWorkspace
     {
         if (path is null || skipped > 0)
         {
-            session.Say("Save the drawing as a DXF first; the files of the set are made beside it.");
+            session.Problem("Save the drawing as a DXF first; the files of the set are made beside it.");
             return;
         }
         var original = path;
@@ -123,7 +123,7 @@ internal sealed partial class DraftWorkspace
         try { DrawingSet.Publish(database, original, files); }
         catch (Exception exception) when (SetFailure(exception))
         {
-            session.Say($"ARTO was not told of the split. Open each file once to send its quantities. {exception.Message}");
+            session.Problem($"ARTO was not told of the split. Open each file once to send its quantities. {exception.Message}");
         }
     }
 
@@ -150,7 +150,7 @@ internal sealed partial class DraftWorkspace
         double Number(int i) => double.Parse(words[i], CultureInfo.InvariantCulture);
         if (SetFolder() is not { } folder)
         {
-            session.Say("Save the drawing first; the view is made as a file beside it.");
+            session.Problem("Save the drawing first; the view is made as a file beside it.");
             Refresh();
             return;
         }
@@ -165,7 +165,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (SetFailure(exception))
         {
-            session.Say($"Could not draw the view. {exception.Message}");
+            session.Problem($"Could not draw the view. {exception.Message}");
             // A copy saved under its own name still belongs to the set, but is not among the plans that are read.
             var set = DrawingSet.Get(session.Drawing, DrawingSet.NameKey);
             if (path is not null && !Path.GetFileName(path).StartsWith(set + "-", StringComparison.OrdinalIgnoreCase))

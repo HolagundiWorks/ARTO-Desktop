@@ -39,7 +39,7 @@ public sealed partial class ProjectWindow
         var readiness = Label("");
         page.Children.Add(readiness);
         if (!readOnly && profile.ElementSetup is not null)
-            page.Children.Add(Action("Select specifications", () =>
+            page.Children.Add(Action("Specifications by element", () =>
             {
                 ShowSpecificationTable();
                 return Task.CompletedTask;
@@ -59,6 +59,7 @@ public sealed partial class ProjectWindow
                 .Select(element => new QuantityRow(element, Describe(element))).ToArray();
             list.ItemsSource = rows;
             empty.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            list.Visibility = rows.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             foreach (var (button, family) in addButtons)
                 button.Visibility = family == familyId ? Visibility.Visible : Visibility.Collapsed;
             readiness.Text = familyId is null ? "Select and save a building element in Scope of work." :

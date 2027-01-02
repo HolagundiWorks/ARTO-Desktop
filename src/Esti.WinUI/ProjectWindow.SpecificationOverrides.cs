@@ -11,15 +11,22 @@ public sealed partial class ProjectWindow
     private sealed record SpecificationLocation(string BuildingId, string? LevelId, string Label);
     private sealed record OverrideChoice(bool Inherit, string? SourceId, string Label);
 
+    private void NeedsLevelsAndScope(StackPanel page)
+    {
+        page.Children.Add(EmptyState("documentation", "Save the building and its levels, then tick the elements in scope."));
+        page.Children.Add(Actions(Action("Building and levels", () => { ShowBuildingSetup(); return Task.CompletedTask; }),
+            Action("Scope of work", () => { ShowElements(); return Task.CompletedTask; })));
+    }
+
     private void ShowSpecificationOverrides(ElementCatalogue catalogue,
         SpecificationLocation? selectedLocation = null, string? selectedFamilyId = null)
     {
         if (project is not { } owner || projectPath is not { } path) return;
-        var page = Show("level-specifications", "Building and level specifications", ProjectBreadcrumbs());
+        var page = Show("level-specifications", "Level specifications", ProjectBreadcrumbs());
         if (owner.Details.Profile is not { BuildingSetup: { } buildings, ElementSetup: { } setup } profile ||
             setup.CatalogueId != catalogue.Id || setup.CatalogueVersion != catalogue.Version)
         {
-            page.Children.Add(Label("Save a building and a compatible element family configuration to assign level specifications."));
+            NeedsLevelsAndScope(page);
             return;
         }
         var locations = buildings.Buildings.SelectMany(building =>
@@ -29,7 +36,7 @@ public sealed partial class ProjectWindow
             selection.FamilyId == family.Id && selection.Enabled)).ToArray();
         if (locations.Length == 0 || families.Length == 0)
         {
-            page.Children.Add(Label("Save at least one building and the element family configuration first."));
+            NeedsLevelsAndScope(page);
             return;
         }
         page.Children.Add(Label("Choose a building or level and an element family. Inherit uses its parent selection. Clear leaves the selected scope unassigned."));

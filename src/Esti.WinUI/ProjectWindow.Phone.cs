@@ -44,7 +44,7 @@ public sealed partial class ProjectWindow
             or Microsoft.Data.Sqlite.SqliteException)
         {
             App.Log.Error("phone", error);
-            ReportStatus($"The phone was not synced. {error.Message}");
+            ReportStatus($"The phone was not synced. {error.Message}", Alert.Error);
         }
         finally { phoneBusy = false; }
     }

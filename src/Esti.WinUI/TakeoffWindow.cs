@@ -31,7 +31,7 @@ internal sealed class TakeoffWindow : Window
     private readonly Grid shell = new();
     private readonly TakeoffCanvas canvas = new();
     private readonly StackPanel layers = new() { Spacing = 0 };
-    private readonly StackPanel properties = new() { Spacing = 8, Padding = new Thickness(12) };
+    private readonly StackPanel properties = new() { Spacing = 8, Padding = new Thickness(8) };
     private readonly ListView schedule = new() { SelectionMode = ListViewSelectionMode.Single };
     private readonly TextBlock history = new() { TextWrapping = TextWrapping.NoWrap, MaxLines = 3, Height = 60, IsTextSelectionEnabled = true };
     private readonly TextBox command = new() { PlaceholderText = "Type a command (HELP lists them)" };
@@ -190,12 +190,12 @@ internal sealed class TakeoffWindow : Window
         takeoff.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         takeoff.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         takeoff.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Padding = new Thickness(12, 4, 12, 4) };
+        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(8, 4, 8, 4) };
         title.Children.Add(Heading("Measurements of this item"));
         title.Children.Add(total);
         takeoff.Children.Add(title);
         var head = Cells("Description", "From the drawing", "Nos", "Quantity", "Unit", true);
-        head.Padding = new Thickness(12, 0, 12, 2);
+        head.Padding = new Thickness(8, 0, 8, 2);
         Grid.SetRow(head, 1);
         takeoff.Children.Add(head);
         AutomationProperties.SetName(schedule, "Measurements of this item");
@@ -208,7 +208,7 @@ internal sealed class TakeoffWindow : Window
         takeoff.Children.Add(schedule);
         Row(takeoff, 4);
 
-        var line = new StackPanel { Padding = new Thickness(12, 4, 12, 4), Spacing = 4, BorderBrush = lineBrush, BorderThickness = new Thickness(0, 1, 0, 0) };
+        var line = new StackPanel { Padding = new Thickness(8, 4, 8, 4), Spacing = 4, BorderBrush = lineBrush, BorderThickness = new Thickness(0, 1, 0, 0) };
         history.Foreground = mutedBrush;
         line.Children.Add(history);
         AutomationProperties.SetName(command, "Command line");
@@ -222,7 +222,7 @@ internal sealed class TakeoffWindow : Window
 
         var status = new StackPanel
         {
-            Orientation = Orientation.Horizontal, Spacing = 16, Padding = new Thickness(12, 2, 12, 2), Background = bandBrush
+            Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(8, 2, 8, 2), Background = bandBrush
         };
         status.Children.Add(coordinates);
         ToolTipService.SetToolTip(snap, "Snap to ends and middles while picking points (F3)");
@@ -347,7 +347,7 @@ internal sealed class TakeoffWindow : Window
         panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         var heading = Heading(title);
-        heading.Margin = new Thickness(12, 6, 12, 4);
+        heading.Margin = new Thickness(8, 6, 8, 4);
         panel.Children.Add(heading);
         Grid.SetRow(body, 1);
         panel.Children.Add(body);
@@ -537,7 +537,7 @@ internal sealed class TakeoffWindow : Window
         {
             var name = group.Key;
             var color = canvas.ColorOf(name);
-            var visible = new CheckBox { IsChecked = true, MinWidth = 0, MinHeight = 24, Margin = new Thickness(12, 0, 8, 0),
+            var visible = new CheckBox { IsChecked = true, MinWidth = 0, MinHeight = 24, Margin = new Thickness(8, 0, 8, 0),
                 Content = LayerLabel(name, TakeoffCanvas.Shown(color)) };
             ToolTipService.SetToolTip(visible, name);
             AutomationProperties.SetName(visible, $"Show {name}");
@@ -551,14 +551,14 @@ internal sealed class TakeoffWindow : Window
         }
         if (draft is null) return;
         var title = Heading("Takeoff layers");
-        title.Margin = new Thickness(12, 10, 12, 4);
+        title.Margin = new Thickness(8, 8, 8, 4);
         layers.Children.Add(title);
         foreach (var item in draft.Items.Where(item => XrefMeasure.Options(item).Count > 0))
         {
             var style = TakeoffStyle.For(draft.Items, item.Id);
             var visible = new CheckBox
             {
-                IsChecked = !hiddenItems.Contains(item.Id), MinWidth = 0, MinHeight = 24, Margin = new Thickness(12, 0, 8, 0),
+                IsChecked = !hiddenItems.Contains(item.Id), MinWidth = 0, MinHeight = 24, Margin = new Thickness(8, 0, 8, 0),
                 Content = LayerLabel($"{style.Layer}  {style.Weight.ToString("0.00", CultureInfo.InvariantCulture)} mm{(style.Dashed ? " dashed" : "")}\n{item.Description}",
                     TakeoffCanvas.Shown(new((byte)(style.Rgb >> 16), (byte)(style.Rgb >> 8), (byte)style.Rgb)))
             };

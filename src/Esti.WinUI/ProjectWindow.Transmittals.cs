@@ -21,7 +21,6 @@ public sealed partial class ProjectWindow
         var entries = (owner.Details.Profile.Transmittals ?? []).OrderByDescending(entry => entry.Number).ToArray();
         var page = Show("transmittals", "Transmittals", ProjectBreadcrumbs());
         if (!readOnly) page.Children.Add(Action("New transmittal", () => { EditTransmittal(null); return Task.CompletedTask; }, true));
-        page.Children.Add(Actions(Action("Drawing tree", () => { ShowDrawingTree(); return Task.CompletedTask; })));
         if (entries.Length == 0)
         {
             page.Children.Add(EmptyState("documentation", "No transmittals yet. Record the drawings and documents you send or receive."));
@@ -33,7 +32,8 @@ public sealed partial class ProjectWindow
             Column<Transmittal>("Direction", 1, item => item.Direction), Column<Transmittal>("Party", 2, item => item.Party),
             Column<Transmittal>("Subject", 3, item => item.Subject),
             Column<Transmittal>("Documents", 1, item => item.Documents.Count.ToString(CultureInfo.InvariantCulture), true),
-            Column<Transmittal>("Acknowledged", 1.4, item => item.AcknowledgedDate));
+            State<Transmittal>("Acknowledged", 1.4, item => Acknowledged(item.Direction, item.AcknowledgedDate),
+                item => item.Direction == "Sent" && item.AcknowledgedDate.Length == 0 ? Alert.Warning : Alert.None));
         page.Children.Add(list);
         Transmittal Selected() => list.SelectedItem as Transmittal ?? throw new ArgumentException("Select a transmittal.");
         var selected = WorkspaceSection("Selected transmittal");
@@ -58,7 +58,8 @@ public sealed partial class ProjectWindow
         var page = Show("transmittal-edit", existing is null ? $"New transmittal TR-{number:0000}" : $"Edit {existing.Reference}",
             [.. ProjectBreadcrumbs(), new("Transmittals", ShowTransmittals)]);
         var parties = new[] { owner.Details.Client, owner.Details.Profile.Contractor, existing?.Party ?? "" }
-            .Concat(office.Read().Clients.Select(item => item.Name)).Concat(office.Read().Contractors.Select(item => item.Name))
+            .Concat((owner.Details.Profile.ThirdParties ?? []).Select(item => item.Name))
+            .Concat(office.Read().Clients.Select(item => item.Name)).Concat(office.Read().ProjectParties().Select(item => item.Contact.Name))
             .Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
         var main = WorkspaceSection("Transmittal");

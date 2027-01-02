@@ -44,7 +44,7 @@ public sealed partial class ProjectWindow
         summary.Children.Add(SummaryRow("Finishes", Day(finish)));
         summary.Children.Add(SummaryRow("Working days", CalendarText(profile.WorkCalendar)));
         summary.Children.Add(SummaryRow("Work done", $"{done / whole}%"));
-        summary.Children.Add(SummaryRow("Late tasks", Number(rows.Count(row => row.Late(today)))));
+        summary.Children.Add(SummaryCount("Late tasks", rows.Count(row => row.Late(today)), Alert.Error));
         if (!readOnly)
         {
             var fields = FormFields(summary);
@@ -82,7 +82,7 @@ public sealed partial class ProjectWindow
             .. baseline is null ? [Column<ScheduledTask>("Days", 0.7, row => Number(row.Task.Days), true)] : baselineColumns,
             Column<ScheduledTask>("Float", 0.7, row => Number(row.Float), true),
             Column<ScheduledTask>("Progress", 0.9, row => $"{row.Task.Progress}%", true),
-            Column<ScheduledTask>("Status", 2.1, row => row.Critical && row.Task.Progress < 100 ? $"{row.Status(today)}, critical" : row.Status(today))]);
+            State<ScheduledTask>("Status", 2.1, row => row.Critical && row.Task.Progress < 100 ? $"{row.Status(today)}, critical" : row.Status(today))]);
         page.Children.Add(list);
         if (!readOnly) page.Children.Add(Actions(Action("Edit task", () =>
         {
@@ -370,7 +370,7 @@ public sealed partial class ProjectWindow
 
     private void ShowCompanySchedule()
     {
-        var page = CompanyPage("company-schedule", "Schedule");
+        var page = CompanyPage("company-schedule", "All schedules");
         var today = DateOnly.FromDateTime(DateTime.Today);
         var rows = CompanyProjects(page)
             .SelectMany(item => Scheduled(item.Tasks, item.ScheduleStart, item.WorkCalendar).Where(task => task.Task.Progress < 100)
@@ -383,7 +383,7 @@ public sealed partial class ProjectWindow
         }
         var summary = WorkspaceSection("Unfinished work");
         summary.Children.Add(SummaryRow("Tasks", Number(rows.Length)));
-        summary.Children.Add(SummaryRow("Late", Number(rows.Count(row => row.Task.Late(today)))));
+        summary.Children.Add(SummaryCount("Late", rows.Count(row => row.Task.Late(today)), Alert.Error));
         summary.Children.Add(SummaryRow("Due in the next seven days",
             Number(rows.Count(row => !row.Task.Late(today) && row.Task.Finish <= today.AddDays(7)))));
         page.Children.Add(summary);
@@ -393,7 +393,7 @@ public sealed partial class ProjectWindow
             Column<CompanyTask>("Task", 2.6, row => row.Task.Task.Name), Column<CompanyTask>("Responsible", 1.6, row => row.Task.Task.Owner),
             Column<CompanyTask>("Finish", 1.2, row => Day(row.Task.Finish)),
             Column<CompanyTask>("Progress", 0.9, row => $"{row.Task.Task.Progress}%", true),
-            Column<CompanyTask>("Status", 1.1, row => row.Task.Status(today)));
+            State<CompanyTask>("Status", 1.1, row => row.Task.Status(today)));
         page.Children.Add(list);
         page.Children.Add(Actions(Action("Open in project", () => list.SelectedItem is CompanyTask row
             ? OpenFromCompany(row.Path, ShowSchedule) : Task.CompletedTask)));

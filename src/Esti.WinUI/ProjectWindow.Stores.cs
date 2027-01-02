@@ -164,7 +164,8 @@ public sealed partial class ProjectWindow
         var warehouses = Stores.Warehouses().ToDictionary(item => item.Id);
         if (items.Count == 0 || warehouses.Count == 0)
         {
-            page.Children.Add(EmptyState("folder", "Add stock items and at least one warehouse under Items and warehouses."));
+            page.Children.Add(EmptyState("folder", "Add a stock item and a warehouse first."));
+            page.Children.Add(Action("Items and warehouses", () => { ShowStoreLists(); return Task.CompletedTask; }));
             return;
         }
         page.Children.Add(Actions(
@@ -194,7 +195,7 @@ public sealed partial class ProjectWindow
                 Column<StockRow>("Unit", 0.7, row => row.Unit),
                 Column<StockRow>("Average rate (₹)", 1.3, row => row.Rate is decimal rate ? MeasurementBook.Money(rate) : "", true),
                 Column<StockRow>("Value (₹)", 1.2, row => row.Value is decimal value ? MeasurementBook.Money(value) : row.Quantity > 0 ? "No rate" : "", true),
-                Column<StockRow>("Attention", 1.5, row => row.Note));
+                State<StockRow>("Attention", 1.5, row => row.Note));
             page.Children.Add(list);
             var unvalued = rows.Count(row => row.Quantity > 0 && row.Value is null);
             page.Children.Add(Label($"Stock value ₹ {MeasurementBook.Money(rows.Sum(row => row.Value ?? 0))}, at the weighted average of the rates received."
@@ -275,7 +276,7 @@ public sealed partial class ProjectWindow
         AutomationProperties.SetName(list, "Purchase orders");
         AsTable(list, Column<PurchaseOrder>("Number", 1, order => order.Reference), Column<PurchaseOrder>("Date", 1.1, order => order.Date),
             Column<PurchaseOrder>("Supplier", 2.5, order => order.Supplier), Column<PurchaseOrder>("Project code", 1.4, order => order.ProjectCode),
-            Column<PurchaseOrder>("Status", 1.2, order => order.Status),
+            State<PurchaseOrder>("Status", 1.2, order => order.Status),
             Column<PurchaseOrder>("Amount (₹)", 1.3, order => MeasurementBook.Money(order.Total), true));
         page.Children.Add(list);
         page.Children.Add(Actions(Action("Open order", () =>

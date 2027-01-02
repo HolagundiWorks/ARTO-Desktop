@@ -159,7 +159,7 @@ public sealed partial class ProjectWindow
                 }
             dirty |= applied > 0;
             DrawList();
-            ReportStatus($"{applied} rate(s) applied from version {version.Number}. Rates already entered were kept.");
+            ReportStatus($"{Counted.Of(applied, "rate")} applied from version {version.Number}. Rates already entered were kept.");
         }));
 
         void Totals()
@@ -177,7 +177,7 @@ public sealed partial class ProjectWindow
                 if (!entry.Omit && Quantity(entry) is decimal quantity) proposed += TenderEvaluation.Money(rate * quantity);
             }
             total.Text = $"On tender quantities ₹{MeasurementBook.Money(comparable)} · With your changes ₹{MeasurementBook.Money(proposed)}" +
-                (unpriced > 0 ? $" · {unpriced} item(s) still need a rate" : " · All items priced");
+                (unpriced > 0 ? $" · {Counted.Of(unpriced, "item")} without a rate" : " · All items priced");
         }
 
         decimal? Quantity(BidEntry entry)
@@ -199,7 +199,7 @@ public sealed partial class ProjectWindow
                 var block = new StackPanel { Spacing = WorkspaceSpacing.Micro };
                 list.Children.Add(WorkspaceDivider());
                 list.Children.Add(block);
-                var line = new Grid { ColumnSpacing = 12 };
+                var line = new Grid { ColumnSpacing = 8 };
                 line.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
                 line.ColumnDefinitions.Add(new() { Width = new GridLength(150) });
                 var name = entry.Item is { } item ? $"{number}. {item.Code} {item.Specification}" : $"{number}. Added item: {entry.Line.Sheet.Description}";
@@ -291,7 +291,7 @@ public sealed partial class ProjectWindow
             var value = Current(DateTimeOffset.Now).Validated(tender);
             var unpriced = entries.Count(entry => entry.Item is not null && entry.Rate.Trim().Length == 0);
             var content = new StackPanel { Spacing = WorkspaceSpacing.Related };
-            content.Children.Add(Label(unpriced > 0 ? $"{unpriced} item(s) have no rate. An incomplete bid is not ranked."
+            content.Children.Add(Label(unpriced > 0 ? $"{Counted.Of(unpriced, "item")} without a rate. An incomplete bid is not ranked."
                 : "The bid file is saved for you to send to the issuer."));
             content.Children.Add(Label(Recipient(tender)));
             var confirm = new ContentDialog { XamlRoot = ShellRoot.XamlRoot, Title = "Submit this bid?", Content = content,
@@ -342,7 +342,7 @@ public sealed partial class ProjectWindow
         var template = MeasurementTemplate.Find(entry.Line.Sheet.Template);
         var formulas = entry.Rows.Any(row => row.Row.Formula.Length > 0);
         // The bottom padding keeps the horizontal scrollbar, when one is needed, clear of the last row.
-        var rows = new StackPanel { Spacing = 2, Padding = new Thickness(0, 0, 0, 16) };
+        var rows = new StackPanel { Spacing = 2, Padding = new Thickness(0, 0, 0, 8) };
         string[] titles = ["Description", "Nos", .. Enumerable.Range(0, 3).Select(index => index < template.Fields.Length
             ? $"{template.Fields[index].Label} ({template.Fields[index].Unit})" : "—"), "Formula", "Deduct", "Quantity", "Remark", ""];
         GridLength[] widths = [new(1, GridUnitType.Star), new(56), new(80), new(80), new(80), new(formulas ? 120 : 0), new(52), new(72),

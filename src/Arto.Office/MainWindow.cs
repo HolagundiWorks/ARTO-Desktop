@@ -19,8 +19,9 @@ internal sealed class MainWindow : Window
     private readonly TextBox search = new() { PlaceholderText = "Search", Width = 260 };
     private readonly TextBlock heading = new();
     private readonly Button add = new() { Content = "New", MinHeight = 24 };
-    private readonly StackPanel form = new() { Spacing = 8, Padding = new(16, 8, 16, 12), Width = 560, HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(16, 4, 16, 6) };
+    private readonly StackPanel form = new() { Spacing = 8, Padding = new(16, 8, 16, 12), HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ContentControl statusIcon = new() { IsTabStop = false, VerticalAlignment = VerticalAlignment.Top };
     private readonly ScrollViewer editor;
     private readonly Grid records = new();
     private OfficeStore? store;
@@ -40,6 +41,8 @@ internal sealed class MainWindow : Window
         AppWindow.TitleBar.PreferredTheme = Microsoft.UI.Windowing.TitleBarTheme.Light;
         AppWindow.Resize(new(1200, 780));
         editor = new ScrollViewer { Content = form, HorizontalContentAlignment = HorizontalAlignment.Left };
+        // As wide as there is room for, up to a width that is easy to read across.
+        editor.SizeChanged += (_, change) => form.Width = Math.Clamp(change.NewSize.Width, 320, 560);
         Build();
         Content = root;
         root.Loaded += async (_, _) => await Start();
@@ -50,14 +53,22 @@ internal sealed class MainWindow : Window
     private static TextBlock Text(string text, bool caption = false, bool title = false) => new()
     {
         Text = text, TextWrapping = TextWrapping.Wrap, FontFamily = (FontFamily)Resource("EstiFont"),
-        FontSize = title ? 16 : caption ? 11 : 12,
+        FontSize = Size(title ? "EstiTitleSize" : caption ? "EstiLabelSize" : "EstiBodySize"),
         FontWeight = title ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
         Foreground = (Brush)Resource(caption ? "EstiTextSecondary" : "EstiText")
     };
 
+    private void Tell(string message, Alert alert)
+    {
+        statusIcon.Content = message.Length > 0 ? AlertView.Icon(alert) : null;
+        status.Foreground = AlertView.Words(alert);
+        status.Text = message;
+        AutomationProperties.SetName(status, AlertView.Spoken(alert, message));
+    }
+
     private Button Command(string text, Action act)
     {
-        var button = new Button { Content = text, MinHeight = 24 };
+        var button = new Button { Content = text, Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0) };
         button.Click += (_, _) => Try(act);
         return button;
     }
@@ -66,13 +77,13 @@ internal sealed class MainWindow : Window
     {
         try
         {
-            status.Text = "";
+            Tell("", Alert.None);
             act();
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or IOException
             or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException or System.ComponentModel.Win32Exception)
         {
-            status.Text = error.Message;
+            Tell(error.Message, Alert.Error);
         }
     }
 
@@ -86,7 +97,7 @@ internal sealed class MainWindow : Window
         root.RowDefinitions.Add(new() { Height = GridLength.Auto });
 
         nav.Background = (Brush)Resource("EstiLayer");
-        nav.ItemsSource = new[] { Home, Billing }.Concat(new[] { OfficeStore.Filings, OfficeStore.Billables, OfficeStore.Incoming, OfficeStore.Outgoing, OfficeStore.Contracts, OfficeStore.Parties, OfficeStore.Company }
+        nav.ItemsSource = new[] { Home, Billing }.Concat(new[] { OfficeStore.Filings, OfficeStore.Billables, OfficeStore.Incoming, OfficeStore.Outgoing, OfficeStore.Contracts, OfficeStore.Parties, OfficeStore.Engineers, OfficeStore.Company }
             .Select(k => k.Title)).ToList();
         AutomationProperties.SetName(nav, "Sections");
         var credit = Text("Holagundi Works\noffice@hcworks.in\nMade in Hosapete, IN", caption: true);
@@ -101,7 +112,7 @@ internal sealed class MainWindow : Window
         header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         heading.FontFamily = (FontFamily)Resource("EstiFont");
-        heading.FontSize = 16;
+        heading.FontSize = Size("EstiTitleSize");
         heading.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         heading.Foreground = (Brush)Resource("EstiText");
         add.Style = (Style)Resource("AccentButtonStyle");
@@ -136,9 +147,15 @@ internal sealed class MainWindow : Window
         Grid.SetColumn(records, 1);
         Grid.SetRow(records, 1);
         root.Children.Add(records);
+        var told = new Grid { ColumnSpacing = 8, Margin = new(16, 4, 16, 6) };
+        told.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        told.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
+        told.Children.Add(statusIcon);
         Grid.SetColumn(status, 1);
-        Grid.SetRow(status, 2);
-        root.Children.Add(status);
+        told.Children.Add(status);
+        Grid.SetColumn(told, 1);
+        Grid.SetRow(told, 2);
+        root.Children.Add(told);
     }
 
     private async Task Start()
@@ -156,7 +173,7 @@ internal sealed class MainWindow : Window
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
             or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
         {
-            status.Text = error.Message;
+            Tell(error.Message, Alert.Error);
         }
     }
 
@@ -232,11 +249,11 @@ internal sealed class MainWindow : Window
     private static string Said(string date) =>
         DateOnly.TryParseExact(date, "yyyy-MM-dd", out var day) ? day.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) : date;
 
-    private static FrameworkElement Row(string first, string second, OfficeKind of, OfficeRecord record)
+    private static FrameworkElement Row(string first, string second, OfficeKind of, OfficeRecord record, Alert alert = Alert.None)
     {
         var row = new StackPanel { Padding = new(0, 2, 0, 2), Tag = (of, record) };
         row.Children.Add(Text(first));
-        if (second.Length > 0) row.Children.Add(Text(second, caption: true));
+        if (second.Length > 0) row.Children.Add(alert == Alert.None ? Text(second, caption: true) : AlertView.Tag(alert, second));
         AutomationProperties.SetName(row, first);
         return row;
     }
@@ -260,13 +277,19 @@ internal sealed class MainWindow : Window
         foreach (var record in found)
         {
             var (first, second) = kind == OfficeStore.Parties ? (record["name"], record["type"])
+                : kind == OfficeStore.Engineers ? (record["name"], record["designation"])
                 : kind == OfficeStore.Contracts ? ($"{record.Number}  {record["title"]}", $"{record["party"]} · {record["status"]}")
                 : kind == OfficeStore.Filings ? ($"{record["title"]} {record["period"]}".TrimEnd(), $"Due {Said(record["due"])} · {record["state"]} · {record["repeats"]}")
                 : kind == OfficeStore.Billables ? ($"{record.Number}  {record["title"]}", $"{record["party"]} · {Rupees(record["amount"])} · {record["state"]}")
                 : ($"{record.Number}  {record["subject"]}", $"{Said(record["date"])} · {record["party"]} · {record["state"]}");
-            list.Items.Add(Row(first, second, kind, record));
+            list.Items.Add(Row(first, second, kind, record, Due(kind, record)));
         }
     }
+
+    // What is overdue or due soon stands out in every list.
+    private static Alert Due(OfficeKind of, OfficeRecord record) => of == OfficeStore.Filings
+        ? record["state"] == "Due" ? Alerts.ForDue(record["due"], DateOnly.FromDateTime(DateTime.Today)) : Alerts.ForState(record["state"])
+        : Alert.None;
 
     private static string Rupees(string amount) =>
         "₹" + (decimal.TryParse(amount, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0).ToString("N2", India);
@@ -289,7 +312,7 @@ internal sealed class MainWindow : Window
             : Path.Combine(AppContext.BaseDirectory, "Billing", "ArtoBilling.exe");
         if (!File.Exists(program))
         {
-            status.Text = "Billing is not installed. Run the ARTO suite setup again.";
+            Tell("Billing is not installed. Run the ARTO suite setup again.", Alert.Error);
             return;
         }
         var company = Path.GetDirectoryName(store.Folder)!;
@@ -315,8 +338,10 @@ internal sealed class MainWindow : Window
         start.ArgumentList.Add("--company");
         start.ArgumentList.Add(company);
         using var started = Process.Start(start);
-        status.Text = "Billing is opening.";
+        Tell("Billing is opening.", Alert.Information);
     }
+
+    private static double Size(string key) => (double)Microsoft.UI.Xaml.Application.Current.Resources[key];
 
     // A GSTIN starts with the number of the state it was given in.
     private static string State(string gstin, string usual) => gstin.Length >= 2 && int.TryParse(gstin[..2], out _) ? gstin[..2] : usual;
@@ -333,8 +358,9 @@ internal sealed class MainWindow : Window
         var unbilled = items.Sum(b => decimal.TryParse(b["amount"], NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : 0);
 
         var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        Card("Filings due soon", dueSoon.Count.ToString(India), $"{dueSoon.Count(n => n.Due < today)} overdue", OfficeStore.Filings);
-        Card("To bill", Rupees(unbilled.ToString(CultureInfo.InvariantCulture)), $"{items.Count} item(s)", OfficeStore.Billables);
+        Card("Filings due soon", dueSoon.Count.ToString(India), $"{dueSoon.Count(n => n.Due < today)} overdue", OfficeStore.Filings,
+            dueSoon.Any(n => n.Due < today) ? Alert.Error : dueSoon.Count > 0 ? Alert.Warning : Alert.None);
+        Card("To bill", Rupees(unbilled.ToString(CultureInfo.InvariantCulture)), Counted.Of(items.Count, "item"), OfficeStore.Billables);
         Card("Active contracts", store.All(OfficeStore.Contracts).Count(c => c["status"] == "Active").ToString(India),
             $"{notices.Count(n => n.Kind == OfficeStore.Contracts.Name)} ending or ended", OfficeStore.Contracts);
         Card("Letters to follow up", notices.Count(n => n.Kind == OfficeStore.Incoming.Name || n.Kind == OfficeStore.Outgoing.Name).ToString(India),
@@ -356,15 +382,15 @@ internal sealed class MainWindow : Window
         {
             if (!DateOnly.TryParseExact(due, "yyyy-MM-dd", out var day)) return "";
             var left = day.DayNumber - today.DayNumber;
-            return left < 0 ? $" · {-left} day(s) overdue" : left == 0 ? " · today" : $" · in {left} day(s)";
+            return left < 0 ? $" · {Counted.Of(-left, "day")} overdue" : left == 0 ? " · today" : $" · in {Counted.Of(left, "day")}";
         }
 
-        void Card(string label, string figure, string note, OfficeKind of)
+        void Card(string label, string figure, string note, OfficeKind of, Alert alert = Alert.None)
         {
             var inside = new StackPanel { MinWidth = 160 };
             inside.Children.Add(Text(label, caption: true));
             inside.Children.Add(Text(figure, title: true));
-            inside.Children.Add(Text(note, caption: true));
+            inside.Children.Add(alert == Alert.None ? Text(note, caption: true) : AlertView.Tag(alert, note));
             var card = new Button { Content = inside, Padding = new(8), HorizontalContentAlignment = HorizontalAlignment.Left };
             AutomationProperties.SetName(card, label);
             card.Click += (_, _) => nav.SelectedItem = of.Title;
@@ -383,7 +409,7 @@ internal sealed class MainWindow : Window
             {
                 var row = new Button
                 {
-                    Content = Row(first, second, of, record), HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Content = Row(first, second, of, record, Due(of, record)), HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Left
                 };
                 AutomationProperties.SetName(row, first);
@@ -399,8 +425,11 @@ internal sealed class MainWindow : Window
         if (store is null) return;
         form.Children.Clear();
         if (record?.Number.Length > 0) form.Children.Add(Text(record.Number, title: true));
-        if (of == OfficeStore.Company) form.Children.Add(Text("The same details as ARTO's Company profile. A change here is a change there.", caption: true));
-        if (of == OfficeStore.Parties) form.Children.Add(Text("Clients and contractors are the ones listed in ARTO. The others are kept here.", caption: true));
+        if (of == OfficeStore.Company) form.Children.Add(Text("ARTO puts these details on its drawings, tenders and reports. Bank and TAN stay in ARTO Office.", caption: true));
+        if (of == OfficeStore.Parties) form.Children.Add(Text("ARTO chooses a project's client, contractor and third parties from this list.", caption: true));
+        if (of == OfficeStore.Engineers) form.Children.Add(Text("ARTO chooses who prepared and who checked a project from this list.", caption: true));
+        var onlyFor = new List<(FrameworkElement Control, string Type)>();
+        ComboBox? type = null;
         var read = new Dictionary<string, Func<string>>();
         foreach (var field in of.Fields)
         {
@@ -412,7 +441,9 @@ internal sealed class MainWindow : Window
                 choice.SelectedItem = value.Length > 0 ? value : field.Key is "status" or "state" or "channel" or "repeats" ? field.Choices[0] : null;
                 read[field.Key] = () => choice.SelectedItem as string ?? "";
                 form.Children.Add(choice);
+                if (field.Key == "type") type = choice;
             }
+            else if (field.Kind == OfficeFieldKind.Logo) LogoField(field, value, read);
             else if (field.Kind is OfficeFieldKind.Party or OfficeFieldKind.Project)
             {
                 var names = field.Kind == OfficeFieldKind.Project ? store.Projects()
@@ -440,10 +471,15 @@ internal sealed class MainWindow : Window
                 };
                 if (field.Key == "date" && record is null) box.Text = DateTime.Today.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
                 // A text box breaks lines with a return alone.
-                read[field.Key] = () => box.Text.Replace("\r\n", "\n").Replace('\r', '\n');
+                read[field.Key] = () => box.Visibility == Visibility.Collapsed ? "" : box.Text.Replace("\r\n", "\n").Replace('\r', '\n');
                 form.Children.Add(box);
+                if (field.For.Length > 0) onlyFor.Add((box, field.For));
             }
         }
+        // A field that only one type has shows once that type is chosen.
+        void Fit() { foreach (var (control, name) in onlyFor) control.Visibility = type?.SelectedItem as string == name ? Visibility.Visible : Visibility.Collapsed; }
+        if (type is not null) type.SelectionChanged += (_, _) => Fit();
+        Fit();
         var save = Command("Save", () =>
         {
             var saved = store.Save(of, record?.Id ?? "", read.ToDictionary(r => r.Key, r => r.Value()));
@@ -453,17 +489,61 @@ internal sealed class MainWindow : Window
                 list.SelectedItem = list.Items.OfType<FrameworkElement>().FirstOrDefault(i => i.Tag is (OfficeKind, OfficeRecord r) && r.Id == saved.Id);
             }
             Edit(of, saved);
-            status.Text = saved.Number.Length > 0 ? $"Saved as {saved.Number}." : "Saved.";
+            Tell(saved.Number.Length > 0 ? $"Saved as {saved.Number}." : "Saved.", Alert.Success);
         });
         save.Style = (Style)Resource("AccentButtonStyle");
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new(0, 8, 0, 0) };
         actions.Children.Add(save);
         form.Children.Add(actions);
+        if (of == OfficeStore.Engineers && record is not null) actions.Children.Add(Command("Remove…", () => _ = Remove(record)));
         if (record is null || record.Number.Length == 0) return;
 
         actions.Children.Add(Command("Attach file…", () => _ = Attach(of, record)));
         foreach (var file in store.Attachments(record))
             form.Children.Add(new HyperlinkButton { Content = Path.GetFileName(file), Padding = new(0) }.Opening(file, this));
+    }
+
+    private void LogoField(OfficeField field, string value, Dictionary<string, Func<string>> read)
+    {
+        var kept = value;
+        var shown = new ContentControl { IsTabStop = false };
+        void Draw()
+        {
+            shown.Content = store!.LogoPath(kept) is { } path
+                ? new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(path)), MaxHeight = 96, MaxWidth = 240, HorizontalAlignment = HorizontalAlignment.Left }
+                : Text("None. A PNG or JPEG of up to 2 MB.", caption: true);
+        }
+        Draw();
+        read[field.Key] = () => kept;
+        var choose = Command("Choose logo…", () => _ = Choose());
+        var clear = Command("Remove logo", () => { kept = ""; Draw(); });
+        form.Children.Add(Text(field.Label));
+        form.Children.Add(shown);
+        form.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { choose, clear } });
+
+        async Task Choose()
+        {
+            var picker = new FileOpenPicker(AppWindow.Id);
+            foreach (var extension in new[] { ".png", ".jpg", ".jpeg" }) picker.FileTypeFilter.Add(extension);
+            if (await picker.PickSingleFileAsync() is { } picked) Try(() => { kept = store!.ImportLogo(picked.Path); Draw(); });
+        }
+    }
+
+    private async Task Remove(OfficeRecord engineer)
+    {
+        var ask = new ContentDialog
+        {
+            Title = $"Remove {engineer["name"]}?", Content = "Projects keep the details they already saved.", PrimaryButtonText = "Remove",
+            CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close, XamlRoot = root.XamlRoot
+        };
+        if (await ask.ShowAsync() != ContentDialogResult.Primary) return;
+        Try(() =>
+        {
+            store!.RemoveEngineer(engineer.Id);
+            form.Children.Clear();
+            Fill();
+            Tell("Removed.", Alert.Success);
+        });
     }
 
     private async Task Attach(OfficeKind of, OfficeRecord record)

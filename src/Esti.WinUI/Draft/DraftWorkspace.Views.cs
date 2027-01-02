@@ -2,72 +2,21 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using static Arto.Cad.ViewTabs;
 
 namespace Arto.Cad;
 
 internal sealed partial class DraftWorkspace
 {
-    private const double Flare = 8;
     private static readonly string[] Offered = ["Ground"];
 
-    // Neighbours share the room their curves take.
-    private readonly StackPanel disciplineTabs = new() { Orientation = Orientation.Horizontal, Spacing = -Flare };
-    private readonly StackPanel levelTabs = new() { Orientation = Orientation.Horizontal, Spacing = -Flare };
+    private readonly StackPanel disciplineTabs = Row();
+    private readonly StackPanel levelTabs = Row();
     private readonly ToggleButton trace = Marked.Bold(new ToggleButton { Height = 24, MinHeight = 24, MinWidth = 0, Padding = new(8, 0, 8, 0) });
     private Button? notesTab, editLevels;
     private string levelsShown = "-";
     // What the Trace button brings back: the floor and the discipline last chosen.
     private string traceFloor = "", traceDiscipline = "";
-
-    /// <param name="above">Over the drawing, standing on its upper edge; otherwise hanging from its lower edge.</param>
-    private static T Shaped<T>(T tab, bool above) where T : Control
-    {
-        tab.CornerRadius = above ? new(8, 8, 0, 0) : new(0, 0, 8, 8);
-        tab.BorderThickness = new(0);
-        tab.FontSize = TextSizes.Body;
-        tab.VerticalAlignment = above ? VerticalAlignment.Bottom : VerticalAlignment.Top;
-        tab.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("ms-appx:///LevelTab.xaml") });
-        return tab;
-    }
-
-    /// <summary>A tab between the two curves that carry the drawing's surface into it, as on a browser's tabs.</summary>
-    private static Grid ViewTab(string text, string name, bool above, Action run)
-    {
-        var tab = Marked.Bold(Shaped(new ToggleButton { Content = text, Tag = name, Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0) }, above));
-        AutomationProperties.SetName(tab, text);
-        tab.Click += (_, _) => run();
-
-        var holder = new Grid();
-        foreach (var width in new[] { new GridLength(Flare), GridLength.Auto, new GridLength(Flare) })
-            holder.ColumnDefinitions.Add(new() { Width = width });
-        string[] curves = above
-            ? ["M 0,8 L 8,8 L 8,0 A 8,8 0 0 1 0,8 Z", "M 8,8 L 0,8 L 0,0 A 8,8 0 0 0 8,8 Z"]
-            : ["M 0,0 L 8,0 L 8,8 A 8,8 0 0 0 0,0 Z", "M 8,0 L 0,0 L 0,8 A 8,8 0 0 1 8,0 Z"];
-        for (var i = 0; i < 2; i++)
-        {
-            var curve = (Microsoft.UI.Xaml.Shapes.Path)Microsoft.UI.Xaml.Markup.XamlReader.Load(
-                $"<Path xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Data=\"{curves[i]}\" " +
-                $"Fill=\"{{ThemeResource EstiBackground}}\" VerticalAlignment=\"{(above ? "Bottom" : "Top")}\" />");
-            Grid.SetColumn(curve, i * 2);
-            holder.Children.Add(curve);
-        }
-        Grid.SetColumn(tab, 1);
-        holder.Children.Add(tab);
-        return holder;
-    }
-
-    private static void Open(StackPanel tabs, string name)
-    {
-        foreach (var holder in tabs.Children.OfType<Grid>())
-        {
-            var tab = holder.Children.OfType<ToggleButton>().Single();
-            var open = ((string)tab.Tag).Equals(name, StringComparison.OrdinalIgnoreCase);
-            tab.IsChecked = open;
-            foreach (var curve in holder.Children.OfType<Microsoft.UI.Xaml.Shapes.Path>())
-                curve.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            Canvas.SetZIndex(holder, open ? 1 : 0);
-        }
-    }
 
     /// <summary>The discipline tabs over the drawing and the level tabs under it, as the drawing now stands.</summary>
     private void RefreshViews()
@@ -93,6 +42,7 @@ internal sealed partial class DraftWorkspace
         var under = new[] { drawing.TraceLevel, drawing.TraceTab }.Where(t => t.Length > 0).ToArray();
         trace.IsChecked = under.Length > 0;
         trace.Content = Icons.Label("layers", under.Length == 0 ? "Trace" : $"Trace: {string.Join(" + ", under)}");
+        settingsBar.Shorten();
 
         // Floors from the lowest up, then the sections and elevations in the order they were made.
         var levels = drawing.Levels.Where(l => Levels.IsFloor(l.Name)).OrderBy(l => l.Elevation)
@@ -115,7 +65,7 @@ internal sealed partial class DraftWorkspace
             levelTabs.Children.Add(ViewTab("Centre lines", Levels.Centre, false, () => ShowLevel(Levels.Centre)));
             foreach (var name in names.Where(Levels.IsFloor)) levelTabs.Children.Add(ViewTab(name, name, false, () => ShowLevel(name)));
             editLevels = Shaped(new Button { Content = "Edit levels…", Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0), Margin = new(Flare, 0, 0, 0) }, false);
-            editLevels.Click += (_, _) => ProjectDetails("Levels");
+            editLevels.Click += (_, _) => editProject("levels");
             levelTabs.Children.Add(editLevels);
             foreach (var name in names.Where(Levels.IsView)) levelTabs.Children.Add(ViewTab(name, name, false, () => ShowLevel(name)));
         }

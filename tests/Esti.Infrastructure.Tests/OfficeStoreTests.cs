@@ -166,4 +166,59 @@ public sealed class OfficeStoreTests : IDisposable
         People().Update(p => p with { Clients = [p.Clients[0]] });
         Assert.Equal(["A client", "A vendor", "Wrong GSTIN"], Store().All(OfficeStore.Parties).Select(p => p["name"]));
     }
+
+    [Fact]
+    public void Everyone_arto_chooses_from_is_kept_in_the_company_directory()
+    {
+        var store = Store();
+        Dictionary<string, string> Party(string name, string type) => new() { ["name"] = name, ["type"] = type, ["phone"] = "1" };
+        var consultant = store.Save(OfficeStore.Parties, "", Party("A consultant", "Consultant"));
+        store.Save(OfficeStore.Parties, "", new Dictionary<string, string>(Party("A builder", "Contractor")) { ["class"] = "Class 1", ["until"] = "31-03-2028" });
+        var engineer = store.Save(OfficeStore.Engineers, "", new Dictionary<string, string> { ["name"] = "An engineer", ["designation"] = "Architect" });
+
+        var profile = People().Read();
+        Assert.Equal("Consultant", Assert.Single(profile.ThirdParties).Type);
+        Assert.Equal(("Class 1", "2028-03-31"), (profile.Contractors[0].RegistrationClass, profile.Contractors[0].RegistrationValidUntil));
+        Assert.Equal(["Contractor", "Consultant"], profile.ProjectParties().Select(item => item.Type));
+        Assert.Equal("Architect", profile.FindEngineer("An engineer")!.Designation);
+
+        // A consultant may become a vendor, which is the same list, but not a client.
+        store.Save(OfficeStore.Parties, consultant.Id, Party("A consultant", "Vendor"));
+        Assert.Equal("Vendor", Assert.Single(People().Read().ThirdParties).Type);
+        Assert.Throws<ArgumentException>(() => store.Save(OfficeStore.Parties, consultant.Id, Party("A consultant", "Client")));
+        store.RemoveEngineer(engineer.Id);
+        Assert.Empty(store.All(OfficeStore.Engineers));
+    }
+
+    [Fact]
+    public void A_project_follows_the_directory_and_keeps_what_it_does_not_list()
+    {
+        var people = People();
+        people.Save(new(new("Sample Studio"), [], [new("A client", Address: "Old road") { Id = "c1" }], [new("A builder", Phone: "1") { Id = "b1" }])
+        {
+            ThirdParties = [new("A consultant", Phone: "1") { Id = "t1", Type = "Consultant" }]
+        });
+        var made = people.WithParties(new Esti.Domain.ProjectDetails("P1", "House", "", "a client")
+        {
+            Profile = new()
+            {
+                Contractor = "A builder", ClientContact = "Typed",
+                ThirdParties = [new("", "A consultant", new("", "", "", "", "", "")), new("Vendor", "Not listed", new("", "", "", "9", "", ""))]
+            }
+        }.Validated());
+        Assert.Equal(("A client", "Old road", "Typed"), (made.Client, made.Profile.ClientAddress, made.Profile.ClientContact));
+        Assert.Equal("1", made.Profile.ContractorDirectoryDetails!.Phone);
+        Assert.Equal([("Consultant", "1"), ("Vendor", "9")], made.Profile.ThirdParties!.Select(item => (item.Type, item.Details.Phone)));
+        Assert.Equal(made, people.WithParties(made));
+
+        people.Update(now => now with
+        {
+            Clients = [now.Clients[0] with { Name = "Renamed client", Address = "New road" }],
+            Contractors = [now.Contractors[0] with { Name = "Renamed builder", Phone = "2" }]
+        });
+        var later = people.WithParties(made);
+        Assert.Equal(("Renamed client", "New road"), (later.Client, later.Profile.ClientAddress));
+        // Agreements and bills are under the contractor's earlier name.
+        Assert.Equal(("A builder", "2"), (later.Profile.Contractor, later.Profile.ContractorDirectoryDetails!.Phone));
+    }
 }

@@ -50,9 +50,9 @@ public sealed partial class ProjectWindow
             }
             switch (node)
             {
+                case PageTabs tabs: foreach (var section in tabs.Sections) Walk(section); break;
                 case Panel panel: foreach (var child in panel.Children) Walk(child); break;
                 case Border { Child: { } child }: Walk(child); break;
-                case TabView tabs: foreach (var tab in tabs.TabItems.OfType<DependencyObject>()) Walk(tab); break;
                 case ContentControl { Content: DependencyObject child }: Walk(child); break;
                 case ItemsControl items: foreach (var item in items.Items.OfType<DependencyObject>()) Walk(item); break;
             }

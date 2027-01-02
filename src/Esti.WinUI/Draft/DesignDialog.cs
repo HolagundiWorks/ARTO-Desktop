@@ -73,7 +73,7 @@ internal static class DesignDialog
             catch (Exception exception) when (exception is InvalidOperationException or ArgumentException) { remarks.Text = exception.Message; }
         }
 
-        var form = new Grid { ColumnSpacing = 12, RowSpacing = 4, Padding = new(0, 0, 12, 0) };
+        var form = new Grid { ColumnSpacing = 8, RowSpacing = 4, Padding = new(0, 0, 12, 0) };
         form.ColumnDefinitions.Add(new() { Width = new(190) });
         form.ColumnDefinitions.Add(new() { Width = new(110) });
         // The mark first, as it names what is made.
@@ -109,7 +109,7 @@ internal static class DesignDialog
         side.Children.Add(picture);
         side.Children.Add(summary);
         side.Children.Add(remarks);
-        var page = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
+        var page = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         page.Children.Add(new ScrollViewer { Content = form, MaxHeight = 520 });
         page.Children.Add(side);
         var title = design.Name[..1] + design.Name[1..].ToLowerInvariant();

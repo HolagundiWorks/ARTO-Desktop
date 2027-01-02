@@ -76,12 +76,11 @@ public sealed partial class ProjectWindow
     {
         if (project is not { } current || projectPath is not { } path) return;
 
-        var page = Show("project-zoning", "Project zoning", ProjectBreadcrumbs());
+        Show("project-zoning", "Project zoning", ProjectBreadcrumbs());
         var stored = current.Details.Profile;
         var authority = SummaryRow("Planning authority", AuthorityName(stored.ZoningAuthority));
-        // The zoning form scrolls by itself, so the page heading stays above it.
-        var heading = (StackPanel)page.Children[0];
-        page.Children.Remove(heading);
+        // The zoning form scrolls by itself, so the authority stays above it.
+        var heading = new StackPanel { Spacing = WorkspaceSpacing.Related };
         heading.Children.Add(authority);
         heading.Margin = new Microsoft.UI.Xaml.Thickness(WorkspaceSpacing.Padding, WorkspaceSpacing.Padding, WorkspaceSpacing.Padding, 0);
         var layout = new Grid { Children = { heading } };
@@ -108,7 +107,7 @@ public sealed partial class ProjectWindow
             var compact = edit.Padding;
             CarbonButtons.Apply(edit, CarbonButtons.Kind.Tertiary);
             edit.Padding = compact;
-            AddTopBar(heading, [edit]);
+            AddTopBar([edit]);
         }
         Grid.SetRow(view, 1);
         layout.Children.Add(view);

@@ -283,7 +283,7 @@ public sealed partial class Mcp(Func<Session> session, SkiaSharp.SKTypeface? fon
                     tabs = Disciplines.Tabs.Where(t => t.Layer.Length > 0).Select(t => new { t.Name, t.Title, drawsOn = t.Layer }),
                     layers = drawing.Layers.Select(l => new { l.Name, use = LayerUse.GetValueOrDefault(l.Name), l.Color, l.Visible, l.Locked, l.LineType, lineWeightMm = l.Weight, objects = drawing.Entities.Count(e => e.Layer == l.Name) }),
                     blocks = drawing.Blocks.Keys.Where(n => !n.StartsWith('*')),
-                    mode = current.MeasureOnly ? "Estimation: the drawing can only be measured. Ask the user to switch to Drafting for any change." : "Drafting",
+                    mode = current.MeasureOnly ? "QS (quantity surveying): the drawing can only be measured. Ask the user to switch to Draft for any change." : "Draft",
                     objects = drawing.Entities.Count,
                     extents = points.Count == 0 ? null : new[] { points.Min(p => p.X), points.Min(p => p.Y), points.Max(p => p.X), points.Max(p => p.Y) },
                     userSelection = current.Selection,

@@ -66,7 +66,7 @@ internal sealed partial class DraftWorkspace
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException
             or System.Runtime.InteropServices.COMException)
         {
-            session.Say(exception is ArgumentException ? exception.Message : $"Could not read {name}. {exception.Message}");
+            session.Problem(exception is ArgumentException ? exception.Message : $"Could not read {name}. {exception.Message}");
         }
     }
 
@@ -134,7 +134,7 @@ internal sealed partial class DraftWorkspace
         }
         catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
         {
-            session.Say($"Windows did not hand over what was pasted or dropped. {exception.Message}");
+            session.Problem($"Windows did not hand over what was pasted or dropped. {exception.Message}");
             Refresh();
         }
     }

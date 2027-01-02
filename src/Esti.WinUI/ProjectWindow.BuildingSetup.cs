@@ -1,5 +1,6 @@
 using System.Globalization;
 using Esti.Domain;
+using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -47,7 +48,7 @@ public sealed partial class ProjectWindow
             {
                 var heights = building.Resolve(setup.Datum);
                 var levelPanel = WorkspaceSection("Level section");
-                AddEditAction(levelPanel, "Edit building levels", buildings.TabItems.Count);
+                AddEditAction(levelPanel, "Edit building levels", buildings.Sections.Count);
                 if (building.Levels.Count == 0) levelPanel.Children.Add(Label("No saved levels."));
                 else levelPanel.Children.Add(Label("Offsets from the project datum. Diagram not to scale."));
                 foreach (var level in building.Levels.OrderByDescending(level => heights[level.Id]))
@@ -56,9 +57,9 @@ public sealed partial class ProjectWindow
                     var lintelHeight = level.IsDatumMarker ? null : level.LintelHeight ?? setup.DefaultLintelHeight;
                     levelPanel.Children.Add(LevelLine(level.Name, offset, level.LevelNumber == 0, lintelHeight));
                 }
-                buildings.TabItems.Add(new TabViewItem { Header = building.Name, Content = SectionLayout(levelPanel), IsClosable = false });
+                buildings.Add(building.Name, SectionLayout(levelPanel));
             }
-            buildings.SelectedIndex = Math.Min(selectedTab, buildings.TabItems.Count - 1);
+            buildings.SelectedIndex = Math.Min(selectedTab, buildings.Sections.Count - 1);
             return;
         }
 
@@ -112,12 +113,12 @@ public sealed partial class ProjectWindow
         ArrangeDatum();
         var readBuildings = new List<Func<BuildingLevels>>();
         foreach (var building in setup.Buildings) AddBuilding(building);
-        buildings.SelectedIndex = Math.Min(selectedTab, buildings.TabItems.Count - 1);
+        buildings.SelectedIndex = Math.Min(selectedTab, buildings.Sections.Count - 1);
         dirty = false;
         page.Children.Add(Actions(Action("Add building", () =>
         {
             AddBuilding(new BuildingLevels(Guid.NewGuid().ToString("N"), "", []));
-            buildings.SelectedIndex = buildings.TabItems.Count - 1;
+            buildings.SelectedIndex = buildings.Sections.Count - 1;
             dirty = true;
             return Task.CompletedTask;
         })));
@@ -133,6 +134,7 @@ public sealed partial class ProjectWindow
                 { DatumLevels = references, DefaultLintelHeight = OptionalMetres(lintel.Text),
                     DefaultSlabThickness = OptionalMetres(slab.Text), DefaultFootingDepth = OptionalMetres(footing.Text) };
             value.Validated();
+            CheckDrawnLevels(owner, savedSetup, value);
             project = workbook.Save(path, owner with { Details = owner.Details with
                 { Profile = owner.Details.Profile with { BuildingSetup = value } } });
             ShowBuildingSetup(selectedTab: buildings.SelectedIndex);
@@ -174,14 +176,10 @@ public sealed partial class ProjectWindow
         {
             var panel = WorkspaceSection("Floor setup");
             var rows = WorkspaceSection("Level details");
-            var levelTabs = WorkspaceTabs("Floor setup and level details",
-                ("Floor setup", SectionLayout(panel)), ("Level details", SectionLayout(rows)));
-            var fallback = $"Building {buildings.TabItems.Count}";
-            var tab = new TabViewItem { Header = string.IsNullOrWhiteSpace(building.Name) ? fallback : building.Name,
-                Content = levelTabs, IsClosable = false };
-            buildings.TabItems.Add(tab);
+            var fallback = $"Building {buildings.Sections.Count}";
+            var rename = buildings.Add(string.IsNullOrWhiteSpace(building.Name) ? fallback : building.Name, SectionLayout(panel, rows));
             var name = Field(panel, "Building name", building.Name);
-            name.TextChanged += (_, _) => tab.Header = string.IsNullOrWhiteSpace(name.Text) ? fallback : name.Text.Trim();
+            name.TextChanged += (_, _) => rename(string.IsNullOrWhiteSpace(name.Text) ? fallback : name.Text.Trim());
             var savedPlinth = (setup.DatumLevels?.Plinth ?? setup.Datum) - setup.Datum;
             var counts = FormFields(panel);
             var above = Field(counts, "Floors above plinth", building.Levels.Count(level =>
@@ -266,20 +264,24 @@ public sealed partial class ProjectWindow
                 {
                     var prior = matches.GetValueOrDefault(level.Number) ??
                         old.FirstOrDefault(field => field.Level.LevelNumber == level.Number && used.Add(field.Level.Id));
-                    return new BuildingLevel(prior?.Level.Id ?? Guid.NewGuid().ToString("N"), $"LVL {level.Number}", level.Offset, null)
+                    // A level already there at that height, such as a floor that came with a drawing, becomes the numbered one and keeps its name.
+                    prior ??= fields.FirstOrDefault(field => field.Level.LevelNumber is null && field.Level.ReferenceLevelId is null &&
+                        TryMetres(field.Offset.Text, out var at) && at == level.Offset && used.Add(field.Level.Id));
+                    var named = prior?.Name?.Text.Trim() ?? prior?.Level.Name ?? "";
+                    return new BuildingLevel(prior?.Level.Id ?? Guid.NewGuid().ToString("N"),
+                        named.Length == 0 || named.StartsWith("LVL ", StringComparison.Ordinal) ? $"LVL {level.Number}" : named, level.Offset, null)
                         { LevelNumber = level.Number, LintelHeight = level.LintelHeight, IsDatumMarker = level.IsDatumMarker };
                 }).ToArray();
                 var protectedIds = ReferencedLevels(building.Id);
                 protectedIds.UnionWith(fields.Select(field => (field.Reference?.SelectedItem as LevelReference)?.Id).OfType<string>());
                 if (old.Any(field => !used.Contains(field.Level.Id) && protectedIds.Contains(field.Level.Id)))
                     throw new ArgumentException("A level outside the requested range is still used by existing project records.");
-                fields.RemoveAll(field => field.Level.LevelNumber is not null);
+                fields.RemoveAll(field => field.Level.LevelNumber is not null || used.Contains(field.Level.Id));
                 foreach (var level in replacements) AddLevel(level);
                 appliedAbove = upper;
                 appliedBelow = lower;
                 levelOrigin = newOrigin;
                 ArrangeLevels();
-                levelTabs.SelectedIndex = 1;
                 dirty = true;
                 return Task.CompletedTask;
             })));
@@ -369,6 +371,23 @@ public sealed partial class ProjectWindow
         static string Format(decimal? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "";
         static string ElevationText(decimal elevation, decimal reference) =>
             $"{elevation:0.00} m surveyed · {elevation - reference:+0.00;-0.00;±0.00} m from datum";
+    }
+
+    /// <summary>
+    /// The levels also name the project's drawings. They must be levels a drawing can take, and one that has been drawn
+    /// keeps its name, because its files carry it.
+    /// </summary>
+    private static void CheckDrawnLevels(Project owner, BuildingSetup? before, BuildingSetup after)
+    {
+        var building = after.Buildings.FirstOrDefault(item => item.Levels.Count > 0);
+        if (building?.DrawingProblem(after.Datum, after.DefaultSlabThickness) is { } problem) throw new ArgumentException(problem);
+        if (owner.Details.Profile.Sync is not { } link || ProjectFolders.DrawingFolder(owner) is not { } folder || !Directory.Exists(folder)) return;
+        var kept = (building?.Levels ?? []).Where(level => !level.IsDatumMarker).Select(level => BuildingLevel.DrawingName(level.Name))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var name = Path.GetFileNameWithoutExtension(link.File);
+        foreach (var level in before?.Buildings.FirstOrDefault(item => item.Levels.Count > 0)?.Levels ?? [])
+            if (BuildingLevel.DrawingName(level.Name) is var drawn && !kept.Contains(drawn) && Arto.Cad.DrawingSet.HasFloor(folder, name, drawn))
+                throw new ArgumentException($"{level.Name} has drawings, so it keeps its name and cannot be removed. Its height can be changed.");
     }
 
     private static Grid LevelLine(string name, decimal offset, bool isDatum, decimal? lintel = null)

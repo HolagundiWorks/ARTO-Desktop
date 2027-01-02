@@ -14,6 +14,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Page Include="../Esti.UI.Carbon/Carbon.WinUI.xaml" Link="Carbon.WinUI.xaml" />
+    <Compile Include="../Esti.UI.Carbon/WorkspaceSpacing.cs" Link="WorkspaceSpacing.cs" />
+    <Compile Include="../Esti.UI.Carbon/AlertView.cs" Link="AlertView.cs" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <ProjectReference Include="../Esti.Infrastructure/Esti.Infrastructure.csproj" />
     <ProjectReference Include="../Arto.Billing.Core/Arto.Billing.Core.csproj" />
