@@ -25,7 +25,7 @@ internal sealed partial class DraftWorkspace
                 session.Say("Save the drawing first; its database is made beside it.");
                 return;
             }
-            var file = projectDatabase ?? throw new InvalidOperationException("Choose a project in ARTO Launcher.");
+            var file = projectDatabase ?? throw new InvalidOperationException("Open a project first.");
             var link = ProjectFile.Remember(path, file);
             if (session.Drawing.Info.GetValueOrDefault(LinkKey, "") != link)
                 session.Change(drawing =>
@@ -69,7 +69,6 @@ internal sealed partial class DraftWorkspace
             }
         };
         syncTimer.Start();
-        owner.Closed += (_, _) => syncTimer.Stop();
     }
 
     private bool KeepInStep(bool always)
@@ -89,14 +88,14 @@ internal sealed partial class DraftWorkspace
         if (projectDatabase is not null) SyncProject();
     }
 
-    /// <summary>Only the folder selected by Launcher may supply the drawing and its database.</summary>
+    /// <summary>Only the open project's folder may supply the drawing and its database.</summary>
     private async Task OpenFolder(string folder)
     {
         try
         {
             folder = System.IO.Path.GetFullPath(folder);
             var databases = Directory.GetFiles(folder, "*" + SharedDatabase.Extension);
-            if (databases.Length != 1) throw new InvalidOperationException("The project must have one drawing database. Check the project in ARTO Launcher.");
+            if (databases.Length != 1) throw new InvalidOperationException("The project must have one drawing database. Check the project folder.");
             projectDatabase = databases[0];
             var name = Path.GetFileNameWithoutExtension(projectDatabase);
             var plan = DrawingSet.ProjectPlan(folder, name);

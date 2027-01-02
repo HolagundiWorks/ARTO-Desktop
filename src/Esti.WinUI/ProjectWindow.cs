@@ -75,6 +75,7 @@ public sealed partial class ProjectWindow : Window
         AppWindow.Closing += GuardClose;
         Closed += (_, _) => { sorReference?.Close(); takeoff?.Close(); };
         Closed += (_, _) => StopSharing();
+        Closed += (_, _) => Release();
         Status.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => AnnounceStatus());
         OpenStartingCompany();
         ShowHome();
@@ -308,7 +309,7 @@ public sealed partial class ProjectWindow : Window
             {
                 RequireAdministrator();
                 if (section == "database") ShowDatabase();
-                else if (section == "users") ShowUsers();
+                else if (section == "users") { if (IsClient) _ = Run(ShowServerUsers); else ShowUsers(); }
                 else ShowSharing();
             }
             else if (section == "office-server") ShowOfficeServer();
@@ -363,14 +364,17 @@ public sealed partial class ProjectWindow : Window
 
     private async Task ChooseProject(bool inspection)
     {
-        if (Launched)
+        if (IsClient)
         {
-            StartLauncher();
+            await ShowServerDesk();
             return;
         }
-        if (!await CanLeave()) return;
-        var file = await PickOpen(ProjectExtension);
-        if (file is not null) Open(file, inspection);
+        if (!await CanLeaveProject()) return;
+        // The database of a folder of drawings that has no project file yet can be taken in too.
+        var file = IsBuilder || inspection ? await PickOpen(ProjectExtension) : await PickOpen(ProjectExtension, ProjectSync.Extension);
+        if (file is null) return;
+        if (Path.GetExtension(file).Equals(ProjectSync.Extension, StringComparison.OrdinalIgnoreCase)) file = Desk.Add(file);
+        Open(file, inspection);
     }
 
     internal async void OpenFromShell(string file)
@@ -385,6 +389,7 @@ public sealed partial class ProjectWindow : Window
 
     private void Open(string file, bool inspection, RecentProject? recent = null)
     {
+        DropDraft();
         var snapshot = workbook.OpenReadOnly(file);
         if (recent is not null && snapshot.Project.Id != recent.ProjectId)
             throw new InvalidDataException("The selected file belongs to a different project.");
@@ -406,27 +411,38 @@ public sealed partial class ProjectWindow : Window
         project = fileReadOnly ? snapshot.Project : workbook.Open(file);
         projectPath = file;
         readOnly = fileReadOnly;
+        // A project only read is not marked, and the one before it is let go.
+        if (fileReadOnly) Release();
+        var holder = fileReadOnly ? "" : Claim(file);
         ShowDashboard();
         Status.Text = $"Opened{(readOnly ? " read-only" : "")} · {file}";
         if (checkpointFailed) Status.Text += " · Recovery copy failed. Use Create backup.";
+        if (holder.Length > 0) Status.Text += $" · {holder} also has it open.";
         ReportPendingCadPush();
         KeepInStep(false);
         if (project.Details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase))
             RecordCommittedNumber(NumberedEntity.Project, project.Details.Number, project.Id);
         history.Record(new RecentProject(file, project.Id, project.Details.Name), recent?.Path);
-        // A project opened for inspection does not join the company.
-        if (!inspection) company.Add(file);
+        // A project opened for inspection does not join the company, and a server's project stays the server's.
+        if (!inspection && !IsClient) company.Add(file);
     }
 
     private async Task CreateProject()
     {
-        if (Launched)
+        // A client PC makes projects on its server, so it connects first.
+        if (IsClient && remote is null)
         {
-            StartLauncher();
+            await ShowServerDesk();
             return;
         }
         RequireRole(UserRole.Estimator, "create projects");
-        if (!await CanLeave()) return;
+        if (!await CanLeaveProject()) return;
+        // ARTO's projects have a folder and drawings; COBIT's are single files.
+        if (!IsBuilder)
+        {
+            await NewProjectFolder();
+            return;
+        }
         var details = new ProjectDetails("", "", "", "");
         // A builder is the contractor on their own projects.
         if (IsBuilder) details = details with { Profile = details.Profile with { Contractor = office.Read().Company.Name } };
@@ -447,7 +463,7 @@ public sealed partial class ProjectWindow : Window
             }, true));
             var files = DetailCard("Project file", out var filesCard);
             files.Children.Add(Command("Create backup…", BackupProject));
-            if (!readOnly && !Launched) files.Children.Add(Command("Save project as…", DuplicateProject));
+            if (!readOnly) files.Children.Add(Command("Save project as…", DuplicateProject));
             files.Children.Add(Command("Close project", CloseProject));
             var exchange = DetailCard("Import and export", out var exchangeCard);
             var sync = SyncSection();
@@ -803,22 +819,19 @@ public sealed partial class ProjectWindow : Window
         InvokeShortcut(args, HasWorkbook || SaveEditor is not null, CloseProject);
     private async void CloseProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
-        // The window was opened for this project, so closing the project closes it.
-        if (Launched)
-        {
-            await CloseWhenReady();
-            return;
-        }
-        if (!await CanLeave()) return;
-        project = null;
-        projectPath = null;
-        readOnly = false;
+        if (!await CanLeaveProject()) return;
+        ForgetProject();
         ShowProjects();
         Status.Text = "Ready";
     });
     private async void DuplicateProject(object sender, RoutedEventArgs args) => await Run(async () =>
     {
-        if (Launched || project is null || projectPath is null || readOnly || !await CanLeave()) return;
+        if (project is null || projectPath is null || readOnly || !await CanLeaveProject()) return;
+        if (!IsBuilder)
+        {
+            if (await AskName(project.Details.Name) is { } name) Open(Desk.Duplicate(projectPath, name), false);
+            return;
+        }
         var destination = await PickSave(ProjectExtension, "ARTO project", $"{project.Details.Name} copy");
         if (destination is null) return;
         workbook.Duplicate(projectPath, destination, project);

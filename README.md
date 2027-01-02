@@ -6,7 +6,7 @@ ARTO is a Windows-native, offline-first application for construction estimation 
 
 The WinUI application ships in two editions: **ARTO** for the engineer's office and **COBIT** for the contractor. Both manage their company and can share its projects on the office network. ARTO also measures DXF drawings. No online account or cloud service is involved. COBIT is released from [COBIT-Desktop](https://github.com/HolagundiWorks/COBIT-Desktop).
 
-Choose **Open in ARTO** in Launcher. Use **Draft** and **Estimating** in the same WinUI project window. [Draft commands](docs/draft/commands.md) cover DXF editing and quantity extraction. See [Draft priced BOQ](docs/user/manual.md#draft-priced-boq).
+Open a project, then use **Draft** and **Estimating** in the same WinUI project window. [Draft commands](docs/draft/commands.md) cover DXF editing and quantity extraction. See [Draft priced BOQ](docs/user/manual.md#draft-priced-boq).
 
 ## Documentation
 
@@ -37,7 +37,6 @@ Run the WinUI preview with `dotnet run --project src/Esti.WinUI -c Release --no-
 
 - `Esti.Desktop` is the WPF shell and dependency injection composition root.
 - `Esti.WinUI` is the native WinUI 3 preview shell and its composition root, built as ARTO or COBIT.
-- `Arto.Launcher` is ARTO Launcher, which creates projects and opens them in ARTO and ARTO Sheets. On one office PC it can serve the company to the launcher on the others.
 - `Esti.UI.Carbon` provides shared WPF colors, spacing conventions and typography.
 - `Esti.Application` defines the workbook persistence contract.
 - `Esti.Domain` defines project data and validation.

@@ -54,7 +54,7 @@ public static class DrawingSet
         var main = Path.Combine(folder, name + ".dxf");
         if (File.Exists(main)) return main;
         if (files.Length == 1 && !Levels.IsView(Path.GetFileNameWithoutExtension(files[0]))) return files[0];
-        throw new InvalidOperationException("The folder has no unique architectural plan. Check the project in ARTO Launcher.");
+        throw new InvalidOperationException("The folder has no unique architectural plan. Check the project folder.");
     }
 
     private static bool Underlay(Entity entity) => Same(entity.Layer, References.Layer)

@@ -96,6 +96,7 @@ public sealed class Agent(Mcp mcp, DispatcherQueue dispatcher)
 {
     public static readonly string PipeName = $"artodraft-mcp-{Environment.UserName}";
     private Process? running;
+    private readonly CancellationTokenSource shut = new();
     public bool Busy => running is not null;
 
     /// <summary>Serves the pipe until the window closes. False when another ARTO Draft window already serves it.</summary>
@@ -115,10 +116,16 @@ public sealed class Agent(Mcp mcp, DispatcherQueue dispatcher)
     {
         while (true)
         {
-            await pipe.WaitForConnectionAsync().ConfigureAwait(false);
+            try { await pipe.WaitForConnectionAsync(shut.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException)
+            {
+                await pipe.DisposeAsync().ConfigureAwait(false);
+                return;
+            }
             _ = Serve(pipe);
             while (true)
             {
+                if (shut.IsCancellationRequested) return;
                 try { pipe = Create(false); break; }
                 // All instances are taken; wait for one to close.
                 catch (IOException) { await Task.Delay(1000).ConfigureAwait(false); }
@@ -135,7 +142,7 @@ public sealed class Agent(Mcp mcp, DispatcherQueue dispatcher)
             {
                 using var reader = new StreamReader(pipe, utf8, false, 4096, leaveOpen: true);
                 var writer = new StreamWriter(pipe, utf8, 4096, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
-                while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
+                while (await reader.ReadLineAsync(shut.Token).ConfigureAwait(false) is { } line)
                 {
                     if (line.Length > 1_000_000 || Parse(line) is not { } request) continue;
                     // The drawing belongs to the window's thread.
@@ -149,7 +156,8 @@ public sealed class Agent(Mcp mcp, DispatcherQueue dispatcher)
                 }
             }
         }
-        catch (Exception exception) when (exception is IOException or ObjectDisposedException or InvalidOperationException) { }
+        catch (Exception exception) when (exception is IOException or ObjectDisposedException or InvalidOperationException
+            or OperationCanceledException) { }
     }
 
     private static JsonObject? Parse(string line)
@@ -200,6 +208,13 @@ public sealed class Agent(Mcp mcp, DispatcherQueue dispatcher)
             return process.ExitCode == 0 ? text : $"The agent stopped with an error. {(await errors).Trim()} {text}".Trim();
         }
         finally { running = null; }
+    }
+
+    /// <summary>Stops the agent and gives up the pipe, so that the next drawing workspace can serve it.</summary>
+    public void Close()
+    {
+        Stop();
+        shut.Cancel();
     }
 
     public void Stop()

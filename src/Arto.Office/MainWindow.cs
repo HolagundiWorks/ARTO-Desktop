@@ -160,7 +160,7 @@ internal sealed class MainWindow : Window
         }
     }
 
-    // The company ARTO works in, found as ARTO Launcher finds it.
+    // The company ARTO works in, found as ARTO finds it.
     private static string CompanyFolder()
     {
         var arto = SuiteApps.Find(SuiteApp.Arto, AppContext.BaseDirectory);

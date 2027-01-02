@@ -1,6 +1,6 @@
 # ADR 0057: ARTO Launcher has a server and a client
 
-Status: accepted, December 2026. Owner: the project owner.
+Status: accepted, December 2026; the separate program was replaced by [ADR 0066](0066-launcher-inside-arto.md). Owner: the project owner.
 
 ## Problem
 

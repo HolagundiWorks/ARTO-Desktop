@@ -1,7 +1,7 @@
 # Drawing with an AI
 
 Draft in ARTO is an MCP server. Claude, ChatGPT, Gemini or another MCP client drafts, details and presents on the drawing open in the
-window. You see every change and undo it with `U`. Choose the project in ARTO Launcher and open Draft before making tool calls.
+window. You see every change and undo it with `U`. Open the project in ARTO and choose Draft before making tool calls.
 
 There are two ways to use it.
 

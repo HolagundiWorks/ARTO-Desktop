@@ -206,7 +206,7 @@ public static partial class Commands
         Window("PROJECTTREE", [], "browse floors, views and schedules"),
         Window("FLOORS", [], "edit project floor heights"),
         Window("RECOVER", [], "open unsaved work left by a crash"),
-        Window("SHEETS", [], "choose the project in ARTO Launcher to open Sheets"),
+        Window("SHEETS", [], "open this project in ARTO Sheets"),
         new("PLOT", ["PRINT"], "pick an area, or Enter for the whole drawing, to PDF [Paper/Block/Scale/Colour]", PlotCommand, true),
         Window("TITLEBLOCK", ["TB", "NAMEPLATE"], "design the title block used when plotting"),
         new("PROJECT", ["PJ"], "project, client, sheet and firm details; in scripts field value, or ?",

@@ -3,7 +3,7 @@ using Esti.Domain;
 
 namespace Esti.Infrastructure;
 
-/// <summary>A project as ARTO Launcher shows it. <see cref="File"/> is where this PC opens it, or empty when it cannot.</summary>
+/// <summary>A project as the project list shows it. <see cref="File"/> is where this PC opens it, or empty when it cannot.</summary>
 public sealed record DeskProject(string Key, string File, Project? Project, string Problem)
 {
     public string Title => Project is null ? Key : $"{Project.Details.Number}  {Project.Details.Name}".Trim();
@@ -15,16 +15,16 @@ public sealed record DeskUser(string Name, UserRole Role);
 
 public sealed record DeskState(string Company, DeskProject[] Projects, DeskUser[] Users, string Share = "");
 
-/// <summary>How the launcher serves its company to other PCs: kept in the company folder.</summary>
+/// <summary>How ARTO serves its company to other PCs: kept in the company folder.</summary>
 /// <param name="Share">The network path of the company's projects folder, as other PCs open it.</param>
-public sealed record LauncherServer(bool On = false, int Port = OfficeServer.DefaultPort, string Share = "")
+public sealed record ServerSettings(bool On = false, int Port = OfficeServer.DefaultPort, string Share = "")
 {
     public const string FileName = "launcher-server.json";
 
-    public static LauncherServer Read(string companyFolder)
+    public static ServerSettings Read(string companyFolder)
     {
         var path = Path.Combine(companyFolder, FileName);
-        return File.Exists(path) ? JsonData.Read<LauncherServer>(path, "launcher server settings") : new();
+        return File.Exists(path) ? JsonData.Read<ServerSettings>(path, "office server settings") : new();
     }
 
     public void Write(string companyFolder) => File.WriteAllText(Path.Combine(companyFolder, FileName), JsonSerializer.Serialize(this));
@@ -62,7 +62,7 @@ public sealed record DeskUserChange(string Action, string Name, string Password 
     }
 }
 
-/// <summary>The work on a company's projects that the launcher does, on the PC that holds the company.</summary>
+/// <summary>The work on a company's projects on the PC that holds the company.</summary>
 public sealed class CompanyDesk(CompanyWorkspace workspace, SqliteProjectWorkbook workbook)
 {
     public CompanyWorkspace Workspace => workspace;
@@ -122,7 +122,7 @@ public sealed class CompanyDesk(CompanyWorkspace workspace, SqliteProjectWorkboo
     /// <summary>Saves changed details, and sends them to the drawings. Refused while someone has the project open in ARTO.</summary>
     public void Save(string file, ProjectDetails details)
     {
-        using var free = ProjectUse.Take(Path.GetDirectoryName(Path.GetFullPath(file))!, SuiteApp.Arto, "Editing in ARTO Launcher", out var holder)
+        using var free = ProjectUse.Take(Path.GetDirectoryName(Path.GetFullPath(file))!, SuiteApp.Arto, "Editing from another PC", out var holder)
             // ARTO holds the project's version while it has it open, so a change from here would make its next save fail.
             ?? throw new InvalidOperationException($"{holder} has this project open in ARTO. Close it there before editing its details.");
         var project = workbook.Open(file);
@@ -131,7 +131,7 @@ public sealed class CompanyDesk(CompanyWorkspace workspace, SqliteProjectWorkboo
             workbook.SyncProject(file, project);
     }
 
-    /// <summary>The project's drawing folder. A project made before the launcher is given one first.</summary>
+    /// <summary>The project's drawing folder. A project made without one is given one first.</summary>
     public string DrawingFolder(string file) => ProjectFolders.Ensure(workbook, file);
 
     /// <summary>Lists a project file, or makes one for a folder of drawings given by its database. Returns the file.</summary>

@@ -19,6 +19,8 @@ internal static class CarbonActionIcons
         "Back up company…" => "save",
         "Choose backup folder…" => "folder--open",
         "Add existing project…" => "folder--open",
+        // Named: one folder icon for each could not be told apart.
+        "Open in ARTO Sheets" or "Open in ARTO Model" or "Open ARTO Office" => null,
         // Not the cross that closes the page beside it.
         "Cancel order…" => "trash-can",
         "Set up agreement" => "add",

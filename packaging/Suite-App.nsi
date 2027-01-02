@@ -1,12 +1,6 @@
 Unicode true
 ; Companion apps for ARTO with integrated drafting. Build-Suite.ps1 compiles it.
-!ifdef LAUNCHER
-  !define APPNAME "ARTO Launcher"
-  !define APPKEY "HolagundiWorks.ArtoLauncher"
-  !define APPEXE "ArtoLauncher.exe"
-  !define APPFOLDER "Arto.Launcher"
-  !define APPICON "arto-launcher.ico"
-!else ifdef OFFICE
+!ifdef OFFICE
   !define APPNAME "ARTO Office"
   !define APPKEY "HolagundiWorks.ArtoOffice"
   !define APPEXE "ArtoOffice.exe"
@@ -20,7 +14,7 @@ Unicode true
   ; Sheets carries the blue of the drawing apps, as its window does.
   !define APPICON "arto-draft.ico"
 !else
-  !error "Choose Launcher, Office or Sheets"
+  !error "Choose Office or Sheets"
 !endif
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPKEY}"
 Name "${APPNAME}"
@@ -89,7 +83,6 @@ Section "Uninstall"
 !endif
  files:
   Delete "$INSTDIR\suite-smoke.flag"
-  Delete "$INSTDIR\client.mode"
   !include "${FILES}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

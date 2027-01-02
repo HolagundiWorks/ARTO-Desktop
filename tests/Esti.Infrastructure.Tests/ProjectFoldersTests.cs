@@ -139,17 +139,17 @@ public sealed class ProjectFoldersTests : IDisposable
     [Fact]
     public void An_open_project_says_who_has_it()
     {
-        using (var mine = ProjectUse.Take(directory, SuiteApp.Draft, "Asha on PC-1", out _))
+        using (var mine = ProjectUse.Take(directory, SuiteApp.Sheets, "Asha on PC-1", out _))
         {
             Assert.NotNull(mine);
-            Assert.Null(ProjectUse.Take(directory, SuiteApp.Draft, "Ravi on PC-2", out var holder));
+            Assert.Null(ProjectUse.Take(directory, SuiteApp.Sheets, "Ravi on PC-2", out var holder));
             Assert.Equal("Asha on PC-1", holder);
             using var other = ProjectUse.Take(directory, SuiteApp.Arto, "Ravi on PC-2", out _);
             Assert.NotNull(other);
         }
 
         Assert.Empty(Directory.GetFiles(directory, ".open-in-*", new EnumerationOptions { AttributesToSkip = 0, MatchType = MatchType.Win32 }));
-        using var again = ProjectUse.Take(directory, SuiteApp.Draft, "Ravi on PC-2", out _);
+        using var again = ProjectUse.Take(directory, SuiteApp.Sheets, "Ravi on PC-2", out _);
         Assert.NotNull(again);
     }
 

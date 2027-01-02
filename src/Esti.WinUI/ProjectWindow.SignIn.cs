@@ -71,7 +71,8 @@ public sealed partial class ProjectWindow
     }
 
     // Without sign-in whoever uses the PC may do everything.
-    private UserRole LocalRole => signedInUser?.Role ?? UserRole.Administrator;
+    // On a client PC the server says what its user may do.
+    private UserRole LocalRole => remote?.Role ?? signedInUser?.Role ?? UserRole.Administrator;
 
     private void RequireRole(UserRole least, string action)
     {

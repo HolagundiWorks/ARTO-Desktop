@@ -34,12 +34,13 @@ public sealed partial class ProjectWindow
                 project = workbook.Open(projectPath);
             }
             if (editorFolder is not null && !StringComparer.OrdinalIgnoreCase.Equals(folder, editorFolder))
-                throw new InvalidOperationException("Reopen this project from Launcher to use the changed drawing folder.");
+                throw new InvalidOperationException("Close this project and open it again to use the changed drawing folder.");
             if (!Directory.Exists(folder) || !File.Exists(SyncLink?.File))
                 throw new IOException("The linked drawing folder is unavailable.");
             if (editor is null)
             {
-                editor = new Arto.Cad.DraftWorkspace(this, folder, ReturnToProject);
+                editor = new Arto.Cad.DraftWorkspace(this, folder, ReturnToProject,
+                    async () => await Run(() => OpenIn(SuiteApp.Sheets, projectPath!, folder)));
                 editorFolder = folder;
                 DrawingHost.Children.Add(editor.View);
             }

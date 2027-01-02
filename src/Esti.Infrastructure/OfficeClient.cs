@@ -87,7 +87,7 @@ public sealed class OfficeClient
     public async Task<SiteProject[]> SiteProjects(CancellationToken cancel = default) =>
         SiteJson.Read<SiteProject[]>(Encoding.UTF8.GetString((await Send(new("site-projects"), null, cancel)).File), "reply of the office server");
 
-    /// <summary>The company as ARTO Launcher shows it. Project places are relative to the shared projects folder.</summary>
+    /// <summary>The company as the project list shows it. Project places are relative to the shared projects folder.</summary>
     public async Task<DeskState> Desk(CancellationToken cancel = default) =>
         JsonSerializer.Deserialize<DeskState>((await Send(new("desk"), null, cancel)).File)
         ?? throw new InvalidDataException("The server sent nothing.");

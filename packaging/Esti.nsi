@@ -91,7 +91,7 @@ Function .onInit
 FunctionEnd
 
 !ifdef WINUI
-; ARTO Admin and ARTO Takeoff became part of ARTO. Their own uninstallers remove them and leave all company data.
+; ARTO Admin, ARTO Takeoff, ARTO Draft and ARTO Launcher became part of ARTO. Their own uninstallers remove them and leave all company data.
 !macro RemoveMergedApp KEY
   ReadRegStr $3 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${KEY}" "InstallLocation"
   ${If} $3 != ""
@@ -127,6 +127,8 @@ Section "Install"
     !ifdef WINUI
     !insertmacro RemoveMergedApp "HolagundiWorks.EstiAdmin"
     !insertmacro RemoveMergedApp "HolagundiWorks.EstiTakeoff"
+    !insertmacro RemoveMergedApp "HolagundiWorks.ArtoDraft"
+    !insertmacro RemoveMergedApp "HolagundiWorks.ArtoLauncher"
     !endif
     !ifdef ZONING
     IfFileExists "$SMPROGRAMS\${APPNAME}.lnk" 0 +2
@@ -165,6 +167,8 @@ Section "Uninstall"
  smoke:
   Delete "$INSTDIR\esti-smoke.flag"
  files:
+  ; The suite setup's mark of a client PC.
+  Delete "$INSTDIR\client.mode"
   !include "${FILES}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

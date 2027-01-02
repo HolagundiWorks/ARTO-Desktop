@@ -11,6 +11,7 @@ namespace Esti.WinUI;
 /// </summary>
 public sealed partial class ProjectWindow
 {
+    // What sharing.json held before the server settings carried the shared folder too.
     private sealed record Sharing(bool On, int Port);
     private sealed record KnownServer(string Host, int Port, string User, string Fingerprint);
 
@@ -20,10 +21,15 @@ public sealed partial class ProjectWindow
     private string SharingFile => Path.Combine(company.Folder, "sharing.json");
     private static string KnownServerFile => Path.Combine(DataFolder(), "office-server.json");
 
-    private Sharing ReadSharing() => File.Exists(SharingFile)
-        ? JsonSerializer.Deserialize<Sharing>(File.ReadAllText(SharingFile))! : new(false, OfficeServer.DefaultPort);
+    private ServerSettings ReadSharing()
+    {
+        if (!File.Exists(Path.Combine(company.Folder, ServerSettings.FileName)) && File.Exists(SharingFile)
+            && JsonSerializer.Deserialize<Sharing>(File.ReadAllText(SharingFile)) is { } before)
+            return new(before.On, before.Port);
+        return ServerSettings.Read(company.Folder);
+    }
 
-    private void WriteSharing(Sharing sharing) => File.WriteAllText(SharingFile, JsonSerializer.Serialize(sharing));
+    private void WriteSharing(ServerSettings settings) => settings.Write(company.Folder);
 
     private void StartSharing(int port)
     {
@@ -68,6 +74,7 @@ public sealed partial class ProjectWindow
             status.Children.Add(SummaryRow("Computer name", Environment.MachineName));
             status.Children.Add(SummaryRow("Fingerprint", server.Fingerprint));
             status.Children.Add(Label($"If Windows Firewall asks, allow {ProductName} on private networks."));
+            status.Children.Add(SummaryRow("Shared projects folder", sharing.Share.Length == 0 ? "Not set" : sharing.Share));
             status.Children.Add(Actions(Action("Stop sharing", () =>
             {
                 StopSharing();
@@ -86,13 +93,20 @@ public sealed partial class ProjectWindow
                 : "Projects stay on this PC. Users take them out to edit and send them back, over an encrypted connection."));
             var fields = FormFields(status);
             var port = AddText(fields, "Port", sharing.Port.ToString());
+            var share = AddText(fields, "Shared projects folder, for client PCs (\\\\PC\\share)", sharing.Share);
+            status.Children.Add(Label($"Client PCs open projects through this folder. Share {company.ProjectsFolder} in Windows "
+                + "and enter its network path. Leave it empty if no client PC is used."));
             if (!needsUsers)
                 status.Children.Add(Actions(Action("Start sharing", () =>
                 {
                     if (!int.TryParse(port.Text, out var number) || number is < 1024 or > 65535)
                         throw new ArgumentException("Enter a port from 1024 to 65535.");
+                    var reached = share.Text.Trim().TrimEnd('\\');
+                    if (reached.Length > 0 && !(reached.StartsWith(@"\\", StringComparison.Ordinal)
+                        && ServerSettings.Reaches(reached, company.ProjectsFolder)))
+                        throw new ArgumentException($"That network path does not lead to {company.ProjectsFolder}.");
                     StartSharing(number);
-                    WriteSharing(new(true, number));
+                    WriteSharing(new(true, number, reached));
                     ShowSharing();
                     return Task.CompletedTask;
                 }, true)));
@@ -298,7 +312,7 @@ public sealed partial class ProjectWindow
             buttons.Add(Action("Take out and open", async () =>
             {
                 var item = Selected();
-                if (!await CanLeave()) return;
+                if (!await CanLeaveProject()) return;
                 var copy = OfficeCopy(client, item.Name);
                 // Work already taken out is opened as it is, not replaced by the server's copy.
                 if (!(item.TakenBy == client.User && File.Exists(copy)))
@@ -312,7 +326,7 @@ public sealed partial class ProjectWindow
         buttons.Add(Action("Read only", async () =>
         {
             var item = Selected();
-            if (!await CanLeave()) return;
+            if (!await CanLeaveProject()) return;
             var copy = OfficeCopy(client, item.Name, "read");
             await File.WriteAllBytesAsync(copy, await client.Read(item.Name));
             Open(copy, true);
@@ -374,12 +388,10 @@ public sealed partial class ProjectWindow
     {
         if (projectPath is null || !Path.GetFullPath(projectPath).Equals(Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase))
             return true;
-        if (!await CanLeave()) return false;
+        if (!await CanLeaveProject()) return false;
         takeoff?.Close();
         hasPendingEdit = null;
-        project = null;
-        projectPath = null;
-        readOnly = false;
+        ForgetProject();
         return true;
     }
 }

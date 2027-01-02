@@ -156,7 +156,7 @@ internal sealed partial class DraftWorkspace
         Item(output, "Save permit copy…", "PERMIT");
         Item(output, "Export schedules to Excel…", "SCHEDULE Export");
         Item(output, "Title block designer…", "TITLEBLOCK");
-        Item(output, "Open Sheets in Launcher", "SHEETS");
+        Item(output, "Open in ARTO Sheets", "SHEETS");
 
         var agent = MenuItems("Agent");
         Item(agent, "Agent settings…", "AGENT");

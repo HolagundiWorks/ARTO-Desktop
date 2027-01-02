@@ -297,7 +297,7 @@ public sealed class OfficeServer : IDisposable
         }
     }
 
-    // What ARTO Launcher on another PC asks. Project files and drawings reach that PC through the shared projects
+    // What ARTO on a client PC asks. Project files and drawings reach that PC through the shared projects
     // folder; only their places relative to it are sent, never where the company is kept.
     private (OfficeReply, byte[]?) Desk(CompanyUser user, OfficeRequest request, byte[]? sent, string from)
     {
@@ -334,7 +334,7 @@ public sealed class OfficeServer : IDisposable
                     .Where(other => user.Administrator || other.Name == user.Name)
                     .Select(other => new DeskUser(other.Name, other.Role)).ToArray();
                 return (new(), JsonSerializer.SerializeToUtf8Bytes(
-                    new DeskState(desk.Name, entries, users, LauncherServer.Read(company.Folder).Share)));
+                    new DeskState(desk.Name, entries, users, ServerSettings.Read(company.Folder).Share)));
             case "desk-create":
                 Estimator();
                 var file = desk.Create(Sent<Domain.ProjectDetails>(), company.ProjectsFolder);

@@ -61,12 +61,6 @@ public sealed partial class ProjectWindow
 
     private async Task SwitchCompany(bool create)
     {
-        // Another company's projects are chosen in the launcher.
-        if (Launched)
-        {
-            StartLauncher();
-            return;
-        }
         if (create) RequireAdministrator();
         if (!await CanLeave()) return;
         var picked = await new FolderPicker(AppWindow.Id).PickSingleFolderAsync();
@@ -85,14 +79,12 @@ public sealed partial class ProjectWindow
 
     private async Task UseCompany(string folder)
     {
-        if (!await CanStopSharing("open another company")) return;
+        if (!await CanStopSharing("open another company") || !await CanLeaveDrawing()) return;
         // A protected company is signed in to before it replaces the open one.
         CompanyUser? user = null;
         if (new CompanyAccounts(folder).Required && (user = await SignIn(folder, "Cancel")) is null) return;
         signedInUser = user;
-        project = null;
-        projectPath = null;
-        readOnly = false;
+        ForgetProject();
         sorReference?.Close();
         LoadCompany(folder);
         officeClient = null;
@@ -181,8 +173,6 @@ public sealed partial class ProjectWindow
 
     private async Task OpenFromCompany(string file, Action then)
     {
-        if (!await CanLeave()) return;
-        Open(file, false);
-        then();
+        await OpenListed(file, then);
     }
 }

@@ -1,3 +1,4 @@
+﻿using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -66,13 +67,14 @@ public sealed partial class ProjectWindow
     /// <summary>Everything that opens, saves or closes, in the same order in ARTO and COBIT.</summary>
     private void AddFileItems(IList<object> items)
     {
-        if (Launched)
+        if (IsClient)
         {
-            items.Add(Command("Projects (ARTO Launcher)", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
+            items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
+            items.Add(Command("Projects on the server", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
             Separate(items);
             items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
+            items.Add(Command("Close project", "Ctrl+W", () => CloseProject(this, new RoutedEventArgs()), () => HasWorkbook));
             Separate(items);
-            items.Add(Page("Office server", "office-server"));
             items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
             items.Add(Command("Exit", "Alt+F4", async () => await CloseWhenReady()));
             return;
@@ -98,9 +100,13 @@ public sealed partial class ProjectWindow
     /// <summary>What runs across all projects, then the registers.</summary>
     private void AddCompanyItems(IList<object> items)
     {
-        if (!Launched)
+        if (IsClient)
         {
-            // These list other projects, which the launcher does instead.
+            items.Add(Page("Projects", "projects"));
+            Separate(items);
+        }
+        else
+        {
             items.Add(Page("Dashboard", "home"));
             items.Add(Page("Projects", "projects"));
             items.Add(Page("Tenders", "company-tenders"));
@@ -111,6 +117,11 @@ public sealed partial class ProjectWindow
         items.Add(Page("Company profile", CompanySection));
         items.Add(Page("Clients", "Clients"));
         if (!IsBuilder) items.Add(Page("Contractors", "Contractors"));
+        if (!IsBuilder && SuiteApps.Find(SuiteApp.Office, AppContext.BaseDirectory) is not null)
+        {
+            Separate(items);
+            items.Add(Command("ARTO Office", null, async () => await Run(() => { OpenOffice(); return Task.CompletedTask; })));
+        }
     }
 
     /// <summary>A project's modules in the order the work is done.</summary>
@@ -171,7 +182,7 @@ public sealed partial class ProjectWindow
     {
         ["New project"] = "document--add", ["Open project…"] = "folder--open", ["Open project read-only…"] = "view",
         ["Open tender…"] = "document", ["Add existing project…"] = "folder--open", ["Open company…"] = "enterprise", ["New company…"] = "document--add", ["Projects"] = "list", ["Tenders"] = "partnership",  ["Project dashboard"] = "dashboard", ["Save"] = "save", ["Duplicate project…"] = "copy", ["Close project"] = "close",
-        ["Projects list"] = "list", ["Settings"] = "settings", ["Exit"] = "logout",
+        ["Projects list"] = "list", ["ARTO Office"] = "money", ["Projects on the server"] = "list", ["Settings"] = "settings", ["Exit"] = "logout",
         ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
         ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
@@ -231,7 +242,7 @@ public sealed partial class ProjectWindow
         // File is a list of commands, so choosing it opens no page.
         var first = menu switch
         {
-            "File" => null, "Administration" => "database", "Company" => Launched ? CompanySection : "home", "Project" => HasWorkbook ? "dashboard" : "projects", "Stores" => "stores-orders", "Rates" => "my-rates",
+            "File" => null, "Administration" => "database", "Company" => IsClient ? "projects" : "home", "Project" => HasWorkbook ? "dashboard" : "projects", "Stores" => "stores-orders", "Rates" => "my-rates",
             "Reference" => "zoning", _ => "support"
         };
         if (first is not null) await NavigateToSection(first);

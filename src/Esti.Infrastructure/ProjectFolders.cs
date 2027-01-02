@@ -3,7 +3,7 @@ using Esti.Domain;
 namespace Esti.Infrastructure;
 
 /// <summary>
-/// A project as ARTO Launcher keeps it: a folder for the drawings, and the drawing database in it that ARTO, ARTO Draft
+/// A project as ARTO keeps it: a folder for the drawings, and the drawing database in it that ARTO, ARTO Draft
 /// and ARTO Sheets share. The project file is linked to that database when it is made, so nobody links it by hand.
 /// </summary>
 public static class ProjectFolders

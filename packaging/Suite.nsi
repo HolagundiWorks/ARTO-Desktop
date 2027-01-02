@@ -11,7 +11,7 @@ VIAddVersionKey "FileVersion" "${APPVERSION}"
 VIAddVersionKey "LegalCopyright" "Copyright ARTO contributors. Licensed under the Apache License 2.0."
 OutFile "${SETUP}"
 RequestExecutionLevel user
-Icon "..\assets\brand\icons\arto-launcher.ico"
+Icon "..\assets\brand\icons\arto.ico"
 ; The payloads are already compressed installers.
 SetCompress off
 
@@ -41,18 +41,20 @@ Page instfiles
 
 Var SmokeRoot
 
-Section "ARTO Launcher (projects and apps)" SecLauncher
-  ; The other apps take their project from the launcher.
+Section "ARTO (projects, drawings, estimates and quantities)" SecArto
+  ; The other apps work on ARTO's projects.
   SectionIn RO
-  !insertmacro RunSetup "${LAUNCHERSETUP}" "Arto.Launcher" "ARTO Launcher"
+  !insertmacro RunSetup "${ARTOSETUP}" "Arto" "ARTO"
 SectionEnd
 ; Unticked, this PC holds the company itself and can serve it to the others.
 Section /o "This PC is a client of an ARTO server" SecClient
 SectionEnd
-Section "-launcher mode"
-  StrCpy $2 "$LOCALAPPDATA\Programs\ARTO Suite\Arto.Launcher\app"
-  ${If} $SmokeRoot != ""
-    StrCpy $2 "$SmokeRoot\Arto.Launcher\app"
+; ARTO reads the mark from beside itself, wherever its own installer put it.
+Section "-client mode"
+  ${If} $SmokeRoot == ""
+    ReadRegStr $2 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ESTI.WinUI.Beta" "InstallLocation"
+  ${Else}
+    StrCpy $2 "$SmokeRoot\Arto\app"
   ${EndIf}
   ${If} ${SectionIsSelected} ${SecClient}
     FileOpen $3 "$2\client.mode" w
@@ -60,9 +62,6 @@ Section "-launcher mode"
   ${Else}
     Delete "$2\client.mode"
   ${EndIf}
-SectionEnd
-Section "ARTO (estimates, quantities and drawing register)" SecArto
-  !insertmacro RunSetup "${ARTOSETUP}" "Arto" "ARTO"
 SectionEnd
 Section "ARTO Sheets (sheet sets and PDF issues)" SecSheets
   !insertmacro RunSetup "${SHEETSSETUP}" "Arto.Sheets" "ARTO Sheets"
@@ -88,12 +87,28 @@ Function .onInit
       Abort "/Smoke needs /D=<folder>."
     ${EndIf}
   ${EndIf}
+  ; ARTO replaces the launcher, which cannot be removed while it is still in the taskbar.
+  StrCpy $4 "$LOCALAPPDATA\Programs\ARTO Suite\Arto.Launcher\app"
+  ${If} $SmokeRoot == ""
+  ${AndIf} ${FileExists} "$4\ArtoLauncher.exe"
+    ClearErrors
+    FileOpen $3 "$4\ArtoLauncher.exe" a
+    ${If} ${Errors}
+      SetErrorLevel 3
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Quit ARTO Launcher from the taskbar, then run this setup again." /SD IDOK
+      Abort
+    ${EndIf}
+    FileClose $3
+  ${EndIf}
   ClearErrors
   ${GetOptions} $0 "/CLIENT" $1
   ${IfNot} ${Errors}
     !insertmacro SelectSection ${SecClient}
   ${ElseIf} $SmokeRoot == ""
-  ${AndIf} ${FileExists} "$LOCALAPPDATA\Programs\ARTO Suite\Arto.Launcher\app\client.mode"
-    !insertmacro SelectSection ${SecClient}
+    ReadRegStr $5 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ESTI.WinUI.Beta" "InstallLocation"
+    ${If} ${FileExists} "$4\client.mode"
+    ${OrIf} ${FileExists} "$5\client.mode"
+      !insertmacro SelectSection ${SecClient}
+    ${EndIf}
   ${EndIf}
 FunctionEnd

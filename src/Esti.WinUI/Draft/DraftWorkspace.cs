@@ -55,6 +55,7 @@ internal sealed partial class DraftWorkspace
 
     private readonly Window owner;
     private readonly Action returnToProject;
+    private readonly Action openSheets;
     private Microsoft.UI.Dispatching.DispatcherQueue DispatcherQueue => root.DispatcherQueue;
     internal Grid View => root;
     internal bool Dirty => session.Drawing.Version != savedVersion;
@@ -75,10 +76,34 @@ internal sealed partial class DraftWorkspace
         return true;
     }
 
-    public DraftWorkspace(Window owner, string open, Action returnToProject)
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? keepTimer;
+    private Windows.Foundation.TypedEventHandler<object, WindowEventArgs>? closing;
+    private Windows.Foundation.TypedEventHandler<object, WindowActivatedEventArgs>? clipboardWatch;
+    private bool closed;
+
+    /// <summary>
+    /// Lets go of everything the workspace holds, so that another project can be opened in the same window: its timers,
+    /// its hold on the window and the AI connection. Unsaved changes are the caller's to ask about first.
+    /// </summary>
+    internal void Close()
+    {
+        if (closed) return;
+        closed = true;
+        keepTimer?.Stop();
+        syncTimer?.Stop();
+        if (closing is not null) owner.Closed -= closing;
+        if (clipboardWatch is not null) owner.Activated -= clipboardWatch;
+        designer?.Close();
+        agent.Close();
+        recovery.Clear();
+        recovery.Dispose();
+    }
+
+    public DraftWorkspace(Window owner, string open, Action returnToProject, Action openSheets)
     {
         this.owner = owner;
         this.returnToProject = returnToProject;
+        this.openSheets = openSheets;
         var fontFile = Path.Combine(AppContext.BaseDirectory, "Assets", "NotoSans-Regular.ttf");
         var font = File.Exists(fontFile) ? SKTypeface.FromFile(fontFile) : null;
         canvas = new(session, font);
@@ -112,12 +137,14 @@ internal sealed partial class DraftWorkspace
         canvas.Used += () => input.Focus(FocusState.Programmatic);
         canvas.Menu += TraceMenu;
 
-        var timer = DispatcherQueue.CreateTimer();
+        keepTimer = DispatcherQueue.CreateTimer();
+        var timer = keepTimer;
         timer.Interval = TimeSpan.FromSeconds(30);
         timer.Tick += (_, _) => Keep();
         timer.Start();
         // A window that closes normally has nothing to recover.
-        owner.Closed += (_, _) => { timer.Stop(); agent.Stop(); recovery.Clear(); recovery.Dispose(); };
+        closing = (_, _) => Close();
+        owner.Closed += closing;
         session.Say("ARTO Draft. Type a command (HELP lists them). Start with / to ask the AI.");
         if (!agent.Listen()) session.Say("Another ARTO Draft window holds the agent connection.");
         root.Loaded += async (_, _) => { if (projectDatabase is null) await OpenFolder(open); };
@@ -728,7 +755,7 @@ internal sealed partial class DraftWorkspace
         var target = path;
         if (target is null || (skipped > 0 && workingPath is null))
         {
-            session.Say(target is null ? "Choose a project in ARTO Launcher." : "This drawing has unsupported objects. Import it into a new project in ARTO Launcher.");
+            session.Say(target is null ? "Open a project first." : "This drawing has unsupported objects. Import it into a new project.");
             Refresh();
             return false;
         }
@@ -740,7 +767,7 @@ internal sealed partial class DraftWorkspace
                     $"The original will stay intact. The working drawing excludes {skipped} unsupported objects. Review all takeoff before pricing.",
                     "Save working drawing") != ContentDialogResult.Primary) return false;
                 if (Fingerprint(target) != source || workingRevision != (File.Exists(copy) ? Fingerprint(copy) : null))
-                    throw new IOException("The source or working drawing changed. Reopen from Launcher.");
+                    throw new IOException("The source or working drawing changed. Open the project again.");
                 Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
                 session.Drawing.Info["draft.source"] = source;
                 target = copy;

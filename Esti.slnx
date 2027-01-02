@@ -3,7 +3,6 @@
     <Project Path="src/Arto.Billing.Core/Arto.Billing.Core.csproj" />
     <Project Path="src/Arto.Billing/Arto.Billing.csproj" />
     <Project Path="src/Arto.Cad.Core/Arto.Cad.Core.csproj" />
-    <Project Path="src/Arto.Launcher/Arto.Launcher.csproj" />
     <Project Path="src/Arto.Office/Arto.Office.csproj" />
     <Project Path="src/Esti.Application/Esti.Application.csproj" />
     <Project Path="src/Esti.Desktop/Esti.Desktop.csproj" />

@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- ARTO now hosts Draft and Estimating in the same project window. Open ARTO from Launcher and choose Draft. Switch directly to the BOQ to review pending quantities.
+- ARTO Launcher is part of ARTO. ARTO opens by itself, makes and lists projects, shares the company with client PCs and connects to a server. The suite setup removes an earlier ARTO Launcher and ARTO Draft.
+
+- ARTO now hosts Draft and Estimating in the same project window. Open a project and choose Draft. Switch directly to the BOQ to review pending quantities.
 
 - Preview pending Draft quantities and bar rows before specification freeze. Pricing still requires frozen SOR mappings.
 

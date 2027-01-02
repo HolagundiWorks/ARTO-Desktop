@@ -32,9 +32,10 @@ public sealed partial class ProjectWindow
 
     private void ShowHome()
     {
-        if (Launched)
+        if (IsClient)
         {
-            ShowLaunched();
+            if (HasWorkbook) ShowDashboard();
+            else _ = Run(ShowServerDesk);
             return;
         }
 
@@ -51,6 +52,7 @@ public sealed partial class ProjectWindow
                 setup.Children.Add(Action("Edit company profile", () => { ShowOffice(CompanySection); return Task.CompletedTask; }));
             page.Children.Add(setup);
         }
+        FilingsDue(page);
         var projects = CompanyProjects(page);
         CompanyAttention(page, projects);
         if (IsBuilder) BuilderHome(page, projects);
@@ -118,9 +120,9 @@ public sealed partial class ProjectWindow
 
     private void ShowProjects()
     {
-        if (Launched)
+        if (IsClient)
         {
-            ShowLaunched();
+            _ = Run(ShowServerDesk);
             return;
         }
         var page = CompanyPage("projects", "Projects");
@@ -161,6 +163,7 @@ public sealed partial class ProjectWindow
                     ReportStatus($"Removed from the company. The file is unchanged: {item.Path}");
                     return Task.CompletedTask;
                 })));
+            if (!IsBuilder) page.Children.Add(ProjectTools(() => (list.SelectedItem as ProjectSummary)?.Path));
         }
         var recovery = WorkspaceSection("Recovery");
         recovery.Children.Add(Actions(Command("Restore backup…", RestoreProject), Command("Restore project package…", RestoreProjectPackage)));

@@ -115,7 +115,7 @@ A link from a wall takes length × height of every wall row, including drawing t
 
 ### Draft priced BOQ
 
-Choose **Open in ARTO** in Launcher. Select **Draft** inside the project window. Use Ctrl+S to save the DXF. Finish any active command or press Esc. **Estimating** saves drawing changes and returns to the previous page. **Draft priced BOQ** saves and opens the quantity review directly. The same review is available from **Project → Quantities → Draft priced BOQ**. Before freezing, expand **Review measurements** to check pending quantities by drawing and unit. This preview creates no estimate. Freeze project specifications before pricing. Select a frozen, priced SOR item for each pending drawing type and choose **Save mappings**. Check the selected description, unit and rate. The floor-area choice applies to all room-area rows. Use explicit finish takeoffs when rooms require different finishes.
+Open the project in ARTO. Select **Draft** inside the project window. Use Ctrl+S to save the DXF. Finish any active command or press Esc. **Estimating** saves drawing changes and returns to the previous page. **Draft priced BOQ** saves and opens the quantity review directly. The same review is available from **Project → Quantities → Draft priced BOQ**. Before freezing, expand **Review measurements** to check pending quantities by drawing and unit. This preview creates no estimate. Freeze project specifications before pricing. Select a frozen, priced SOR item for each pending drawing type and choose **Save mappings**. Check the selected description, unit and rate. The floor-area choice applies to all room-area rows. Use explicit finish takeoffs when rooms require different finishes.
 
 Changing quantities updates the BOQ with the saved mappings. New or changed type definitions appear for review. Use **Review saved mappings** to revise an assignment. Once all types are mapped, choose **Export priced BOQ** for the Excel report and measurement detail.
 
@@ -155,25 +155,23 @@ WinUI assigns new master records a number on save. Projects use `PRJ-YYYY-NNNN` 
 
 ARTO opens editors and workspaces inside its main window. Choose **Back** or press Alt+Left to return to the previous workspace. Windows still provides file pickers and confirmation prompts.
 
-## ARTO Launcher
+## Projects and the ARTO suite
 
-The suite setup installs ARTO Launcher, ARTO (with drafting), ARTO Sheets and ARTO Office. Projects are created and chosen there. The launcher is a small panel by the taskbar; its tray icon shows it again, and **…** holds the rest.
+The suite setup installs ARTO (with drafting), ARTO Sheets and ARTO Office. Projects are made and chosen in ARTO. It removes an earlier ARTO Launcher and ARTO Draft; quit the launcher from the taskbar before running it.
 
-**ARTO Office**, in the launcher's **…** menu, keeps the company's details, third parties, contracts, and a register of letters received and sent. It files attachments but sends nothing. **Dashboard** shows filings due, items to be billed, contracts near their end and letters due for follow-up.
+- **New project** asks for the project name, code and site; the client's name, address and contact; then the units and the folder. It makes one project folder holding the project file and the folders Drawings, Documents, Estimates, Site, Visualisation and Correspondence, with the drawing database in Drawings, already linked.
+- **Company → Projects** lists the company's projects. Open one here, or choose **Open in ARTO Sheets** or **Open in ARTO Model**. All work on the same project, and changes pass between them without setting anything up. **Duplicate…** copies a project with its drawings, and **Folder** shows its files.
+- **Add existing project…** lists a `.esti` file from elsewhere; it gets a drawing folder the first time Draft or a drawing app opens it. Choose a `.artodb` file instead to make a project of a folder of drawings that has none. The drawings stay where they are. **Remove from company** leaves its files.
+- **Model views on sheets**: each time the model is saved, ARTO Model writes its top view, four elevations, a 3D view and your saved views into `Drawings\Model views`. In ARTO Sheets, drag one from **Drag onto the sheet**, or choose **Insert > Model view**. Top views, elevations and parallel saved views print to scale; perspective views are fitted to their box. **Refresh** (F5) in ARTO Sheets reads the drawings and model views again; **Refresh** in ARTO Model raises the building again from the latest plans and writes the views.
+
+**ARTO Office**, under **Company**, keeps the company's details, third parties, contracts, and a register of letters received and sent. It files attachments but sends nothing. **Dashboard** shows filings due, items to be billed, contracts near their end and letters due for follow-up.
 
 **Billing**, in ARTO Office, opens the firm's bills and books in their own window: clients, projects and stage-wise fees, bills under each GST status, receipts, expenses, bank reconciliation, GST and TDS files, and salaries. Set **Settings → Practice and GST** before the first bill. The books are in the company's `Office\Billing` folder, and one person at a time can have them open. Set a password under **Settings → Security** and a backup folder under **Settings → Backup**. Portal files have not been tried on the GST portal: check figures with your accountant before filing. See also the [client import format](../billing/CLIENT-IMPORT.md).
 
-- **Filings**: add each return or payment with its due date; ARTO assumes no dates, so take them from your accountant. Marking a repeating filing **Filed** lists the next one. ARTO Launcher shows a Windows notification once a day while filings are due, as long as it is running.
+- **Filings**: add each return or payment with its due date; ARTO assumes no dates, so take them from your accountant. Marking a repeating filing **Filed** lists the next one. ARTO's dashboard says how many are due, to managers and administrators.
 - **Billable items**: note work or expenses to charge a client. Each asks to be billed by its **Bill by** date, or 30 days after it was entered. ARTO Office does not raise the bill; mark the item **Billed** and give the bill number.
- In a company with users, only a manager or administrator can open it. Its database is not encrypted: keep the company folder off network shares.
 
-- **New project** asks for the project name, code and site; the client's name, address and contact; then the units and the folder. It makes one project folder holding the project file and the folders Drawings, Documents, Estimates, Site, Visualisation and Correspondence, with the drawing database in Drawings, already linked.
-- Choose a project and select **Open in ARTO** or **Open in ARTO Sheets**. Both work on the same project, and changes pass between them without setting anything up. **Model** opens the same project in ARTO Model, when it is installed.
-- **Model views on sheets**: each time the model is saved, ARTO Model writes its top view, four elevations, a 3D view and your saved views into `Drawings\Model views`. In ARTO Sheets, drag one from **Drag onto the sheet**, or choose **Insert > Model view**. Top views, elevations and parallel saved views print to scale; perspective views are fitted to their box. **Refresh** (F5) in ARTO Sheets reads the drawings and model views again; **Refresh** in ARTO Model raises the building again from the latest ARTO Draft plans and writes the views.
-- **Edit details…** changes the name, site and client, and sends them to the drawings. Units cannot be changed. Close the project in ARTO before editing it here.
-- **Add existing…** lists a `.esti` file from elsewhere; it gets a drawing folder the first time a drawing app opens it. Choose a `.artodb` file instead to make a project of a folder of drawings that has none. The drawings stay where they are. **Remove from list** leaves its files.
-- **Company…** changes to another company folder, or sets one up. A company with users asks you to sign in.
-- **Users…** is the admin panel. An administrator adds users, sets roles and passwords, removes users or turns sign-in off; everyone can change their own password. A viewer opens projects; an estimator or manager can also create and edit them. The accounts are kept in the company folder and nowhere else.
+In a company with users, only a manager or administrator can open ARTO Office. Its database is not encrypted: keep the company folder off network shares.
 
 ### Working from several PCs: server and client
 
@@ -181,23 +179,20 @@ One office PC that stays on is the **server**: it holds the company, its users a
 
 **On the server** (run the suite setup and leave the client box unticked):
 
-1. Choose **Users…** and add the administrator, then a user for each person.
-2. In Windows, share the projects folder (**Server…** shows which) with the people who work on projects, with permission to change files. Share only that folder: the company folder holds the accounts.
-3. Choose **Server…**, enter the folder's network path, such as `\\OFFICE-PC\Projects`, and choose **Start serving**. If Windows Firewall asks, allow ARTO Launcher for the kind of network the office uses; Windows Settings shows whether that is private or public.
+1. Under **Administration → Users and sign-in**, turn sign-in on and add a user for each person.
+2. In Windows, share the projects folder (**Network sharing** shows which) with the people who work on projects, with permission to change files. Share only that folder: the company folder holds the accounts.
+3. Under **Administration → Network sharing**, enter the folder's network path, such as `\\OFFICE-PC\Projects`, and choose **Start sharing**. If Windows Firewall asks, allow ARTO for the kind of network the office uses; Windows Settings shows whether that is private or public.
 4. Note the address, port and fingerprint the page shows.
 
-**On each client** (tick **This PC is a client of an ARTO server** in the setup): enter the address, port, your user name and password. The first time, compare the fingerprint with the server's before saying it matches. The password is asked each time and not stored.
+**On each client** (tick **This PC is a client of an ARTO server** in the setup): ARTO asks for the address, port, your user name and password. The first time, compare the fingerprint with the server's before saying it matches. The password is asked each time and not stored.
 
-- Clients create, edit and open the same projects. The files are not copied: ARTO and ARTO Sheets work on them in the shared folder.
+- Clients create, edit, duplicate and open the same projects. The files are not copied: ARTO and ARTO Sheets work on them in the shared folder.
 - The server's company name, rates, logos and mapped items are brought to each client's ARTO. A client with records of its own is asked first, and they are copied aside.
-- **Users…** works from a client too: an administrator manages accounts, everyone changes their own password.
-- **Server…** also shows recent activity and backs up the company records and project files. Back up the projects folder for the drawings.
-- Keep the launcher open on the server; it minimises instead of closing while serving. After a restart, open it and sign in, and it serves again.
+- Accounts are managed from a client too, under **Users…** on its project list: an administrator manages them, everyone changes their own password.
+- Keep ARTO open on the server. After a restart, open it and sign in, and it shares again.
 - Company changes and projects from other folders are done on the server. Clients open only projects kept in the shared projects folder.
 
-When someone already has a project open in an app, the launcher says who and asks before opening it too; two people changing one drawing overwrite each other. Sign-in and roles control the launcher, not the files: who can open or change the shared folder is set with Windows permissions.
-
-With the launcher installed, ARTO and ARTO Sheets opened by themselves start the launcher. Draft runs in the ARTO window. Import DXF from the Draft File menu. The next section, and the project lists described later, apply to COBIT and to ARTO without the launcher.
+When someone already has a project open, ARTO says who and asks before opening it too; two people changing one drawing overwrite each other. Sign-in and roles control the apps, not the files: who can open or change the shared folder is set with Windows permissions.
 
 ## Create and open a project
 

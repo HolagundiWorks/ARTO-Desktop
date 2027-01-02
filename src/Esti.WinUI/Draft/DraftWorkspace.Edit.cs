@@ -26,7 +26,8 @@ internal sealed partial class DraftWorkspace
             }
             catch (System.Runtime.InteropServices.COMException) { session.Say("Windows did not take the copy; it can be pasted in this window."); clipHeld = true; }
         };
-        owner.Activated += async (_, _) => await ReadClipboard();
+        clipboardWatch = async (_, _) => await ReadClipboard();
+        owner.Activated += clipboardWatch;
     }
 
     // Another ARTO Draft window may have copied something.

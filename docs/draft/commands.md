@@ -14,7 +14,7 @@ Run **Structure → Reinforcement section** (`BARSECTION` or `BSEC`), pick the m
 
 ## Start
 
-Open the project in Launcher, choose Open in ARTO, then select Draft. Choose Estimating to return, or Draft priced BOQ to review quantities.
+Open the project in ARTO, then select Draft. Choose Estimating to return, or Draft priced BOQ to review quantities.
 
 ## Command line
 
@@ -270,7 +270,7 @@ which keeps them in an estimate.
 - While a drawing has unsaved changes, a copy is kept every 30 seconds. After a crash, `RECOVER` opens it.
 - Each save keeps the earlier version in a `<name>.backups` folder beside the drawing: the newest five, none older than 90
   days except the newest. Use **Version history** to inspect a saved version.
-- Choose the project in **ARTO Launcher**. **Import** brings a DXF into the current drawing. **Save** writes the project's DXF. Duplicate the project in Launcher.
+- Open the project in **ARTO**. **Import** brings a DXF into the current drawing. **Save** writes the project's DXF. Duplicate the project from **Company → Projects**.
 - `LAYMAP` puts the layers of a drawing from elsewhere onto ARTO Draft's standard set. It lists its suggestions and moves
   nothing until you answer Yes; `LAYMAP Map` moves one layer by hand. The name an object came from is kept in the DXF.
   `LAYMAP ?` lists the standard layers.
@@ -482,9 +482,9 @@ A project opened from its folder for the first time is kept as separate files, n
 
 ## Live sync with ARTO
 
-ARTO Launcher passes the selected project's drawing folder to Draft. Draft opens the architectural plan or creates the first
+Draft takes the open project's drawing folder. It opens the architectural plan or creates the first
 plan from the project's shared floors. The project's single `.artodb` database is authoritative even if a copied DXF carries
-an old link. `SHEETS` returns to Launcher for project selection.
+an old link. `SHEETS` opens the project in ARTO Sheets.
 
 Walls, doors, windows, fixtures and room floor areas reach ARTO without being marked. Each wall type gives one line, the
 area of one face less its openings, using the type's height, or lintel plus beam for a wall with no type. These are face
@@ -509,13 +509,13 @@ it draws its own afresh.
 
 Building → Circulation → Staircase opens the stair designer. Views → Project tree (`PROJECTTREE`) groups floors, sections, elevations, stair details, foundations and schedules. Filter by branch or drawing name and press Enter on a view to open it. Project → Floor levels (`FLOORS`) edits floor heights.
 
-Quantities → List takeoff reads the measurements from the active drawing. Bill of quantities (`SCHEDULE BOQ`) includes measured items, frame concrete and shuttering, and preliminary stair reinforcement. The bill can be placed or exported like other schedules. For a Launcher-linked project, Draft also sends net slab concrete, slab soffit area and reinforcement mass by stair mark to the drawing takeoff in ARTO. Slab openings and shafts are deducted on the slab’s level. Reinforcement is summed before rounding. Use the Bars schedule for individual bar lengths and counts. Pricing is handled in ARTO. For split projects, each bill covers the currently open drawing.
+Quantities → List takeoff reads the measurements from the active drawing. Bill of quantities (`SCHEDULE BOQ`) includes measured items, frame concrete and shuttering, and preliminary stair reinforcement. The bill can be placed or exported like other schedules. For a linked project, Draft also sends net slab concrete, slab soffit area and reinforcement mass by stair mark to the drawing takeoff in ARTO. Slab openings and shafts are deducted on the slab’s level. Reinforcement is summed before rounding. Use the Bars schedule for individual bar lengths and counts. Pricing is handled in ARTO. For split projects, each bill covers the currently open drawing.
 
 
 ## Extract tagged slab bays and bars
 
-In Launcher open Draft and choose **Quantities → Extract slab bays and bars** or enter **PANELTAKEOFF**. Choose the beam face layer. Supply millimetres even for inch drawings. For example, Fe500/20,P1/150/10/150/200 gives grade and cover, then tag, thickness, diameter and X and Y pitches. Append comma-separated tag groups as needed.
+Open Draft and choose **Quantities → Extract slab bays and bars** or enter **PANELTAKEOFF**. Choose the beam face layer. Supply millimetres even for inch drawings. For example, Fe500/20,P1/150/10/150/200 gives grade and cover, then tag, thickness, diameter and X and Y pitches. Append comma-separated tag groups as needed.
 
 Draft infers rectangular bays from horizontal and vertical LINE faces around TEXT or MTEXT tags. Review each area before accepting. Interrupted lines, offsets, skew bays and unmarked openings can invalidate the inferred rectangle. Review native slab properties and TAKEOFF List. Only straight bottom mats are inferred. Enter approved extra bars, anchorage, bends and opening deductions separately.
 
-Save offers a separate copy under Draft working when unsupported DXF objects are skipped. Launcher reopens it under the same drawing identity. Keep the original intact. Reopen after concurrent changes. ARTO shows pending quantities under Draft priced BOQ. Freeze specifications and review SOR rates there before pricing.
+Save offers a separate copy under Draft working when unsupported DXF objects are skipped. ARTO reopens it under the same drawing identity. Keep the original intact. Reopen after concurrent changes. ARTO shows pending quantities under Draft priced BOQ. Freeze specifications and review SOR rates there before pricing.

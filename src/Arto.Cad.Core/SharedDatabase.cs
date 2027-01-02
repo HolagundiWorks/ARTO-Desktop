@@ -221,7 +221,7 @@ public sealed class SharedSync(string file)
             var (id, payload, count) = Quantities(drawing, drawingName);
             var there = rows.GetValueOrDefault(id);
             if (there != payload && published.TryGetValue(id, out var previous) && previous != there)
-                throw new InvalidOperationException("Another window updated this takeoff. Reopen the drawing from Launcher.");
+                throw new InvalidOperationException("Another window updated this takeoff. Reopen the drawing.");
             if (there != payload && (count > 0 || there is not null)) SharedDatabase.Put(db, transaction, id, payload);
             nextSheet = (id, count > 0 || there is not null ? payload : null);
         }

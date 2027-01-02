@@ -1,4 +1,4 @@
-using Esti.Domain;
+﻿using Esti.Domain;
 using Esti.Infrastructure;
 using Microsoft.UI.Xaml;
 
@@ -92,14 +92,6 @@ public partial class App : Microsoft.UI.Xaml.Application
             return;
         }
 
-        if (!ProjectWindow.IsBuilder &&
-            !(commandLine is [_, "--project", var given] && File.Exists(given) && string.Equals(Path.GetExtension(given), ".esti", StringComparison.OrdinalIgnoreCase)))
-        {
-            if (ProjectWindow.Launcher is not null) ProjectWindow.StartLauncher();
-            Exit();
-            return;
-        }
-
         var clock = System.Diagnostics.Stopwatch.StartNew();
         Log.Info("app", $"Start {typeof(App).Assembly.GetName().Version} on {Environment.OSVersion.VersionString}");
         window = new ProjectWindow();
@@ -107,8 +99,9 @@ public partial class App : Microsoft.UI.Xaml.Application
         if (commandLine is [_, "--project", var workbook] &&
             string.Equals(Path.GetExtension(workbook), ".esti", StringComparison.OrdinalIgnoreCase))
             window.OpenFromShell(workbook);
-        else if (ProjectWindow.IsBuilder && commandLine is [_, var tender] && Path.GetExtension(tender).Equals(".esti", StringComparison.OrdinalIgnoreCase))
-            window.OpenFromShell(tender);
+        // A project or tender double-clicked in File Explorer.
+        else if (commandLine is [_, var shell] && Path.GetExtension(shell).Equals(".esti", StringComparison.OrdinalIgnoreCase))
+            window.OpenFromShell(shell);
         Log.Timing("startup window", clock.Elapsed);
     }
 }
