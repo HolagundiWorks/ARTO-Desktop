@@ -121,6 +121,7 @@ public sealed partial class ProjectWindow
         var quantities = Submenu("Quantities", false, ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
             ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"));
         quantities.MenuItems.Add(Command("Drawing takeoff", null, async () => await Run(OpenTakeoff), () => HasWorkbook && !readOnly));
+        if (!IsBuilder) quantities.MenuItems.Add(Page("Draft priced BOQ", "draft-boq", () => HasWorkbook));
         items.Add(quantities);
         items.Add(Submenu("Estimating", false, ("Quantity mapper", "mapper"), ("Estimates", "estimates"), ("Tenders and bids", "tenders"),
             ("Agreement schedule", "agreement")));

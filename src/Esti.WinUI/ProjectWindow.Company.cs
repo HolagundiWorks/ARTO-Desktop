@@ -171,6 +171,7 @@ public sealed partial class ProjectWindow
         else if (section == "mapper") ShowMapper();
         else if (section == "measured-elements") ShowMeasuredElements();
         else if (section == "estimates") ShowEstimates();
+        else if (section == "draft-boq") ShowDraftBoq();
         else if (section == "tenders") ShowTenders();
         else if (section == "agreement") ShowAgreement();
         else if (section == "schedule") ShowSchedule();

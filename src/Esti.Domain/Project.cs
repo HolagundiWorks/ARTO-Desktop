@@ -95,6 +95,17 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
 
     /// <summary>The file shared with ARTO CAD, the standards drawn to and the drawings whose quantities are kept.</summary>
     public ProjectSync? Sync { get; init; }
+    public IReadOnlyDictionary<string, string>? DraftSorMappings { get; init; }
+
+    private IReadOnlyDictionary<string, string>? ValidateDraftSorMappings()
+    {
+        if (DraftSorMappings is not { Count: > 0 } mappings) return null;
+        var sources = (Specifications ?? []).Select(spec => spec.SourceId).ToHashSet();
+        if (SpecificationsFrozenAt is null || mappings.Count > 10000 ||
+            mappings.Any(m => string.IsNullOrWhiteSpace(m.Key) || !sources.Contains(m.Value)))
+            throw new ArgumentException("Drawing mappings must reference the project's frozen specifications.");
+        return mappings;
+    }
 
     public ProjectProfile Trimmed() => new(SiteAddress.Trim(), Scope.Trim(), ClientAddress.Trim(),
         ClientContact.Trim(), ClientReference.Trim(), Company.Trim(), CompanyAddress.Trim(), Engineer.Trim(),
@@ -121,6 +132,7 @@ public sealed record ProjectProfile(string SiteAddress = "", string Scope = "", 
             CadDrawing = CadDrawing?.Validated(),
             CadTakeoffDrawings = CadTakeoffDrawings,
             Sync = Sync?.Validated(),
+            DraftSorMappings = ValidateDraftSorMappings(),
             AdoptedStandards = ValidateStandards(AdoptedStandards),
             SpecificationsFrozenAt = SpecificationsFrozenAt,
             Transmittals = Transmittal.Validate(Transmittals),

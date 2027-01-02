@@ -2,6 +2,10 @@
 
 This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project and resource infrastructure, Phase 2 makes measurements usable, and Phase 3 delivers the traditional estimating workflow before drawing takeoff. Existing estimate records are part of the foundation. Each phase closes with an observable result. Dates and performance thresholds depend on implementation evidence.
 
+## Draft pricing
+
+The WinUI project menu includes the [Draft priced BOQ](user/manual.md#draft-priced-boq), with saved type mappings, pending-type review and priced Excel export. [ADR 0061](decisions/0061-draft-sor-mappings.md) records the schema and calculation basis. In the Launcher-opened synthetic 2BHK, 13 type selections priced 20 takeoff rows. After closing ARTO and reopening through Launcher the page showed ₹6,61,230.42 without another mapping prompt.
+
 ## Pending work
 
 Updated 2026-12-26. This is the single list of what is left; the sections below hold the detail. Order within a group is the suggested order.

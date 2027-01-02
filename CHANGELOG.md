@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Draft priced BOQ stores type-to-SOR mappings with the project and reuses them after drawing changes and reopening.
 - **Billing in ARTO Office**: the ArBS architect's billing app (bills under each GST status, receipts, accounts, GST and TDS, salaries, bill templates, client import from Excel) opens from ARTO Office and keeps its books in the company folder.
 - **ARTO Office**, a new app in the suite setup: company details, third parties, contracts, and a numbered register of what is received and sent, with files attached and reminders.
 - ARTO Office has a dashboard, a list of filings with due dates that repeat, and a list of items still to be billed. ARTO Launcher says once a day when filings are due.

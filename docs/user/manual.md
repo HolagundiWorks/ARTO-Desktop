@@ -113,6 +113,12 @@ A link from a wall takes length × height of every wall row, including drawing t
 
 **Remove link** removes the linked rows. If the source item itself is deleted, the linked rows stay as ordinary rows. A wall row entered with a formula or as an assembly cannot supply a link. Give a new item its rate under **Pricing and issue**.
 
+### Draft priced BOQ
+
+Open the project in Launcher, sync the drawing in Draft, and open **Project → Quantities → Draft priced BOQ** in ARTO. Freeze the project specifications first. Select a frozen, priced SOR item for each pending drawing type and choose **Save mappings**. Check the selected description, unit and rate. The floor-area choice applies to all room-area rows. Use explicit finish takeoffs when rooms require different finishes.
+
+Changing quantities updates the BOQ with the saved mappings. New or changed type definitions appear for review. Use **Review saved mappings** to revise an assignment. Once all types are mapped, choose **Export priced BOQ** for the Excel report and measurement detail.
+
 ### Drawing takeoff (DXF)
 
 DXF drawings are measured in their own window, straight into the open project. Create the estimate and its items first.

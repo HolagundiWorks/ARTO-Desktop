@@ -280,6 +280,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "details" && project is not null) ShowDetails(project.Details, false);
             else if (section == "project-zoning") ShowProjectZoning();
             else if (section == "estimates" && project is not null) ShowEstimates();
+            else if (section == "draft-boq" && project is not null) ShowDraftBoq();
             else if (section == "specifications" && project is not null) ShowSpecifications();
             else if (section == "mapper" && project is not null) ShowMapper();
             else if (section == "levels" && project is not null) ShowBuildingSetup();

@@ -6,6 +6,8 @@ ARTO is a Windows-native, offline-first application for construction estimation 
 
 The WinUI application ships in two editions: **ARTO** for the engineer's office and **COBIT** for the contractor. Both manage their company and can share its projects on the office network. ARTO also measures DXF drawings. No online account or cloud service is involved. COBIT is released from [COBIT-Desktop](https://github.com/HolagundiWorks/COBIT-Desktop).
 
+The WinUI preview prices synced ARTO Draft quantities against frozen project specifications. See [Draft priced BOQ](docs/user/manual.md#draft-priced-boq).
+
 ## Documentation
 
 ARTO was called ESTI, and COBIT was called ESTI-Builder, until December 2026. Project names, file types and data folders keep the earlier names; see the [rebrand handover](docs/rebrand-arto-cobit.md).
