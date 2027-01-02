@@ -10,9 +10,15 @@ ARTO uses a modular monolith on C#/.NET 10. The WPF release baseline and the nat
 | [Esti.UI.Carbon](../src/Esti.UI.Carbon) | WPF resources, style primitives and licensed fonts |
 | [Esti.Desktop](../src/Esti.Desktop) | WPF release shell and composition root |
 | [Esti.WinUI](../src/Esti.WinUI) | Preview shell, native controls and WinUI composition root |
+| [Arto.Cad.Core](../src/Arto.Cad.Core) | Drawing model, commands, DXF, schedules and takeoff, with no UI |
 | [Esti.Infrastructure.Tests](../tests/Esti.Infrastructure.Tests) | Workbook integration tests |
+| [Arto.Cad.Tests](../tests/Arto.Cad.Tests) | Drawing engine tests |
 
 Desktop invokes application contracts. Infrastructure implements those contracts and is wired by the composition root. Platform-independent engines handle units, expressions, estimation, rates, geometry and relations as those slices arrive. Native import/viewer adapters keep parser-specific representations out of stored domain data. Reporting formats consume a common immutable export snapshot. Add projects as real implementation boundaries emerge.
+
+## Drafting in the project window
+
+Drafting is a workspace of `Esti.WinUI` ([Draft folder](../src/Esti.WinUI/Draft)), created on first use and kept while the project is open. The engine is `Arto.Cad.Core`. The drawing stays a DXF file in the project folder, and quantities reach the workbook through the project drawing database. The same program serves AI clients with `--mcp` ([ADR 0065](decisions/0065-integrated-draft.md)).
 
 ## Editions and the office network
 

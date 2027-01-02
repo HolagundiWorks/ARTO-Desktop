@@ -4,7 +4,33 @@ This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project
 
 ## Combined ARTO workspace
 
-Verified locally through Launcher. One ARTO window switches between Draft, Estimating and Draft priced BOQ. A saved DXF reopened with the same pending slab and steel quantities. No separate Draft process or importer is required. Live frozen pricing of the complete imported frame remains open.
+ARTO and ARTO Draft are one app ([ADR 0065](decisions/0065-integrated-draft.md), 2027-01-02). Launcher opens the project in ARTO, and the project window switches between **Draft**, **Estimating** and **Draft priced BOQ**. The separate Draft launcher button and installer are gone.
+
+### Done
+
+| Item | What it covers |
+| --- | --- |
+| Editor | Drawing, building, annotation, schedule and plot commands on DXF, from ARTO-Draft `06cdb03` ([commands](draft/commands.md)) |
+| Engine | `src/Arto.Cad.Core` with its symbol library and [attribution](draft/ATTRIBUTION.md); tests in `tests/Arto.Cad.Tests` |
+| Pricing | Pending Draft quantities preview, then price against frozen SOR mappings |
+| AI bridge | `Esti.WinUI.exe --mcp` ([drawing with an AI](draft/mcp.md)) |
+| Suite | One setup without a separate Draft app |
+
+Verified locally through Launcher: a saved DXF reopened with the same pending slab and steel quantities, in one ARTO process.
+
+Not carried over: DWG and PDF import. The [data and drawing rules](../AGENTS.md#data-and-drawing-rules) allow DXF only. Plans in other formats are converted to DXF outside ARTO.
+
+### Left to do
+
+| Item | Work | Done when |
+| --- | --- | --- |
+| M1 Frozen pricing | Price the complete imported frame against frozen specifications. | The priced BOQ reconciles after reopening. |
+| M2 One drawing engine | ARTO Sheets and ArtoDef MCP still build from the ARTO-Draft repository, so the engine now exists twice. Decide where it is kept, point both at it, and retire the other copy. | One source of the engine, and Sheets and ArtoDef MCP build and pass their tests from it. |
+| M3 Upgrade | The suite setup leaves an installed ARTO Draft and its shortcuts in place. Remove it, or say how to, and move AI clients from `ArtoDraft.exe --mcp` to `Esti.WinUI.exe --mcp`. | An upgraded PC has one drafting entry and a working AI bridge. |
+| M4 Leftovers | `SuiteApp.Draft` and the `arto-draft` icon name remain in code and packaging. | Removed or renamed, with the suite building. |
+| M5 Release check | Build the combined suite setup, then install it new and over the earlier suite. | Launcher opens a project, draws, prices and reopens it on both installs. |
+| M6 Use on screen | Mouse and keyboard drafting by a person, file dialogs, the stair and title block forms, an AI request from the command bar, and plans from real projects. | Each is run in the installed app and faults are recorded. |
+| M7 Public site | hcworks.in still offers ARTO Draft as its own app. | The app pages and downloads describe the combined ARTO. |
 
 ## Reinforcement procurement
 

@@ -1,7 +1,7 @@
 # Third-party notices
 
 - **Noto Sans** (`src/Esti.UI.Carbon/Fonts`), Copyright 2022 The Noto Project Authors, SIL Open Font License 1.1
-  ([OFL.txt](src/Esti.UI.Carbon/Fonts/OFL.txt)). Cut from Noto Sans 2.015.
+  ([OFL.txt](../../src/Esti.UI.Carbon/Fonts/OFL.txt)). Cut from Noto Sans 2.015.
 - **SkiaSharp**, MIT.
 - **Microsoft Windows App SDK**, Microsoft licence terms included in the package.
 - **xunit** (Apache-2.0) and **Microsoft.NET.Test.Sdk** (MIT), for tests only.

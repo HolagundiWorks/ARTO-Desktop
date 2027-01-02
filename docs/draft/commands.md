@@ -225,7 +225,7 @@ have sections of their own.
 
 `LIBRARY` places the furniture, plumbing, electrical, air conditioning and interior symbols that come with ARTO Draft, by
 name (`LIBRARY FURN-DoubleBed`) or from the Library menu. The point is the middle of the symbol; **Rotate** turns it.
-`LIBRARY ?` lists them. See [ATTRIBUTION.md](../ATTRIBUTION.md).
+`LIBRARY ?` lists them. See [ATTRIBUTION.md](ATTRIBUTION.md).
 
 ## Levels
 
@@ -314,7 +314,7 @@ up to 25 MB. Images are made smaller for the AI. The names stay above the comman
 remove it, or type `DETACH` to remove all. Attachments are not saved with the drawing.
 
 Other AI apps can draw too: see [Drawing with an AI](mcp.md).
-The first ARTO Draft window you open is the one it works on.
+The first ARTO window with Draft open is the one it works on.
 
 ## Door and window codes
 
@@ -342,7 +342,7 @@ turns the rectangle. Scripts give places, as before.
 
 **Edit** has Cut (`Ctrl+X`), Copy (`Ctrl+C`), Paste (`Ctrl+V`), Paste to original coordinates, Erase and Select all
 (`Ctrl+A`). The commands are `CUTCLIP`, `COPYCLIP`, `PASTECLIP` and `PASTEORIG`. Paste puts the lower left corner of
-what was copied at the point picked, and works between ARTO Draft windows.
+what was copied at the point picked, and works between ARTO windows.
 
 ## Direct editing and aids
 

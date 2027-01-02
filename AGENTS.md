@@ -10,6 +10,7 @@
 
 - Use the [repository structure](docs/REPOSITORY_STRUCTURE.md) for file placement and the [component catalogue](docs/architecture/component-catalogue.md) for reuse. Keep build outputs under ignored output directories and local application data outside the source tree.
 
+- Drafting is part of ARTO ([ADR 0065](docs/decisions/0065-integrated-draft.md)): the workspace is in `src/Esti.WinUI/Draft`, the engine in `src/Arto.Cad.Core`, its tests in `tests/Arto.Cad.Tests`. Every drawing action is a command that the command line, menus, scripts and AI clients share. Until roadmap item M2 is settled, say when an engine change is not also in ARTO-Draft.
 - Keep ARTO native to Windows, offline-first, and usable without accounts or a cloud dependency. Keep project data under user control.
 - Use native WinUI 3 for the migration target. Apply the [WinUI migration gates](docs/roadmap.md#winui-3-migration) before changing the production desktop entry point.
 - Keep the domain and calculation code independent of WPF, SQLite and external parsers. Use application contracts, infrastructure adapters and the existing composition root. Reuse working components and add modules when a roadmap slice needs them.

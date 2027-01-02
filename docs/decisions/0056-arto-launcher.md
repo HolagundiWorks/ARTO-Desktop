@@ -49,6 +49,8 @@ connecting to a server still take a full window. Starting it again shows the one
 
 ## Later
 
+[ADR 0065](0065-integrated-draft.md) (2027-01-02) put Draft inside ARTO's project window. Draft no longer has its own program, launcher button or installer; what follows about it is history.
+
 The owner now requires project selection and duplication in Launcher. Launcher passes `--project` and the workbook to
 ARTO or the drawing folder to Draft and Sheets. Model retains its `--` folder argument. Starting the desktop project apps
 without this handoff redirects to Launcher. Draft imports external drawings into the selected project and saves its DXF.

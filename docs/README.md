@@ -18,6 +18,8 @@
 | [Estimation and reporting](estimation.md) | Item register, measurement input, units, formulas, rates, totals, BOQ, approvals and exports |
 | [CPWD-oriented workflow specification](cpwd-workflow.md) | Planned project and party records, detailed estimates, MB, rate analysis, reconciliation and contractor bills |
 | [Drawing takeoff and relationships](takeoff-relationships.md) | Drawing versions, calibration, geometry evidence, generated quantities and graph behavior |
+| [Draft commands](draft/commands.md) | Drawing in ARTO: command line, building tools, schedules, plotting |
+| [Drawing with an AI](draft/mcp.md) | AI clients and the command bar agent |
 | [CAD takeoff companion](cad-kit-takeoff-plan.md) | CAD grids, member and opening marks, room finishes, RCC quantities and ARTO packaging |
 | [Architecture](architecture.md) | Module boundaries, persistence ownership, commands, dependency choices and diagnostics |
 | [Repository structure](REPOSITORY_STRUCTURE.md) | Layout, source ownership, relocations and cleanup evidence |

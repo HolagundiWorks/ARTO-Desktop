@@ -1,6 +1,6 @@
 # Drawing with an AI
 
-ARTO Draft is an MCP server. Claude, ChatGPT, Gemini or another MCP client drafts, details and presents on the drawing open in the
+Draft in ARTO is an MCP server. Claude, ChatGPT, Gemini or another MCP client drafts, details and presents on the drawing open in the
 window. You see every change and undo it with `U`. Choose the project in ARTO Launcher and open Draft before making tool calls.
 
 There are two ways to use it.
@@ -33,7 +33,7 @@ For a width-only window, the default height is the lintel elevation less the sil
 `AGENT` also gives the setup text for each app, with the path on your PC filled in, and says where it goes: the Claude desktop app, Claude
 Code, the ChatGPT desktop app and Codex, Gemini CLI, Cursor, GitHub Copilot in VS Code, Kiro, Windsurf and LM Studio. Restart the app after adding
 it. Any other app that starts local (stdio) MCP servers can use `Esti.WinUI.exe --mcp`. ChatGPT on the web cannot: it reaches only
-servers on the internet. The app must be on the same PC as ARTO Draft.
+servers on the internet. The app must be on the same PC as ARTO.
 
 ## Ask for
 

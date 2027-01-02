@@ -157,7 +157,7 @@ ARTO opens editors and workspaces inside its main window. Choose **Back** or pre
 
 ## ARTO Launcher
 
-The suite setup installs ARTO Launcher with ARTO with Draft, ARTO Sheets and ARTO Office. Projects are created and chosen there. The launcher is a small panel by the taskbar; its tray icon shows it again, and **…** holds the rest.
+The suite setup installs ARTO Launcher, ARTO (with drafting), ARTO Sheets and ARTO Office. Projects are created and chosen there. The launcher is a small panel by the taskbar; its tray icon shows it again, and **…** holds the rest.
 
 **ARTO Office**, in the launcher's **…** menu, keeps the company's details, third parties, contracts, and a register of letters received and sent. It files attachments but sends nothing. **Dashboard** shows filings due, items to be billed, contracts near their end and letters due for follow-up.
 
