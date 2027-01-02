@@ -7,6 +7,39 @@ public sealed class RateAgreementTests : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("esti-rate-agreement-").FullName;
 
+    [Theory]
+    [InlineData("building")]
+    [InlineData("manual")]
+    [InlineData("specified")]
+    public void ArtoEstimateRoutesRequirePersistedFrozenScope(string route)
+    {
+        var store = new SqliteProjectWorkbook(requireFrozenSpecifications: true);
+        var path = Path.Combine(folder, "routes.esti");
+        var owner = store.Create(path, new("TEST", "Wizard routes", "", ""));
+        var details = new EstimateDetails("Estimate", EstimateType.Detailed, "");
+        Estimate Create() => route switch
+        {
+            "building" => store.CreateEstimateFromElements(path, owner, details),
+            "specified" => store.CreateEstimateFromSpecifications(path, owner, details),
+            _ => store.CreateEstimate(path, owner.Id, details)
+        };
+        Assert.Throws<InvalidOperationException>(() => Create());
+        var profile = owner.Details.Profile with
+        {
+            Specifications = [new("fixture", "W1", "Wall", "m3", "Synthetic", "Masonry", [])],
+            BuildingSetup = new(0, [new("house", "House", [new("ground", "Ground", 0, null), new("first", "First", 3, null)])]),
+            ElementSetup = new("fixture", 1, [new("masonry", true, null)]),
+            MeasuredElements = [new("wall", "Wall", MeasuredElementKind.MasonryWall, "house", "ground", "first", 5, .23m, null, 1, 0, "Synthetic")]
+        };
+        owner = store.Save(path, owner with { Details = owner.Details with { Profile = profile } });
+        Assert.Throws<InvalidOperationException>(() => Create());
+        Assert.Empty(store.ListEstimates(path, owner.Id));
+        owner = store.Save(path, owner with { Details = owner.Details with { Profile = profile with { SpecificationsFrozenAt = DateTimeOffset.UtcNow } } });
+        var estimate = Create();
+        Assert.Equal(estimate.Id, Assert.Single(store.OpenReadOnly(path).Estimates).Id);
+        Assert.Equal(route == "manual" ? 0 : 1, store.ReadDraft(path, owner.Id, estimate.Id).Items.Count);
+    }
+
     [Fact]
     public void ScopedEstimateRequiresFrozenCurrentSpecificationsAndPinsTheirWork()
     {

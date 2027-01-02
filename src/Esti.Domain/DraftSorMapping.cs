@@ -20,7 +20,12 @@ public static class DraftSorMapping
         decimal? opening = null, thickness = null;
         var counted = notes.Contains("counted from the drawing", StringComparison.Ordinal);
         var parts = mark.Split(' ');
-        if (counted && template == "area" && mark.StartsWith("Floor area ", StringComparison.Ordinal))
+        if (counted && template == "weight" && mark.StartsWith("Steel ",StringComparison.Ordinal) && notes.Contains("BBS1|",StringComparison.Ordinal))
+        {
+            var run = SteelRun.Drawing("", notes).Single();
+            name = $"Steel {run.Grade} D{run.Diameter.ToString(Invariant)}";
+        }
+        else if (counted && template == "area" && mark.StartsWith("Floor area ", StringComparison.Ordinal))
             name = "Floor area";
         else if (counted && parts is ["Stair", _, "concrete" or "shuttering" or "reinforcement"])
             name = "Stair " + parts[2];
@@ -93,7 +98,9 @@ public static class DraftSorMapping
             var template = MeasurementTemplate.ForRateUnit(spec.Unit)[0].Key;
             var quantity = (m.Quantity * conversion.Factor).ToString(Invariant);
             if (!bySpec.TryGetValue(source, out var rows)) bySpec[source] = rows = [];
-            rows.Add(new(m.Row.Id, m.Row.Description, false, template == "count" ? quantity : "1",
+            var sections = SteelRun.Drawing(m.Drawing,m.Row.Notes).Select(r=> $"{r.Mark} {r.Section} {r.Count} x D{r.Diameter} {r.Grade} cut {r.LengthMm} mm").ToArray();
+            var description = sections.Length == 0 ? m.Row.Description : m.Row.Description + " / " + string.Join(", ", sections);
+            rows.Add(new(m.Row.Id, description, false, template == "count" ? quantity : "1",
                 template == "count" ? "" : quantity, "", "", "",
                 $"{m.Drawing} · {m.Quantity} × {conversion.Factor} · {m.Row.Notes}"));
             templates[source] = template;

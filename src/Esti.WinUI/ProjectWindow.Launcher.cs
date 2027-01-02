@@ -11,11 +11,12 @@ public sealed partial class ProjectWindow
 {
     internal static string? Launcher { get; } = IsBuilder ? null : SuiteApps.Find(SuiteApp.Launcher, AppContext.BaseDirectory);
 
-    private static bool Launched => Launcher is not null;
+    private static bool Launched => !IsBuilder;
 
     internal static void StartLauncher()
     {
-        using var started = Process.Start(new ProcessStartInfo(Launcher!) { WorkingDirectory = Path.GetDirectoryName(Launcher)! });
+        if (Launcher is null) throw new InvalidOperationException("ARTO Launcher is required to select a project.");
+        using var started = Process.Start(new ProcessStartInfo(Launcher) { WorkingDirectory = Path.GetDirectoryName(Launcher)! });
     }
 
     /// <summary>In place of the company's dashboard and project list: the open project, or the way to choose one.</summary>

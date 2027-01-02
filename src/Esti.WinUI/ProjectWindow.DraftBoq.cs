@@ -12,13 +12,45 @@ public sealed partial class ProjectWindow
         if (projectPath is not { } file || project is not { } owner) return;
         var profile = owner.Details.Profile;
         var page = Show("draft-boq", "Draft priced BOQ", ProjectBreadcrumbs());
-        if (profile.SpecificationsFrozenAt is null || profile.Sync?.Drawings is not { Count: > 0 } drawings)
+        if (profile.SpecificationsFrozenAt is null)
+        {
+            page.Children.Add(Label("Pending Draft quantities · Freeze project specifications before mapping rates or creating an estimate."));
+            try
+            {
+                var received = DrawingSync.Preview(owner.Details);
+                if (received.Count == 0) page.Children.Add(Label("No takeoff received from Draft."));
+                foreach (var sheet in received)
+                {
+                    page.Children.Add(Label($"{sheet.Drawing} · {sheet.Rows.Count} rows"));
+                    foreach (var group in sheet.Rows.GroupBy(r => r.Unit))
+                        page.Children.Add(Label($"{group.Sum(r => r.Quantity):N2} {group.Key} · {group.Count()} rows"));
+                    var rows = new StackPanel();
+                    foreach (var row in sheet.Rows) rows.Children.Add(Label($"{row.Mark}   {row.Quantity:N2} {row.Unit}"));
+                    page.Children.Add(new Expander { Header = "Review measurements", Content = rows });
+                }
+            }
+            catch (Exception e) when (e is IOException or InvalidDataException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                page.Children.Add(Label($"Cannot read pending quantities. {e.Message}"));
+            }
+            return;
+        }
+        page.Children.Add(Actions(ProjectCutButton()));
+        if (profile.Sync?.Drawings is not { Count: > 0 } drawings)
         {
             page.Children.Add(Label("Freeze the project specifications and sync a drawing from Draft."));
             return;
         }
         var standards = profile.Sync.Standards ?? DrawingStandards.Empty;
         var measures = drawings.SelectMany(d => DraftSorMapping.Measures(workbook.ReadDraft(file, owner.Id, d.EstimateId), d.Drawing, standards)).ToList();
+        var diagrams=measures.SelectMany(m=>SteelRun.Drawing(m.Drawing,m.Row.Notes)).Where(r=>r.Diagram.Length>0);
+        foreach(var section in diagrams.GroupBy(r=>r.Member))
+        {
+            var body=new StackPanel();
+            body.Children.Add(SectionView(section.First().Diagram,section.Key));
+            foreach(var r in section) body.Children.Add(Label($"{r.Mark} · {r.Section} · {r.Count} × D{r.Diameter} {r.Grade} · {r.LengthMm} mm"));
+            page.Children.Add(new Expander { Header=section.Key, Content=body });
+        }
         var specs = profile.EstimatableSpecifications().Where(s => s.CatalogueWork?.Rate is { Length: > 0 }).ToArray();
         var mappings = new Dictionary<string,string>(profile.DraftSorMappings ?? new Dictionary<string,string>());
         var types = measures.Select(m => m.Type).Distinct().OrderBy(t => t.Name).ToList();

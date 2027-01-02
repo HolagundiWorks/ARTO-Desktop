@@ -143,6 +143,9 @@ public sealed partial class ProjectWindow
         var page = Show("bill", $"RA bill {bill.Number} · {bill.Contractor}",
             [.. ProjectBreadcrumbs(), new("RA bills", () => ShowBilling(bill.Contractor))], $"RA bill {bill.Number}");
         var editable = !readOnly && !bill.Final;
+        refreshDrawingView=()=>ShowBill(workbook.ReadBills(path,owner.Id).Single(b=>b.Id==bill.Id));
+        if(bill.Items.SelectMany(i=>i.Rows).Any(SteelBillSync.NeedsReview))
+            page.Children.Add(Label("Review steel marks marked REVIEW in Measurements. Remove each affected row and add the verified executed mark before finalising."));
         page.Children.Add(Label($"Agreement {bill.AgreementVersion} · base SOR {agreement.BaseVersion}. "
             + (bill.Final ? $"Final, certified by {bill.CertifiedBy}{(bill.FinalisedAt is { } at ? $" on {at.ToLocalTime():d MMM yyyy}" : "")}."
                 : "Draft. Measure the work executed since the previous bill.")));
@@ -286,6 +289,18 @@ public sealed partial class ProjectWindow
         var tabs = new List<(string, FrameworkElement)> { ("Bill details", billDetails) };
         if (editable || bill.Uses.Count > 0) tabs.Add(("Mapped items", mapped));
         if (editable || bill.Items.Count > 0) tabs.Add(("Measurements", book.View));
+        if (editable) tabs.Add(("Steel sections", BillSections(owner,path,book,items)));
+        else
+        {
+            var sections=new StackPanel();
+            foreach(var row in bill.Items.SelectMany(i=>i.Rows))
+                if(row.Notes.Split(" · Section1|") is [_,var diagram])
+                {
+                    sections.Children.Add(Label(row.Description));
+                    sections.Children.Add(SectionView(diagram,row.Description));
+                }
+            if(sections.Children.Count>0) tabs.Add(("Steel sections",sections));
+        }
         tabs.Add(("Abstract", abstractPanel));
         billTabs = WorkspaceTabs("RA bill sections", [.. tabs]);
         page.Children.Add(billTabs);

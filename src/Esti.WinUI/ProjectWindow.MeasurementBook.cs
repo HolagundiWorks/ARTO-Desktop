@@ -164,6 +164,7 @@ public sealed partial class ProjectWindow
 
         public DraftEstimate Read() => draft with { Items = items.Select(block => block.Read()).ToArray() };
 
+        public void AddSteel(string id, MeasurementRow row) => items.Single(i=>i.Item.Id==id).AppendSteel(row);
         public bool Changed() => !Read().Items.SequenceEqual(draft.Items, ItemComparer.Instance);
 
         public static bool SameItems(IReadOnlyList<DraftItem> left, IReadOnlyList<DraftItem> right) => left.SequenceEqual(right, ItemComparer.Instance);
@@ -399,6 +400,8 @@ public sealed partial class ProjectWindow
                 details.Visibility = Visibility.Visible;
                 UpdateToggle();
             }
+
+            public void AppendSteel(MeasurementRow row) { Expand(); AddRow(row); Changed(); }
 
             private RowEditor AddRow(MeasurementRow? row)
             {

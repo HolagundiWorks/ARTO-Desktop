@@ -34,6 +34,7 @@ public sealed partial class SqliteProjectWorkbook
         var profile = owner.Details.Profile;
         var link = profile.CadDrawing ?? throw new InvalidOperationException("Link a CAD drawing first.");
         var linked = LinkedDraft(db, transaction, owner.Id, link);
+        if (linked is not { Draft.Approved: false }) CheckEstimateScope(profile);
         var changes = CadPushChanges.Merge(linked?.Draft.Items ?? [], incoming);
         var estimate = StoreTakeoff(db, transaction, owner.Id, linked, changes.Items,
             "CAD takeoff · " + Path.GetFileNameWithoutExtension(link.DrawingPath));

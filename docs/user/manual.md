@@ -115,7 +115,7 @@ A link from a wall takes length × height of every wall row, including drawing t
 
 ### Draft priced BOQ
 
-Open the project in Launcher, sync the drawing in Draft, and open **Project → Quantities → Draft priced BOQ** in ARTO. Freeze the project specifications first. Select a frozen, priced SOR item for each pending drawing type and choose **Save mappings**. Check the selected description, unit and rate. The floor-area choice applies to all room-area rows. Use explicit finish takeoffs when rooms require different finishes.
+Open the project in Launcher, sync the drawing in Draft, and open **Project → Quantities → Draft priced BOQ** in ARTO. Before freezing, expand **Review measurements** to check pending quantities by drawing and unit. This preview creates no estimate. Freeze project specifications before pricing. Select a frozen, priced SOR item for each pending drawing type and choose **Save mappings**. Check the selected description, unit and rate. The floor-area choice applies to all room-area rows. Use explicit finish takeoffs when rooms require different finishes.
 
 Changing quantities updates the BOQ with the saved mappings. New or changed type definitions appear for review. Use **Review saved mappings** to revise an assignment. Once all types are mapped, choose **Export priced BOQ** for the Excel report and measurement detail.
 
@@ -157,7 +157,7 @@ ARTO opens editors and workspaces inside its main window. Choose **Back** or pre
 
 ## ARTO Launcher
 
-The suite setup installs ARTO Launcher with ARTO, ARTO Draft and ARTO Office. Projects are created and chosen there. The launcher is a small panel by the taskbar; its tray icon shows it again, and **…** holds the rest.
+The suite setup installs ARTO Launcher with ARTO, ARTO Draft, ARTO Sheets and ARTO Office. Projects are created and chosen there. The launcher is a small panel by the taskbar; its tray icon shows it again, and **…** holds the rest.
 
 **ARTO Office**, in the launcher's **…** menu, keeps the company's details, third parties, contracts, and a register of letters received and sent. It files attachments but sends nothing. **Dashboard** shows filings due, items to be billed, contracts near their end and letters due for follow-up.
 
@@ -168,7 +168,8 @@ The suite setup installs ARTO Launcher with ARTO, ARTO Draft and ARTO Office. Pr
  In a company with users, only a manager or administrator can open it. Its database is not encrypted: keep the company folder off network shares.
 
 - **New project** asks for the project name, code and site; the client's name, address and contact; then the units and the folder. It makes one project folder holding the project file and the folders Drawings, Documents, Estimates, Site, Visualisation and Correspondence, with the drawing database in Drawings, already linked.
-- Choose a project and select **Open in ARTO** or **Open in ARTO Draft**. Both work on the same project, and changes pass between them without setting anything up.
+- Choose a project and select **Open in ARTO**, **Open in ARTO Draft** or **Open in ARTO Sheets**. All three work on the same project, and changes pass between them without setting anything up. **Model** opens the same project in ARTO Model, when it is installed.
+- **Model views on sheets**: each time the model is saved, ARTO Model writes its top view, four elevations, a 3D view and your saved views into `Drawings\Model views`. In ARTO Sheets, drag one from **Drag onto the sheet**, or choose **Insert > Model view**. Top views, elevations and parallel saved views print to scale; perspective views are fitted to their box. **Refresh** (F5) in ARTO Sheets reads the drawings and model views again; **Refresh** in ARTO Model raises the building again from the latest ARTO Draft plans and writes the views.
 - **Edit details…** changes the name, site and client, and sends them to the drawings. Units cannot be changed. Close the project in ARTO before editing it here.
 - **Add existing…** lists a `.esti` file from elsewhere; it gets a drawing folder the first time a drawing app opens it. Choose a `.artodb` file instead to make a project of a folder of drawings that has none. The drawings stay where they are. **Remove from list** leaves its files.
 - **Company…** changes to another company folder, or sets one up. A company with users asks you to sign in.
@@ -187,7 +188,7 @@ One office PC that stays on is the **server**: it holds the company, its users a
 
 **On each client** (tick **This PC is a client of an ARTO server** in the setup): enter the address, port, your user name and password. The first time, compare the fingerprint with the server's before saying it matches. The password is asked each time and not stored.
 
-- Clients create, edit and open the same projects. The files are not copied: ARTO and ARTO Draft work on them in the shared folder.
+- Clients create, edit and open the same projects. The files are not copied: ARTO, ARTO Draft and ARTO Sheets work on them in the shared folder.
 - The server's company name, rates, logos and mapped items are brought to each client's ARTO. A client with records of its own is asked first, and they are copied aside.
 - **Users…** works from a client too: an administrator manages accounts, everyone changes their own password.
 - **Server…** also shows recent activity and backs up the company records and project files. Back up the projects folder for the drawings.
@@ -196,7 +197,7 @@ One office PC that stays on is the **server**: it holds the company, its users a
 
 When someone already has a project open in an app, the launcher says who and asks before opening it too; two people changing one drawing overwrite each other. Sign-in and roles control the launcher, not the files: who can open or change the shared folder is set with Windows permissions.
 
-With the launcher installed, ARTO opened by itself starts the launcher. ARTO Draft still opens by itself for loose drawings. The next section, and the project lists described later, apply to COBIT and to ARTO without the launcher.
+With the launcher installed, ARTO and ARTO Sheets opened by themselves start the launcher. ARTO Draft still opens by itself for loose drawings. The next section, and the project lists described later, apply to COBIT and to ARTO without the launcher.
 
 ## Create and open a project
 
@@ -434,6 +435,8 @@ Open **Building and levels → Project datum**. Each building shows a read-only 
 
 In **Floor setup**, enter the number of floors above and below plinth. If the heights are uniform, enter one finished-floor-to-finished-floor height and one lintel height. For different heights, clear **All floors have the same heights** and choose **Set individual floor heights** to enter each interval and lintel. Choose **Generate levels** to populate the elevations. Numbering follows elevation relative to the datum, and a separate LVL 0 is included when no floor coincides with it. Generation opens **Level details**, where you can adjust individual level or lintel values before saving. Regenerate after changing plinth or the datum if the floor stack should follow the new reference. Existing numeric datum projects retain their manual setup.
 
+Before creating a building-item, manual or specification-based estimate in ARTO, select at least one project specification, choose **Review for freezing**, then confirm **Freeze**. Saving the selection keeps it editable. Once frozen, ARTO resumes the chosen route and reuses the approved specifications for later estimates in the project.
+
 For a blank BOQ, choose **Estimates → New manual estimate** and add your own work descriptions and measurement templates.
 
 1. In **Design and specifications → Scope of work**, tick the items to include and choose **Save and select specifications**. Use **Add custom BIM item** for a missing item. Custom items support rectangular area or volume and are saved in the project.
@@ -482,6 +485,18 @@ In **Design and specifications → Room finishes**, record measured floor and ce
 For stirrups and distribution bars, **Approved spacing zones** takes zones as `length@spacing` in metres, for example `1.2@0.1; 1.6@0.15; 1.2@0.1`. Leave **Bars per member** empty to derive it, or enter it and ARTO checks that it matches. Each zone counts its length divided by its spacing, rounded up, and one closing bar is added for the member. This counting rule is a proposal (decision D-12), so check the count against your approved bar schedule.
 
 **IS detailing rules** on the reinforcement schedule shows, for a chosen bar diameter, steel grade (Fe 250 to Fe 550D) and concrete grade (M20 to M60): the unit mass (d² ÷ 162), the development length (0.87 fy φ ÷ 4 τbd, with the 60 % bond increase for deformed bars and 25 % for compression), lap lengths for flexural tension, direct tension and compression, the 45°, 90°, 135° and 180° bend deductions, the standard 180° hook and the stirrup hook extension. It also gives the cutting length of a closed rectangular stirrup from the member width, depth and clear cover (2(a + b) plus two hook extensions, less three 90° and two 135° bend deductions). **Use as stirrup bar mark** opens the bar editor filled with that stirrup. These rules are still awaiting an engineer's review, so check them against your approved detailing, which always takes precedence. **Reference → IS standards** lists the BIS standards that material specifications cite (cement, aggregates, concrete, reinforcement, structural steel, masonry, finishes and glass) with their grades and classes. It is a reference list of numbers and titles, not the standards themselves. With a project open, select a standard and choose **Adopt for this project** (or **Remove from this project**). Adopted standards are saved with the project and appear as "Standards adopted" on the cover of PDF, Excel, CSV and JSON estimate reports. In the bar editor, **Fill unit mass from IS 1786** sets the unit mass from the diameter, and **Add IS lap allowance to cutting length** adds the chosen number of laps, at the lap length for the chosen concrete grade and lap condition, to the cutting length. Both only fill the fields when you click, and need a diameter and a steel grade such as Fe 500. Enter a straight bar length to get the cutting length with a 180° hook at both ends, and a crank height and number of cranks for a bar cranked at 45°; **Use as hooked bar mark** and **Use as cranked bar mark** start a bar mark from them.
+
+**Project cutting plan** is available from **Draft priced BOQ** and **Reinforcement schedule**. In Draft, select a structural member, enter its section mark, cover and bar layers in Properties, then save and sync. Review the member diagrams on the BOQ page and map each grade and diameter to a compatible frozen SOR item. Specify the steel grade for stairs.
+
+Enter stock length in mm, steel price per kg, coupling method and installed price per joint. Expand a mark to review the grade and splice inputs. The project includes measured schedules and drawing schedules. Avoid entering the same scope twice. Weight rows without bar details cannot supply cuts. Resolve exclusions in Draft before ordering. Export to retain temporary assumptions.
+
+The cutting list restarts stock numbering for each scenario. Follow rows sharing a stock ID in sequence. Each reports the balance after the listed pieces. Schedule IDs identify the original member and mark. Equal cuts round up to whole mm. Check the dimensions and approved connection design before fabrication.
+
+In a draft **RA bill → Steel sections**, choose the kg agreement item and add the executed mark. Adjust Nos in **Measurements** for partial execution and check previous bills. Save to capture the section and measurement. When the linked Draft changes, ARTO refreshes scheduled rows in saved draft bills. The previous count follows the schedule only if it still matches the previous full count. Check partial execution after any change. Rows marked REVIEW require removal and re-entry of the verified work before finalisation. Grade and diameter changes also require review of the SOR mapping. Save pending measurements before expecting a sync. A final bill keeps its own section snapshot.
+
+**Steel cuts and wastage** is available under **Quantities → Measured elements → Reinforcement schedule**. Select a mark and enter the stock length, approved joint count per scheduled bar and overlap per joint. Enter the total lap length already included in each scheduled bar so it is counted only once. Choose threaded, swaged, grouted sleeve or bolted coupling. Enter the signed length change per joint for that system, the steel rate per purchased kg and installed price per coupler. Zero rates omit those costs.
+
+Choose **Calculate** to compare equal cuts, purchased bars, offcuts and cost. A positive difference means coupling costs less at the entered rates. **Excel** and **PDF** include the full member schedule and the selected mark comparison. Export before leaving the page to retain the scenario. The calculator leaves approved quantities and the BOQ unchanged. It does not determine joint locations or approve a splice design.
 
 In a reinforcement schedule, enter approved segment lengths and a signed adjustment only when the approved detail supplies both. For early planning, a sourced preliminary allowance can be recorded separately and must be cleared before adding an approved schedule.
 

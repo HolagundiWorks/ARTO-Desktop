@@ -92,11 +92,10 @@ public partial class App : Microsoft.UI.Xaml.Application
             return;
         }
 
-        // With the launcher installed, ARTO is only ever opened on a project.
-        if (ProjectWindow.Launcher is not null &&
-            !(commandLine is [_, var given] && string.Equals(Path.GetExtension(given), ".esti", StringComparison.OrdinalIgnoreCase)))
+        if (!ProjectWindow.IsBuilder &&
+            !(commandLine is [_, "--project", var given] && File.Exists(given) && string.Equals(Path.GetExtension(given), ".esti", StringComparison.OrdinalIgnoreCase)))
         {
-            ProjectWindow.StartLauncher();
+            if (ProjectWindow.Launcher is not null) ProjectWindow.StartLauncher();
             Exit();
             return;
         }
@@ -105,9 +104,11 @@ public partial class App : Microsoft.UI.Xaml.Application
         Log.Info("app", $"Start {typeof(App).Assembly.GetName().Version} on {Environment.OSVersion.VersionString}");
         window = new ProjectWindow();
         window.Activate();
-        if (Environment.GetCommandLineArgs() is [_, var workbook] &&
+        if (commandLine is [_, "--project", var workbook] &&
             string.Equals(Path.GetExtension(workbook), ".esti", StringComparison.OrdinalIgnoreCase))
             window.OpenFromShell(workbook);
+        else if (ProjectWindow.IsBuilder && commandLine is [_, var tender] && Path.GetExtension(tender).Equals(".esti", StringComparison.OrdinalIgnoreCase))
+            window.OpenFromShell(tender);
         Log.Timing("startup window", clock.Elapsed);
     }
 }

@@ -340,6 +340,11 @@ public sealed class OfficeServer : IDisposable
                 var file = desk.Create(Sent<Domain.ProjectDetails>(), company.ProjectsFolder);
                 Done("Created", Path.GetFileNameWithoutExtension(file));
                 return (new(Version: Path.GetFileNameWithoutExtension(file)), null);
+            case "desk-duplicate":
+                Estimator();
+                var copy = desk.Duplicate(Held(), Sent<string>());
+                Done("Duplicated", Path.GetFileNameWithoutExtension(copy));
+                return (new(Version: Path.GetFileNameWithoutExtension(copy)), null);
             case "desk-save":
                 Estimator();
                 desk.Save(Held(), Sent<Domain.ProjectDetails>());

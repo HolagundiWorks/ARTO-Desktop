@@ -67,6 +67,9 @@ SectionEnd
 Section "ARTO Draft (2D drawing)" SecDraft
   !insertmacro RunSetup "${DRAFTSETUP}" "Arto.Cad" "ARTO Draft"
 SectionEnd
+Section "ARTO Sheets (sheet sets and PDF issues)" SecSheets
+  !insertmacro RunSetup "${SHEETSSETUP}" "Arto.Sheets" "ARTO Sheets"
+SectionEnd
 Section "ARTO Office (company, contracts and billing)" SecOffice
   !insertmacro RunSetup "${OFFICESETUP}" "Arto.Office" "ARTO Office"
 SectionEnd

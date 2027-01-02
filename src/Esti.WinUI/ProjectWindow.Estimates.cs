@@ -63,7 +63,7 @@ public sealed partial class ProjectWindow
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             AutomationProperties.SetName(alternate, "Other estimate routes");
             alternate.Content = Actions(manual,
-                Action("New estimate", () =>
+                Action("New specification-based estimate", () =>
                 {
                     EditEstimate(null, EstimateStart.FrozenSpecifications);
                     return Task.CompletedTask;
@@ -83,9 +83,9 @@ public sealed partial class ProjectWindow
     {
         var file = projectPath!;
         var owner = project!;
-        if (estimate is null && start == EstimateStart.FrozenSpecifications && owner.Details.Profile.SpecificationsFrozenAt is null)
+        if (estimate is null && (!IsBuilder || start == EstimateStart.FrozenSpecifications) && owner.Details.Profile.SpecificationsFrozenAt is null)
         {
-            ShowSpecifications(startEstimate: true);
+            ShowSpecifications(() => { EditEstimate(null, start); return Task.CompletedTask; });
             return;
         }
         var fromElements = estimate is null && start == EstimateStart.BuildingItems;
@@ -101,7 +101,7 @@ public sealed partial class ProjectWindow
         }
         var manual = start == EstimateStart.Manual;
         var initial = estimate?.Details ?? new EstimateDetails("", EstimateType.Detailed, "");
-        var page = Show("estimate-edit", fromElements ? "New building-item estimate" : estimate is null ? "New estimate" : "Edit estimate", EstimateBreadcrumbs());
+        var page = Show("estimate-edit", estimate is not null ? "Edit estimate" : fromElements ? "New building-item estimate" : manual ? "New manual estimate" : "New specification-based estimate", EstimateBreadcrumbs());
         if (fromElements) page.Children.Add(Label("This creates a separate draft from saved geometric quantities. Review contractual quantities and unresolved rates before issue."));
         var form = WorkspaceSection("Estimate details");
         page.Children.Add(form);

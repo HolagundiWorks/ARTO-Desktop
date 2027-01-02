@@ -50,8 +50,18 @@ public sealed partial class ProjectWindow
                 (bar.ApprovedSpacingZones is { } zones ? "Spacing zones: " + string.Join("; ", zones.Select(zone => $"{zone.LengthMetres}@{zone.SpacingMetres}")) + "\n" : "") +
                 $"Total cutting length: {quantity.TotalLengthMetres} m\nActivity: {quantity.ActivityId}";
         };
+        page.Children.Add(Actions(ProjectCutButton()));
         page.Children.Add(list);
         page.Children.Add(detail);
+        if (quantities.Count > 0)
+        {
+            list.SelectedIndex = 0;
+            page.Children.Add(Actions(Action("Steel cuts and wastage", () =>
+            {
+                if (list.SelectedItem is BarQuantityRow row) ShowSteelComparison(element, quantities, row.Quantity);
+                return Task.CompletedTask;
+            })));
+        }
         if (!readOnly)
         {
             var edit = Action("Edit", () =>

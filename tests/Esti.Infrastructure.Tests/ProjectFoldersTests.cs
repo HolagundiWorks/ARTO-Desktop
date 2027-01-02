@@ -43,6 +43,22 @@ public sealed class ProjectFoldersTests : IDisposable
     }
 
     [Fact]
+    public void Duplicate_has_an_independent_workbook_database_and_drawings()
+    {
+        var (source, original) = ProjectFolders.Create(workbook, directory, House());
+        var drawings = ProjectFolders.DrawingFolder(source)!;
+        File.WriteAllText(Path.Combine(drawings, "Ground.dxf"), "0\nEOF\n");
+        var (copy, file) = ProjectFolders.Duplicate(workbook, original, directory,
+            source.Details with { Number = "PRJ-2", Name = "New house" });
+        Assert.NotEqual(source.Id, copy.Id);
+        Assert.NotEqual(source.Details.Profile.Sync!.File, copy.Details.Profile.Sync!.File);
+        Assert.Equal(copy.Details.Profile.Sync.File, workbook.Open(file).Details.Profile.Sync!.File);
+        Assert.True(File.Exists(Path.Combine(ProjectFolders.DrawingFolder(copy)!, "Ground.dxf")));
+        Assert.Contains("New house", Rows(copy.Details.Profile.Sync.File)["project/project.name"]);
+        Assert.Contains("Test house", Rows(source.Details.Profile.Sync.File)["project/project.name"]);
+    }
+
+    [Fact]
     public void A_second_project_of_the_same_name_gets_its_own_folder()
     {
         var first = ProjectFolders.Create(workbook, directory, House()).File;

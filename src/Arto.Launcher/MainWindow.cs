@@ -272,6 +272,7 @@ internal sealed partial class MainWindow : Window
         {
             (SuiteApp.Arto, "ARTO", ColorHelper.FromArgb(255, 0x15, 0x80, 0x3D)),
             (SuiteApp.Draft, "Draft", ColorHelper.FromArgb(255, 0x1D, 0x4E, 0xD8)),
+            (SuiteApp.Sheets, "Sheets", ColorHelper.FromArgb(255, 0x1D, 0x4E, 0xD8)),
             (SuiteApp.Model, "Model", ColorHelper.FromArgb(255, 0xC2, 0x41, 0x0C))
         })
         {
@@ -301,6 +302,7 @@ internal sealed partial class MainWindow : Window
 
         var manage = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         manage.Children.Add(Command("Edit…", () => _ = Edit(entry), enabled: CanEdit));
+        manage.Children.Add(Command("Duplicate…", () => _ = Duplicate(entry), enabled: CanEdit && entry.File.Length > 0));
         manage.Children.Add(Command("Folder", () =>
         {
             using var opened = Process.Start(new ProcessStartInfo(Path.GetDirectoryName(entry.File)!) { UseShellExecute = true });
@@ -338,7 +340,7 @@ internal sealed partial class MainWindow : Window
                 var target = app == SuiteApp.Arto ? entry.File : await from.DrawingFolder(entry);
                 var start = new ProcessStartInfo(program) { WorkingDirectory = Path.GetDirectoryName(program)! };
                 // ARTO Model is built on Blender, which takes a bare path for a model to open; what follows "--" is its own.
-                if (app == SuiteApp.Model) start.ArgumentList.Add("--");
+                start.ArgumentList.Add(app == SuiteApp.Model ? "--" : "--project");
                 start.ArgumentList.Add(target);
                 var begun = Process.Start(start) ?? throw new InvalidOperationException("The app did not start.");
                 running[(app, entry.Key)] = (begun, use);
@@ -468,6 +470,33 @@ internal sealed partial class MainWindow : Window
         var box = new TextBox { Header = header, Text = value, IsSpellCheckEnabled = false, MaxLength = 200 };
         panel.Children.Add(box);
         return box;
+    }
+
+    private async Task Duplicate(DeskProject entry)
+    {
+        if (desk is not { } from || !CanEdit || entry.Project is not { } project) return;
+        var panel = new StackPanel { Spacing = 8 };
+        var name = Field(panel, "Project name", project.Details.Name + " copy");
+        var message = Text("");
+        panel.Children.Add(message);
+        var dialog = new ContentDialog
+        {
+            Title = "Duplicate project", Content = panel, PrimaryButtonText = "Duplicate",
+            CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary
+        };
+        string? key = null;
+        dialog.PrimaryButtonClick += async (_, args) =>
+        {
+            var deferral = args.GetDeferral();
+            try { key = await from.Duplicate(entry, name.Text.Trim()); }
+            catch (Exception error) when (CompanyDesk.Expected(error))
+            {
+                message.Text = error.Message;
+                args.Cancel = true;
+            }
+            finally { deferral.Complete(); }
+        };
+        if (await Show(dialog) == ContentDialogResult.Primary && key is not null) await Reload(key);
     }
 
     private async Task Edit(DeskProject entry)

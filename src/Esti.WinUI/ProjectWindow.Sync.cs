@@ -12,6 +12,7 @@ public sealed partial class ProjectWindow
     // What was last synced, so that nothing is read in full until one side has changed.
     private (string File, long Revision, string Project, long Version) inStep;
     private bool estimateOpen;
+    private Action? refreshDrawingView;
 
     private ProjectSync? SyncLink => project?.Details.Profile.Sync;
 
@@ -42,7 +43,11 @@ public sealed partial class ProjectWindow
         {
             if (inStep == (link.File, DrawingDatabase.Revision(link.File), project!.Id, project.Version)) return;
             // A page holds the project it was drawn from, so it is drawn again after a change.
-            if (SyncNow() && redraw) ShowStage(activeSection);
+            if (SyncNow() && redraw)
+            {
+                if(refreshDrawingView is {} refresh) refresh();
+                else ShowStage(activeSection);
+            }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or DbException or InvalidDataException
             or ArgumentException or InvalidOperationException)

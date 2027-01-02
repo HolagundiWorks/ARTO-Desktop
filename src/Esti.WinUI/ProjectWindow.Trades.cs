@@ -25,10 +25,16 @@ public sealed partial class ProjectWindow
         {
             var chosen = boxes.Where(entry => entry.Box.IsChecked == true).Select(entry => entry.Trade).ToArray();
             if (chosen.Length == 0) throw new ArgumentException("Tick at least one trade.");
-            foreach (var trade in chosen)
-                workbook.CreateEstimate(projectPath!, project!.Id, new(trade.Name, trade.Type, $"Trade: {trade.Name}"));
-            ShowEstimates();
-            ReportStatus($"{chosen.Length} estimate(s) created.");
+            Task CreateChosen()
+            {
+                foreach (var trade in chosen)
+                    workbook.CreateEstimate(projectPath!, project!.Id, new(trade.Name, trade.Type, $"Trade: {trade.Name}"));
+                ShowEstimates();
+                ReportStatus($"{chosen.Length} estimate(s) created.");
+                return Task.CompletedTask;
+            }
+            if (IsBuilder || project!.Details.Profile.SpecificationsFrozenAt is not null) return CreateChosen();
+            ShowSpecifications(CreateChosen);
             return Task.CompletedTask;
         }, true));
         return new Expander { Header = "Estimates by trade", Content = panel, HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -40,6 +46,11 @@ public sealed partial class ProjectWindow
     {
         var path = projectPath!;
         var owner = project!;
+        if (!IsBuilder && owner.Details.Profile.SpecificationsFrozenAt is null)
+        {
+            ShowSpecifications(() => { ShowSplit(estimate); return Task.CompletedTask; });
+            return;
+        }
         var draft = workbook.ReadDraft(path, owner.Id, estimate.Id);
         var page = Show("estimate-edit", "Split by trade", EstimateBreadcrumbs());
         if (draft.Items.Count == 0)

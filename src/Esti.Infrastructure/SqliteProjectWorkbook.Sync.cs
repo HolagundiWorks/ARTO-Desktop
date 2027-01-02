@@ -46,8 +46,27 @@ public sealed partial class SqliteProjectWorkbook
             var linked = kept is null ? null : LinkedDraft(db, transaction, owner.Id, new CadDrawingLink(takeoff.Drawing, EstimateId: kept.EstimateId));
             if (linked is not null && kept!.AppliedHash == takeoff.Hash) continue;
             if (linked is null && takeoff.Rows.Count == 0) continue;
+            // Leave the hash pending until the project can accept a new estimate.
+            if (linked is not { Draft.Approved: false } && requireFrozenSpecifications && profile.SpecificationsFrozenAt is null) continue;
             var incoming = takeoff.Rows.Count == 0 ? []
                 : CadTakeoffCsv.CreateItems(new CadTakeoffBatch(takeoff.DrawingId, takeoff.Hash, takeoff.Rows));
+            if (linked is {} previous)
+            {
+                var before=SteelBillSync.Marks(kept!.Drawing,previous.Draft.Items);
+                if(before.Count>0)
+                {
+                    var after=SteelBillSync.Marks(takeoff.Drawing,incoming);
+                    var bills=ReadBills(db,transaction);
+                    foreach(var bill in bills.Where(b=>!b.Final))
+                    {
+                        var updated=SteelBillSync.Refresh(bill,before,after);
+                        if(ReferenceEquals(updated,bill)) continue;
+                        ValidateItems(updated,AgreementFor(db,transaction,bill),bills);
+                        Update(db,transaction,updated,bill.Version);
+                        changes.Add($"RA bill {bill.Number} steel updated");
+                    }
+                }
+            }
             var merge = CadPushChanges.Merge(linked?.Draft.Items ?? [], incoming);
             var estimate = StoreTakeoff(db, transaction, owner.Id, linked, merge.Items, "CAD takeoff · " + Path.GetFileNameWithoutExtension(takeoff.Drawing));
             if (kept is not null) synced.Remove(kept);

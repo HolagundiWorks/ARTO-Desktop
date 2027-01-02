@@ -10,6 +10,11 @@ public sealed partial class ProjectWindow
     private async Task ImportCadTakeoff()
     {
         if (readOnly || projectPath is not { } path || project is not { } owner) return;
+        if (!IsBuilder && owner.Details.Profile.SpecificationsFrozenAt is null)
+        {
+            ShowSpecifications(ImportCadTakeoff);
+            return;
+        }
         var source = await PickOpen(".csv");
         if (source is null) return;
         var batch = await Working("Reading the takeoff…", () => CadTakeoffCsv.Read(source));

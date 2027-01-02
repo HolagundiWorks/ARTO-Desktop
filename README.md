@@ -37,7 +37,7 @@ Run the WinUI preview with `dotnet run --project src/Esti.WinUI -c Release --no-
 
 - `Esti.Desktop` is the WPF shell and dependency injection composition root.
 - `Esti.WinUI` is the native WinUI 3 preview shell and its composition root, built as ARTO or COBIT.
-- `Arto.Launcher` is ARTO Launcher, which creates projects and opens them in ARTO and ARTO Draft. On one office PC it can serve the company to the launcher on the others.
+- `Arto.Launcher` is ARTO Launcher, which creates projects and opens them in ARTO, ARTO Draft and ARTO Sheets. On one office PC it can serve the company to the launcher on the others.
 - `Esti.UI.Carbon` provides shared WPF colors, spacing conventions and typography.
 - `Esti.Application` defines the workbook persistence contract.
 - `Esti.Domain` defines project data and validation.

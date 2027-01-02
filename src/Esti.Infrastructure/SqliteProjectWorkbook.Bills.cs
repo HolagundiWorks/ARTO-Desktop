@@ -94,6 +94,8 @@ public sealed partial class SqliteProjectWorkbook
         var current = RequireDraft(connection, transaction, bill);
         var agreement = AgreementFor(connection, transaction, current);
         var all = ReadBills(connection, transaction);
+        if(current.Items.SelectMany(item=>item.Rows).Any(SteelBillSync.NeedsReview))
+            throw new InvalidOperationException("Review changed or removed steel marks. Remove the flagged rows and add the verified executed marks before finalising.");
         ValidateItems(current, agreement, all);
         var earlier = all.Where(item => item.Contractor.Equals(current.Contractor, StringComparison.OrdinalIgnoreCase));
         var lines = BillPricing.Calculate(current, agreement, earlier);

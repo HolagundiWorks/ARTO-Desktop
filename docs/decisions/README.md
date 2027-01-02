@@ -86,3 +86,7 @@ A decision record should name the owner, date, status, problem, options, decisio
 | D-11 | Public support matrix and performance thresholds | Public release | Repeat local checks on the supported Windows configurations and validate workload and accessibility limits. |
 
 The handbook provides suggestions for these choices. Existing use of multiple estimate scopes and the current workbook and backup extensions are documented in ADR 0001.
+
+- [ADR 0062 · Steel cuts and wastage](0062-steel-cuts.md) defines procurement comparisons.
+- [ADR 0063 · Project steel cutting and section snapshots](0063-project-steel.md) covers offcut reuse, Draft exchange and billing.
+- [ADR 0064 · Live section and draft bill updates](0064-linked-steel.md) records linked bar edits and review rules.

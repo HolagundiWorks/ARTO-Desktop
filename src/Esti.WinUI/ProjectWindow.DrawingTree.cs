@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Esti.WinUI;
 
-/// <summary>The drawing tree that ARTO Sheets kept, and sending its drawings with a transmittal.</summary>
+/// <summary>The drawing tree that ARTO Sheets keeps, and sending its drawings with a transmittal.</summary>
 public sealed partial class ProjectWindow
 {
     /// <summary>The tree of the linked project folder, or an explanation of what is needed first.</summary>
@@ -38,7 +38,7 @@ public sealed partial class ProjectWindow
         }
         if (register.Sheets.Count == 0)
         {
-            page.Children.Add(EmptyState("documentation", "No issued sheets. A drawing tree made with ARTO Sheets is shown here."));
+            page.Children.Add(EmptyState("documentation", "No sheets yet. Make and issue them in ARTO Sheets on this project folder."));
             return;
         }
         var list = new ListView { ItemsSource = register.Sheets, MaxHeight = 480, SelectedIndex = 0 };
@@ -61,7 +61,7 @@ public sealed partial class ProjectWindow
     {
         var register = Register();
         var issued = register.Sheets.Where(s => register.Pdf(s.Number, s.Revision) is not null).ToList();
-        if (issued.Count == 0) throw new ArgumentException("The drawing tree has no issued drawings.");
+        if (issued.Count == 0) throw new ArgumentException("The drawing tree has no issued drawings. Issue them in ARTO Sheets.");
         var boxes = issued.Select(s => (Sheet: s, Box: new CheckBox
         {
             Content = $"{s.Number}  {s.Title}  {s.Revision}" + (s.SentIn.Length > 0 ? $"  (sent in {s.SentIn})" : "")

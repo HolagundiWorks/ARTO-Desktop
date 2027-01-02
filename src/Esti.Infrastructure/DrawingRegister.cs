@@ -4,7 +4,7 @@ using Esti.Infrastructure.Reports;
 
 namespace Esti.Infrastructure;
 
-/// <summary>A sheet of the drawing tree, as ARTO Sheets kept it.</summary>
+/// <summary>A sheet of the drawing tree, as ARTO Sheets keeps it.</summary>
 public sealed record RegisteredSheet(string Number, string Title, string Group, string Revision, string Date)
 {
     /// <summary>The transmittals that carried this revision, such as TR-0002.</summary>
@@ -18,7 +18,7 @@ public sealed record SheetIssue(string Revision, string Date, IReadOnlyList<stri
 public sealed record TransmittalPackage(string Folder, string Cover, int Drawings, IReadOnlyList<string> Missing);
 
 /// <summary>
-/// ARTO's view of the drawing tree. ARTO Sheets, no longer part of the suite, made the sheets and issued them; ARTO reads them from the drawing
+/// ARTO's view of the drawing tree. ARTO Sheets makes the sheets and issues them; ARTO reads them from the drawing
 /// database, opens the issued PDFs where they lie in the project folder, and sends them with a transmittal.
 /// </summary>
 public sealed class DrawingRegister

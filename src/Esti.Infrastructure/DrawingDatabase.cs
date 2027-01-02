@@ -38,7 +38,7 @@ public static class DrawingDatabase
         }
     }
 
-    /// <summary>A new, empty database in the form ARTO Draft makes. An existing file is left alone.</summary>
+    /// <summary>A new, empty database in the form ARTO Draft and ARTO Sheets make. An existing file is left alone.</summary>
     public static void Create(string path)
     {
         if (File.Exists(path)) throw new IOException($"{path} is there already.");
@@ -110,6 +110,14 @@ public static class DrawingSync
 {
     private static readonly JsonSerializerOptions Options = new()
     { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
+
+    public static IReadOnlyList<Takeoff> Preview(ProjectDetails details)
+    {
+        if (details.Profile.Sync is not { } link) return [];
+        using var db = DrawingDatabase.Connect(link.File);
+        using var transaction = db.BeginTransaction(deferred: true);
+        return Merge(details, DrawingDatabase.Read(db, transaction)).Takeoffs;
+    }
 
     public sealed record Takeoff(Guid DrawingId, string Drawing, string Hash, IReadOnlyList<CadTakeoffRow> Rows);
 
@@ -204,7 +212,7 @@ public static class DrawingSync
                 mine["level/" + level.Name] = Json(Tidy(new Level(level.Name, resolved[level.Id] - setup.Datum)));
         }
 
-        // Only what ARTO and ARTO Draft both keep. A drawing tree and its issues, made by ARTO Sheets, are left alone; merged here
+        // Only what ARTO and ARTO Draft both keep. The drawing tree and its issues belong to ARTO Sheets; merged here
         // they would be taken for rows ARTO had removed, and deleted.
         static bool Kept(string id) => id[..id.IndexOf('/', StringComparison.Ordinal)] is "project" or "level" or "height"
             or "wall" or "type" or "spec";

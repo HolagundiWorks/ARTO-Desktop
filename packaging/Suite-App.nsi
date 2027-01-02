@@ -1,5 +1,9 @@
 Unicode true
-; Installer for one app of the ARTO suite: ARTO Draft, ARTO Launcher with /DLAUNCHER, or ARTO Office with /DOFFICE.
+; Installer for one app of the ARTO suite: ARTO Draft, ARTO Sheets with /DSHEETS, ARTO Launcher with /DLAUNCHER, or
+; ARTO Office with /DOFFICE.
+; ARTO Draft and ARTO Sheets open each other. Their Sibling lookup accepts <root>\Arto.Cad\<x> beside
+; <root>\Arto.Sheets\<x>, so both are installed under one root in folders of those names. They are kept apart because
+; the two publishes hold different files of the same name.
 ; Build-Suite.ps1 compiles it.
 !ifdef LAUNCHER
   !define APPNAME "ARTO Launcher"
@@ -13,6 +17,13 @@ Unicode true
   !define APPEXE "ArtoOffice.exe"
   !define APPFOLDER "Arto.Office"
   !define APPICON "arto-launcher.ico"
+!else ifdef SHEETS
+  !define APPNAME "ARTO Sheets"
+  !define APPKEY "HolagundiWorks.ArtoSheets"
+  !define APPEXE "ArtoSheets.exe"
+  !define APPFOLDER "Arto.Sheets"
+  ; Sheets carries the blue of the drawing apps, as its window does.
+  !define APPICON "arto-draft.ico"
 !else
   !define APPNAME "ARTO Draft"
   !define APPKEY "HolagundiWorks.ArtoDraft"

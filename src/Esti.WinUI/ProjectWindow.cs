@@ -21,7 +21,7 @@ public sealed partial class ProjectWindow : Window
 
     [DllImport("dwmapi.dll", ExactSpelling = true)]
     private static extern int DwmSetWindowAttribute(nint window, int attribute, in int value, int size);
-    private readonly IProjectWorkbook workbook = new SqliteProjectWorkbook();
+    private readonly IProjectWorkbook workbook = new SqliteProjectWorkbook(requireFrozenSpecifications: !IsBuilder);
     private readonly SqliteProjectHistory history;
     private OfficeDirectory office = null!;
     private EntityNumbering numbering = null!;
@@ -204,6 +204,7 @@ public sealed partial class ProjectWindow : Window
     private StackPanel Show(string section, string heading, BreadcrumbStep[]? parents = null, string? breadcrumbLabel = null,
         bool showProjectTabs = true, Estimate? estimateTabContext = null)
     {
+        refreshDrawingView=null;
         activeSection = section;
         estimateOpen = estimateTabContext is not null;
         CloseTakeoffOfOtherProject();

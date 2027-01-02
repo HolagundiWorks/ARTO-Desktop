@@ -69,6 +69,35 @@ public sealed class ProjectSyncTests : IDisposable
     }
 
     [Fact]
+    public void SteelSyncTracksRunChangesButNeverRewritesFinalBills()
+    {
+        const string key="8e8b7d1e-3c1a-4a0f-9a4e-2f3f0d1c2b3a";
+        var identity=Guid.NewGuid().ToString("N")+"/"+Guid.NewGuid().ToString("N");
+        string Steel(int nos)=>Sheet((nos*2).ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Replace("Flooring","Steel Fe500 D12").Replace("m2","kg")
+            .Replace("Area",$"BBS1|Ground B1|A|Fe500|12|1|{nos}|2000|0|0|0|0|Top|P0,0 200,0 200,400|{identity}");
+        var file=Database(("takeoff",key,Steel(2)));
+        var (path,owner)=Linked(file);
+        var first=workbook.SyncProject(path,owner).Project;
+        var draft=workbook.SaveAgreement(path,first.Id,new("Test","2026-Q1",0,[new("s","S","Steel","kg","Synthetic",[],60,60)]),false);
+        workbook.SaveAgreement(path,first.Id,draft,true);
+        var mark=new SteelRun("House.dxf / Ground B1","A","Fe500",12,1,2,2000,0,0,0,0,"Top","P0,0 200,0 200,400",identity);
+        var bill=workbook.CreateBill(path,first.Id,"Test","2026-12-01");
+        var saved=workbook.SaveBill(path,first.Id,bill with {Items=[new("s","steel",[mark.Measurement("steel",mark.Description)])]});
+        Put(file,"takeoff/"+key,Steel(4));
+        var updated=workbook.SyncProject(path,first).Project;
+        var refreshed=Assert.Single(workbook.ReadBills(path,first.Id));
+        Assert.Equal("4",refreshed.Items[0].Rows[0].Count);
+        Assert.True(refreshed.Version>saved.Version);
+        var final=workbook.FinaliseBill(path,first.Id,refreshed,"Checker");
+        Put(file,"takeoff/"+key,Steel(6));
+        workbook.SyncProject(path,updated);
+        var kept=Assert.Single(workbook.ReadBills(path,first.Id));
+        Assert.Equal(final.Version,kept.Version);
+        Assert.Equal(8m,kept.Lines[0].ThisQuantity);
+    }
+
+    [Fact]
     public void Each_side_takes_what_the_other_changed_and_quantities_reach_one_estimate()
     {
         var file = Database(
@@ -112,6 +141,26 @@ public sealed class ProjectSyncTests : IDisposable
         var last = workbook.SyncProject(path, renamed);
         Assert.Equal("\"New client\"", Rows(file)["project/client.name"]);
         Assert.Empty(last.Project.Details.Profile.Sync!.Standards!.Specifications);
+    }
+
+    [Fact]
+    public void ArtoSyncKeepsTakeoffPendingUntilSpecificationsAreFrozen()
+    {
+        var file = Database(("takeoff", "8e8b7d1e-3c1a-4a0f-9a4e-2f3f0d1c2b3a", Sheet("12.5")));
+        var (path, project) = Linked(file);
+        var arto = new SqliteProjectWorkbook(requireFrozenSpecifications: true);
+        var pending = arto.SyncProject(path, project).Project;
+        Assert.Equal(12.5m, Assert.Single(Assert.Single(DrawingSync.Preview(pending.Details)).Rows).Quantity);
+        Assert.Empty(arto.ListEstimates(path, project.Id));
+        var profile = pending.Details.Profile with
+        {
+            Specifications = [new("tile", "FL", "Floor tiles", "m2", "Synthetic", "Finishes", [])],
+            SpecificationsFrozenAt = DateTimeOffset.UtcNow
+        };
+        var frozen = arto.Save(path, pending with { Details = pending.Details with { Profile = profile } });
+        var synced = arto.SyncProject(path, frozen);
+        arto.SyncProject(path, synced.Project);
+        Assert.Single(arto.ListEstimates(path, project.Id));
     }
 
     [Fact]

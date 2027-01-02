@@ -96,6 +96,9 @@ public sealed class OfficeClient
     public async Task<string> CreateProject(Domain.ProjectDetails details, CancellationToken cancel = default) =>
         (await Send(new("desk-create"), JsonSerializer.SerializeToUtf8Bytes(details), cancel)).Reply.Version;
 
+    public async Task<string> DuplicateProject(string name, string copyName, CancellationToken cancel = default) =>
+        (await Send(new("desk-duplicate", Name: name), JsonSerializer.SerializeToUtf8Bytes(copyName), cancel)).Reply.Version;
+
     public Task SaveProject(string name, Domain.ProjectDetails details, CancellationToken cancel = default) =>
         Send(new("desk-save", Name: name), JsonSerializer.SerializeToUtf8Bytes(details), cancel);
 

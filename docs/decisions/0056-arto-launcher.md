@@ -49,6 +49,11 @@ connecting to a server still take a full window. Starting it again shows the one
 
 ## Later
 
-ARTO Sheets left the suite on 2026-12-28: title blocks and plotting are in ARTO Draft. The setup and the launcher no
-longer carry it. ARTO still shows and sends a drawing tree already made with it ([ADR 0054](0054-drawing-tree-and-transmittals.md)),
-but nothing in the suite makes new sheets.
+The owner now requires project selection and duplication in Launcher. Launcher passes `--project` and the workbook to
+ARTO or the drawing folder to Draft and Sheets. Model retains its `--` folder argument. Starting the desktop project apps
+without this handoff redirects to Launcher. Draft imports external drawings into the selected project and saves its DXF.
+Duplicate creates an independent workbook, project number, drawing database and copies of the DXF files. Local and office
+server projects use the same duplication path. These rules supersede the earlier standalone project selection exceptions.
+
+ARTO Sheets was taken out of the suite on 2026-12-28 and put back on 2026-12-29: besides sheets of drawings, it now places
+the pictures ARTO Model writes of the model ([user manual](../user/manual.md)). The setup and the launcher carry it.

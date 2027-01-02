@@ -12,6 +12,7 @@ internal interface IDesk
     Task<DeskState> Read();
     /// <summary>Creates a project and returns its key.</summary>
     Task<string> Create(ProjectDetails details, string parent);
+    Task<string> Duplicate(DeskProject project, string name);
     Task Save(DeskProject project, ProjectDetails details);
     /// <summary>The project's drawing folder as this PC opens it.</summary>
     Task<string> DrawingFolder(DeskProject project);
@@ -25,7 +26,7 @@ internal sealed class LocalDesk : IDesk
     private readonly bool portable;
     private CompanyUser? user;
 
-    public SqliteProjectWorkbook Workbook { get; } = new();
+    public SqliteProjectWorkbook Workbook { get; } = new(requireFrozenSpecifications: true);
     public CompanyDesk Company { get; private set; }
 
     /// <param name="artoFolder">Where ARTO is installed, or null. A portable ARTO keeps its data beside itself.</param>
@@ -83,6 +84,7 @@ internal sealed class LocalDesk : IDesk
         Accounts.Users().Select(other => new DeskUser(other.Name, other.Role)).ToArray()));
 
     public Task<string> Create(ProjectDetails details, string parent) => Task.FromResult(Company.Create(details, parent));
+    public Task<string> Duplicate(DeskProject project, string name) => Task.FromResult(Company.Duplicate(project.File, name));
 
     public Task Save(DeskProject project, ProjectDetails details)
     {
@@ -143,6 +145,7 @@ internal sealed class RemoteDesk(OfficeClient client) : IDesk
     private string Reached(string place) => share.Length == 0 || place.Length == 0 ? "" : Path.Combine(share, place);
 
     public async Task<string> Create(ProjectDetails details, string parent) => await client.CreateProject(details);
+    public Task<string> Duplicate(DeskProject project, string name) => client.DuplicateProject(project.Key, name);
 
     public Task Save(DeskProject project, ProjectDetails details) => client.SaveProject(project.Key, details);
 

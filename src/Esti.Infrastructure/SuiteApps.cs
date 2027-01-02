@@ -2,7 +2,7 @@ using Microsoft.Win32;
 
 namespace Esti.Infrastructure;
 
-public enum SuiteApp { Launcher, Arto, Draft, Model, Office }
+public enum SuiteApp { Launcher, Arto, Draft, Sheets, Model, Office }
 
 /// <summary>Finds the other apps of the ARTO suite on this PC.</summary>
 public static class SuiteApps
@@ -12,6 +12,7 @@ public static class SuiteApps
         SuiteApp.Launcher => ("ARTO_LAUNCHER", "Arto.Launcher", "ArtoLauncher.exe", "HolagundiWorks.ArtoLauncher"),
         SuiteApp.Arto => ("ARTO_APP", "Arto", "Esti.WinUI.exe", "ESTI.WinUI.Beta"),
         SuiteApp.Draft => ("ARTO_DRAFT", "Arto.Cad", "ArtoDraft.exe", "HolagundiWorks.ArtoDraft"),
+        SuiteApp.Sheets => ("ARTO_SHEETS", "Arto.Sheets", "ArtoSheets.exe", "HolagundiWorks.ArtoSheets"),
         SuiteApp.Office => ("ARTO_OFFICE", "Arto.Office", "ArtoOffice.exe", "HolagundiWorks.ArtoOffice"),
         _ => ("ARTO_MODEL", "Arto.Model", "oform.exe", "HolagundiWorks.ArtoModel")
     };

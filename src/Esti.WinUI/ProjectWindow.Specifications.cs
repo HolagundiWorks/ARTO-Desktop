@@ -16,11 +16,11 @@ public sealed partial class ProjectWindow
         public string Label => $"{Item.Category} · {Item.Code} · {Item.Specification} · {Item.Unit}";
     }
 
-    private void ShowSpecifications(bool startEstimate = false, IReadOnlyList<ProjectSpecification>? pending = null)
+    private void ShowSpecifications(Func<Task>? afterFreeze = null, IReadOnlyList<ProjectSpecification>? pending = null)
     {
         if (project is not { } owner || projectPath is not { } path) return;
         var profile = owner.Details.Profile;
-        var page = Show("specifications", "Project specifications", startEstimate ? EstimateBreadcrumbs() : ProjectBreadcrumbs());
+        var page = Show("specifications", "Project specifications", afterFreeze is not null ? EstimateBreadcrumbs() : ProjectBreadcrumbs());
         var selected = (pending ?? profile.Specifications ?? []).ToList();
         var list = SpecificationList();
         page.Children.Add(list);
@@ -38,8 +38,8 @@ public sealed partial class ProjectWindow
             return;
         }
         if (readOnly) return;
-        page.Children.Insert(1, Label(startEstimate
-            ? "Select the work items for a legacy specification-based estimate."
+        page.Children.Insert(1, Label(afterFreeze is not null
+            ? "Step 1 of 2 · Select the project specifications, then review and freeze them to continue."
             : "Save catalogue items here, then assign them to building-item families and levels."));
         var version = AddChoice(page, "Catalogue version", RateCard.BundledVersion, rates.Versions());
         var filter = AddText(page, "Filter by category, code or specification", "");
@@ -114,30 +114,31 @@ public sealed partial class ProjectWindow
         {
             project = workbook.Save(path, owner with { Details = owner.Details with
                 { Profile = profile with { Specifications = selected.Count == 0 ? null : selected.ToArray() } } });
-            ShowSpecifications(startEstimate);
+            ShowSpecifications(afterFreeze);
             ReportStatus("Project specifications saved.");
             return Task.CompletedTask;
         };
-        SetFormActions(Action("Review for freezing", () =>
+        var review = Action("Review for freezing", () =>
         {
             _ = (profile with { Specifications = selected.ToArray() }).EstimatableSpecifications();
-            ReviewSpecifications(owner, path, selected.ToArray(), startEstimate);
+            ReviewSpecifications(owner, path, selected.ToArray(), afterFreeze);
             return Task.CompletedTask;
-        }), Action("Save project specifications", SaveEditor, true));
-        if (startEstimate)
+        }, true);
+        SetFormActions(Action("Save project specifications", SaveEditor), review);
+        if (afterFreeze is not null)
             page.Children.Add(Action("Cancel estimate setup", async () =>
             {
                 if (await CanLeave()) ShowEstimates();
             }));
     }
 
-    private void ReviewSpecifications(Project owner, string path, IReadOnlyList<ProjectSpecification> selected, bool startEstimate)
+    private void ReviewSpecifications(Project owner, string path, IReadOnlyList<ProjectSpecification> selected, Func<Task>? afterFreeze)
     {
         var profile = owner.Details.Profile;
-        var parents = startEstimate ? EstimateBreadcrumbs() : ProjectBreadcrumbs();
+        var parents = afterFreeze is not null ? EstimateBreadcrumbs() : ProjectBreadcrumbs();
         var page = Show("specifications", "Project specifications", parents);
         page.Children.Add(SectionHeading("Step 2 of 2 · Review and freeze"));
-        page.Children.Add(Label($"{selected.Count} selected specifications. Freezing locks this list for the specification-based estimate route."));
+        page.Children.Add(Label($"{selected.Count} selected specifications. Every new estimate in this project uses this frozen list as its approved scope."));
         var list = SpecificationList();
         list.ItemsSource = SpecificationChoices(selected);
         page.Children.Add(list);
@@ -148,19 +149,22 @@ public sealed partial class ProjectWindow
             {
                 XamlRoot = ShellRoot.XamlRoot,
                 Title = "Freeze the selected specifications?",
-                Content = "Confirm that the list and units are ready for specification-based estimates.",
+                Content = "Confirm that the selected specifications and units are ready for estimating.",
                 PrimaryButtonText = "Freeze", CloseButtonText = "Keep reviewing", DefaultButton = ContentDialogButton.Close
             };
             if (await ShowDialogAsync(confirmation) != ContentDialogResult.Primary) return;
             project = workbook.Save(path, owner with { Details = owner.Details with { Profile = profile with
                 { Specifications = selected, SpecificationsFrozenAt = DateTimeOffset.UtcNow } } });
-            if (startEstimate) EditEstimate(null, EstimateStart.FrozenSpecifications);
+            // A pending drawing takeoff may now create its estimate. Resume with the current project version.
+            hasPendingEdit = null;
+            KeepInStep(false);
+            if (afterFreeze is not null) await afterFreeze();
             else ShowSpecifications();
             ReportStatus("Project specifications frozen.");
         }, true);
         SetFormActions(Action("Back", () =>
         {
-            ShowSpecifications(startEstimate, selected);
+            ShowSpecifications(afterFreeze, selected);
             return Task.CompletedTask;
         }), freeze);
         FocusWhenLoaded(freeze);

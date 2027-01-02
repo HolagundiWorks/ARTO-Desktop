@@ -8,7 +8,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Esti.Infrastructure;
 
-public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
+public sealed partial class SqliteProjectWorkbook(bool requireFrozenSpecifications = false) : IProjectWorkbook
 {
     // SQLite application file identifier "ESTI".
     private const int ApplicationId = 0x45535449;
@@ -259,9 +259,10 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
         using var transaction = connection.BeginTransaction();
         RequireCurrentSchema(connection, transaction);
         DraftItem[] items = [];
-        if (expectedProjectVersion is not null)
+        var owner = expectedProjectVersion is not null || requireFrozenSpecifications ? ReadProject(connection, transaction) : null;
+        if (owner is not null) CheckEstimateScope(owner.Details.Profile);
+        if (expectedProjectVersion is not null && owner is not null)
         {
-            var owner = ReadProject(connection, transaction);
             if (owner.Id != projectId || owner.Version != expectedProjectVersion)
                 throw new InvalidOperationException("The project changed on disk. Reopen it before creating the estimate.");
             if (cadTakeoff is not null)
@@ -298,6 +299,14 @@ public sealed partial class SqliteProjectWorkbook : IProjectWorkbook
             new { estimate.Id, payload = JsonSerializer.Serialize(items) }, transaction);
         transaction.Commit();
         return estimate;
+    }
+
+    private void CheckEstimateScope(ProjectProfile profile)
+    {
+        if (!requireFrozenSpecifications) return;
+        if (profile.SpecificationsFrozenAt is null)
+            throw new InvalidOperationException("Select and freeze project specifications before creating an estimate.");
+        _ = profile.EstimatableSpecifications();
     }
 
     private static (WorkDefinition[] Resources, DraftItem[] Items) BuildSpecifiedDraft(Project project)

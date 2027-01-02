@@ -102,6 +102,17 @@ public sealed class CompanyDesk(CompanyWorkspace workspace, SqliteProjectWorkboo
         return file;
     }
 
+    public string Duplicate(string file, string name)
+    {
+        var source = workbook.Open(file);
+        var number = Numbering.Reserve(NumberedEntity.Project, DateOnly.FromDateTime(DateTime.Now));
+        var details = (source.Details with { Number = number, Name = name }).Validated();
+        var (project, copy) = ProjectFolders.Duplicate(workbook, file, workspace.ProjectsFolder, details);
+        Committed(project);
+        workspace.Add(copy);
+        return copy;
+    }
+
     private void Committed(Project project)
     {
         if (project.Details.Number.StartsWith("PRJ-", StringComparison.OrdinalIgnoreCase))
