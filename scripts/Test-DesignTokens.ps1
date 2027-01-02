@@ -4,8 +4,9 @@ $repo = Split-Path $PSScriptRoot -Parent
 $app = Join-Path $repo 'src/Esti.WinUI'
 $shared = Join-Path $repo 'src/Esti.UI.Carbon/Carbon.WinUI.xaml'
 $findings = Get-ChildItem -LiteralPath $app -Recurse -File -Include *.cs,*.xaml |
-    # TakeoffCanvas.cs draws CAD layer colours, which come from the drawing and the items, not from the theme.
-    Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -ne 'TakeoffCanvas.cs' } |
+    # TakeoffCanvas.cs draws CAD layer colours and PlateSwatch.cs name plate colours, which come from the drawing and the
+    # items, not from the theme.
+    Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin 'TakeoffCanvas.cs', 'PlateSwatch.cs' } |
     Select-String -Pattern '(?i)#[0-9a-f]{6}(?:[0-9a-f]{2})?(?![0-9a-f])|\b(?:Color|ColorHelper)\.FromArgb\s*\(|\bnew\s+FontFamily\s*\('
 if ($findings) { throw "Use shared WinUI color and font tokens.`n$($findings -join "`n")" }
 

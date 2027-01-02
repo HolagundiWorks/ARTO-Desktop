@@ -111,7 +111,7 @@ internal sealed partial class TitleBlockWindow : Window
                 {
                     Width = 16, Height = 16, CornerRadius = new(2), BorderThickness = new(1),
                     BorderBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Gray),
-                    Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb))
+                    Background = PlateSwatch.Brush(argb)
                 };
                 var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 line.Children.Add(swatch);
