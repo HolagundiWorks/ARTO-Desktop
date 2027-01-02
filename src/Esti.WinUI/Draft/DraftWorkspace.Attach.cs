@@ -21,7 +21,7 @@ internal sealed partial class DraftWorkspace
     private Button AttachButton()
     {
         attachedRow.Content = attachedNames;
-        var button = new Button { Content = Icons.Get("attachment"), Height = 28, MinWidth = 0, Padding = new(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        var button = new Button { Content = Icons.Get("attachment"), Height = 24, MinWidth = 0, Padding = new(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(button, "Attach text or images for the AI");
         ToolTipService.SetToolTip(button, "Attach text or images for the AI (ATTACH)");
         // Beside a running command, not in place of it: attaching does not touch the drawing.

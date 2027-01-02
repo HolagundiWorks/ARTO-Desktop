@@ -56,7 +56,7 @@ public sealed partial class ProjectWindow
         contract.Children.Add(SummaryRow("Final RA bills", Number(finalBills.Length)));
         contract.Children.Add(SummaryRow("Certified work amount (₹)", finalBills.Length == 0 ? "No final bills"
             : certified is { } total ? MeasurementBook.Money(total) : "Incomplete bill amounts"));
-        contract.Children.Add(Actions(OpenArea("Agreement schedule", () => ShowAgreement()), OpenArea("RA bill register", () => ShowBilling())));
+        contract.Children.Add(Actions(OpenArea("Schedule of quantities", () => ShowAgreement()), OpenArea("RA bill register", () => ShowBilling())));
 
         // A project that arrived as a tender has no design of its own to report.
         if (!facts.ReceivedTender || saved.Estimates.Count > 0) page.Children.Add(Compose(WorkspaceComposition.Paired, design, estimating));

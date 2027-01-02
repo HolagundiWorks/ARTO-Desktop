@@ -271,7 +271,7 @@ public static partial class Commands
                 if (prompt == name) s.FinishName = Finishes.Clean(Finish());
             }
 
-            var made = Make(place.Entered ? Beside() : place.Point) with { Own = s.FinishName, Layer = EnsureLayer(s, "A-ANNO-TAG", 7) };
+            var made = Make(place.Entered ? Beside() : place.Point) with { Own = s.FinishName, Layer = EnsureLayer(s, "A-ANNO-IDEN", 7) };
             // A surface has one finish: a new one takes the place of the old one and its leader.
             foreach (var old in s.Drawing.Entities.OfType<FinishEntity>().Where(f => f.Surface == made.Surface && f.Found(s.Drawing)?.Id == target.Id).ToList())
                 s.Drawing.Remove([old.Id]);

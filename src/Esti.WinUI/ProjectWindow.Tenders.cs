@@ -18,7 +18,7 @@ public sealed partial class ProjectWindow
     {
         if (project is not { } owner || projectPath is not { } path) return;
         if (workbook.ReadAgreements(path, owner.Id).Any(item => item.Contractor.Equals(bid.Bidder, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidOperationException($"{bid.Bidder} already has an agreement schedule. Change it under Agreement schedule.");
+            throw new InvalidOperationException($"{bid.Bidder} already has a schedule of quantities. Change it under Schedule of quantities.");
         // The approved estimate names the catalogue row behind each item, which keeps the two comparable.
         // A builder's project holds the tender but not the estimate it was made from.
         var issue = workbook.ListEstimates(path, owner.Id).Any(estimate => estimate.Id == tender.Package.EstimateId)
@@ -159,7 +159,7 @@ public sealed partial class ProjectWindow
             var winner = new ComboBox { Header = "Winning bidder", ItemsSource = standings.Select(item => item.Bidder).ToArray(),
                 SelectedIndex = 0, MinWidth = 260 };
             award.Children.Add(winner);
-            award.Children.Add(Label("Their rates become a draft agreement schedule for you to check and freeze."));
+            award.Children.Add(Label("Their rates become a draft schedule of quantities for you to check and freeze."));
             award.Children.Add(Actions(Action("Set up agreement", () =>
             {
                 RequireRole(UserRole.Manager, "award a tender");

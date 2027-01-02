@@ -45,10 +45,10 @@ public sealed partial class ProjectWindow
         if (project is null || projectPath is null) return;
         var owner = project;
         var path = projectPath;
-        Show("site", "From site", ProjectBreadcrumbs());
+        Show("site", "Site records", ProjectBreadcrumbs());
         var all = await ReadSite(owner.Id);
         if (activeSection != "site" || project?.Id != owner.Id) return;
-        var page = Show("site", "From site", ProjectBreadcrumbs());
+        var page = Show("site", "Site records", ProjectBreadcrumbs());
         if (all.Length == 0)
         {
             page.Children.Add(EmptyState("documentation", IsBuilder

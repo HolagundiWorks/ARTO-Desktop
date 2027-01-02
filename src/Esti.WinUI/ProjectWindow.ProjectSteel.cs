@@ -35,7 +35,7 @@ public sealed partial class ProjectWindow
         var runs=ProjectBars(owner,file,out var missing);
         var page=Show("draft-boq","Project cutting plan",ProjectBreadcrumbs());
         page.Children.Add(Label($"{runs.Count} scheduled marks · {missing} drawing weight rows without bar details. Sync those details before ordering."));
-        page.Children.Add(Label("Includes measured schedules and synced Draft marks. Check for duplicate scope. Equal pieces rounded up to whole mm. Review all joints before fabrication."));
+        page.Children.Add(Label("Includes measured schedules and bar marks from the drawings. Check for duplicate scope. Equal pieces rounded up to whole mm. Review all joints before fabrication."));
         if(runs.Count==0) return Task.CompletedTask;
         var fields=FormFields(page);
         var stock=AddText(fields,"Stock (mm)",stockValue);

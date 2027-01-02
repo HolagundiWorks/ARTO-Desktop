@@ -42,13 +42,13 @@ public class SharedDatabaseTests
             var stale = new SharedSync(file);
             var old = new Session(session.Drawing.Snapshot());
             stale.Sync(old.Drawing, "House.dxf", old.Change);
-            Assert.Equal(12m, before["Slabs shuttering"]);
+            Assert.Equal(12m, before["Slabs formwork"]);
             Assert.Equal(1.8m, before["Slabs concrete"]);
             Assert.True(before["Stair ST1 reinforcement"] > 0);
             Assert.True(session.Script(["FLOOROPENING 200,200 1200,1200"]).Ok);
             var after = Publish();
             Assert.Throws<InvalidOperationException>(() => stale.Sync(old.Drawing, "House.dxf", old.Change));
-            Assert.Equal(11m, after["Slabs shuttering"]);
+            Assert.Equal(11m, after["Slabs formwork"]);
             Assert.Equal(1.65m, after["Slabs concrete"]);
             Assert.Equal(before["Stair ST1 reinforcement"], after["Stair ST1 reinforcement"]);
             var revision = SharedDatabase.Revision(file);

@@ -26,7 +26,7 @@ internal sealed partial class DrawingCanvas
     /// <summary>A double click on text or a dimension.</summary>
     public event Action<int>? EditText;
 
-    private IEnumerable<(int Id, int Grip, Pt At)> Handles() => session.Busy || session.Selection.Count > MostGripped ? []
+    private IEnumerable<(int Id, int Grip, Pt At)> Handles() => session.Busy || session.MeasureOnly || session.Selection.Count > MostGripped ? []
         : session.Selection.Select(session.Drawing.Find).OfType<Entity>().Where(session.Drawing.Editable)
             .SelectMany(e => Grips.Of(e).Select((p, i) => (e.Id, i, p)));
 
@@ -37,7 +37,7 @@ internal sealed partial class DrawingCanvas
         var twice = now - leftAt < 450 && Math.Abs(at.X - leftPlace.X) + Math.Abs(at.Y - leftPlace.Y) < 6;
         (leftAt, leftPlace) = (now, at);
         if (session.Busy) return false;
-        if (twice && session.HitTest(cursor, tolerance) is { } twiceOn && TextEdit.Fields(session.Drawing, twiceOn.Id).Count > 0)
+        if (twice && !session.MeasureOnly && session.HitTest(cursor, tolerance) is { } twiceOn && TextEdit.Fields(session.Drawing, twiceOn.Id).Count > 0)
         {
             leftAt = 0;
             EditText?.Invoke(twiceOn.Id);

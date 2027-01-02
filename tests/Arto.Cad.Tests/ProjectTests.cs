@@ -28,19 +28,19 @@ public sealed class ProjectTests
     }
 
     [Fact]
-    public void Only_the_firms_details_are_carried_to_a_new_drawing()
+    public void Details_that_belong_to_the_project_are_not_changed_in_its_drawing()
     {
-        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "firm.txt");
-        try
+        var session = Filled();
+        session.DetailsFrom = "Project details";
+        foreach (var key in new[] { "project.name", "client.name", "firm.name" })
         {
-            Project.SaveFirm(file, Filled().Drawing);
-            var fresh = Drawing.New();
-            var version = fresh.Version;
-            Project.LoadFirm(file, fresh);
-            Assert.Equal(["firm.name"], fresh.Info.Keys);
-            Assert.Equal(version, fresh.Version);
+            var before = Project.Get(session.Drawing, key);
+            var (ok, said) = session.Script([$"PROJECT {key} Another"]);
+            Assert.False(ok);
+            Assert.Contains("is changed in Project details", string.Join('\n', said));
+            Assert.Equal(before, Project.Get(session.Drawing, key));
         }
-        finally { if (Directory.Exists(Path.GetDirectoryName(file))) Directory.Delete(Path.GetDirectoryName(file)!, true); }
+        Assert.True(session.Script(["PROJECT sheet.title Ground floor plan"]).Ok);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class ProjectTests
                 using var data = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 90);
                 File.WriteAllBytes(file, data.ToArray());
             }
-            var logo = Project.Logo(file);
+            var logo = Project.Logo(File.ReadAllBytes(file));
             using var read = SkiaSharp.SKBitmap.Decode(logo);
             Assert.Equal((600, 150), (read.Width, read.Height));
             var session = Filled();
@@ -66,7 +66,7 @@ public sealed class ProjectTests
             Plot.Pdf(session.Drawing, marked, new("A4", 0, true), null, "plan", logo);
             Assert.True(marked.Length > plain.Length);
             File.WriteAllText(file, "not a picture");
-            Assert.Throws<InvalidDataException>(() => Project.Logo(file));
+            Assert.Throws<InvalidDataException>(() => Project.Logo(File.ReadAllBytes(file)));
         }
         finally { Directory.Delete(folder, true); }
     }

@@ -15,6 +15,13 @@ public static partial class Commands
         All.Where(c => !c.ScriptOnly && (c.Name.StartsWith(start, StringComparison.OrdinalIgnoreCase) || c.Aliases.Contains(start, StringComparer.OrdinalIgnoreCase)))
             .OrderByDescending(c => c.Aliases.Contains(start, StringComparer.OrdinalIgnoreCase));
 
+    /// <summary>What Estimation has: measuring, and what changes only the view of the drawing.</summary>
+    public static readonly IReadOnlySet<string> Measuring = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "DIST", "AREA", "TAKEOFF", "UNDO", "REDO", "SAVE", "HELP", "HISTORY",
+        "LEVEL", "TAB", "TRACE", "ZOOM", "ZOOMALL", "ORTHO", "POLAR", "OSNAP", "-OSNAP", "LWDISPLAY"
+    };
+
     public static readonly IReadOnlyList<Command> All =
     [
         // Architecture
@@ -246,9 +253,9 @@ public static partial class Commands
 
     private static IEnumerable<Prompt> Help(Session s) => Do(() =>
     {
-        foreach (var command in All.Where(c => !c.ScriptOnly))
+        foreach (var command in All.Where(c => !c.ScriptOnly && s.Allows(c)))
             s.Say($"{command.Name}{(command.Aliases.Length > 0 ? $" ({string.Join(", ", command.Aliases)})" : "")}  {command.Help}");
-        s.Say("ARTO Draft by Holagundi Works · office@hcworks.in · Made in Hosapete, IN");
+        s.Say("ARTO by Holagundi Works · office@hcworks.in · Made in Hosapete, IN");
         s.Request("HISTORY", "show");
     });
 

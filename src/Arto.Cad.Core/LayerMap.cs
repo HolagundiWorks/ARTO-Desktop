@@ -1,6 +1,8 @@
 namespace Arto.Cad;
 
 /// <summary>
+/// The standard layers, named by the fields of the AIA CAD Layer Guidelines of the US National CAD Standard: a discipline
+/// and groups of four letters. Groups the guideline leaves to its user are RAMP, LEVL, PLTH, OPNG, GATE, SKCH and CNTR here.
 /// Puts the layers of a drawing from elsewhere onto the standard set. Only an object's layer changes, the name it came
 /// from is kept on it, and nothing moves until the user says so.
 /// </summary>
@@ -10,15 +12,15 @@ public static class LayerMap
     [
         new("0", 7), new("A-WALL", 7), new("A-DOOR", 2), new("A-GLAZ", 4), new("A-COLS", 1), new("A-FLOR", 8),
         new("A-FURN", 6), new("A-ANNO-TEXT", 3), new("A-ANNO-DIMS", 5), new("A-ANNO-PATT", 9),
-        new("A-GRID", 8, LineType: "CENTER"), new("A-GRID-IDEN", 8), new("A-STRS", 2), new("A-ROOF", 1), new("A-CLNG", 3), new("A-ROOM", 3),
-        new("A-ELEV", 4), new("A-SECT", 1), new("A-LIFT", 2), new("A-DEMO", 1, LineType: "DASHED"), new("A-EXIST", 8),
-        new("A-ANNO-TTLB", 7), new("S-COLS", 1), new("S-BEAM", 30, LineType: "HIDDEN"), new("S-LINT", 30, LineType: "DASHED"), new("S-FOOT", 30),
+        new("A-GRID", 8, LineType: "CENTER"), new("A-GRID-IDEN", 8), new("A-FLOR-STRS", 2), new("A-ROOF", 1), new("A-CLNG", 3), new("A-AREA-IDEN", 3),
+        new("A-ELEV", 4), new("A-SECT", 1), new("A-FLOR-EVTR", 2), new("A-DEMO", 1, LineType: "DASHED"), new("A-EXST", 8),
+        new("A-ANNO-TTLB", 7), new("S-COLS", 1), new("S-BEAM", 30, LineType: "HIDDEN"), new("S-LNTL", 30, LineType: "DASHED"), new("S-FNDN", 30),
         new("E-LITE", 6), new("E-POWR", 2), new("P-FIXT", 6), new("P-PIPE", 4), new("M-HVAC", 140),
-        new("A-LEVL", 8, LineType: "CENTER"), new("L-SITE", 3), new("C-PROP", 1, LineType: "PHANTOM"),
-        new("SK-CONC", 8), new("A-ANNO-SYMB", 7), new("A-ANNO-SECT", 7, LineType: "CENTER"), new("A-ANNO-NOTE", 1, LineType: "DASHED"),
-        new("A-ANNO-TAG", 7), new("A-ANNO-SCHD", 7), new("A-WALL-FNSH", 8), new("A-FLOR-OPNG", 8), new("A-HRAL", 8), new("A-CASE", 2),
-        new("A-RAMP", 2), new("A-PRKG", 8), new("A-SITE-PROP", 1, LineType: "CENTER"), new("A-SITE-GATE", 2), new("A-AREA-BLTP", 6, LineType: "DASHED"),
-        new("S-SLAB", 30, LineType: "DASHED"), new("S-REBR", 1), new("E-ANNO-IDEN", 3), new("M-DUCT", 6),
+        new("A-ANNO-LEVL", 8, LineType: "CENTER"), new("L-SITE", 3), new("L-PLNT", 3), new("C-PROP", 1, LineType: "PHANTOM"),
+        new("X-SKCH", 8), new("A-ANNO-SYMB", 7), new("A-ANNO-SECT", 7, LineType: "CENTER"), new("A-ANNO-NOTE", 1, LineType: "DASHED"),
+        new("A-ANNO-IDEN", 7), new("A-ANNO-SCHD", 7), new("A-WALL-FNSH", 8), new("A-FLOR-OPNG", 8), new("A-FLOR-HRAL", 8), new("A-FLOR-CASE", 2),
+        new("A-FLOR-RAMP", 2), new("A-SITE-PRKG", 8), new("A-SITE-PROP", 1, LineType: "CENTER"), new("A-SITE-GATE", 2), new("A-AREA-PLTH", 6, LineType: "DASHED"),
+        new("S-SLAB", 30, LineType: "DASHED"), new("S-RBAR", 1), new("E-ANNO-IDEN", 3), new("M-HVAC-DUCT", 6),
         new(Levels.CentreLayer, 8, LineType: "CENTER")
     ];
 
@@ -47,6 +49,49 @@ public static class LayerMap
             drawing.SetLayer(wanted);
         }
         return (added, changed);
+    }
+
+    // The names these layers had before they were put to the guideline's fields: a discipline, then groups of four letters.
+    private static readonly Dictionary<string, string> Earlier = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["A-STRS"] = "A-FLOR-STRS",
+        ["A-LIFT"] = "A-FLOR-EVTR",
+        ["A-HRAL"] = "A-FLOR-HRAL",
+        ["A-CASE"] = "A-FLOR-CASE",
+        ["A-RAMP"] = "A-FLOR-RAMP",
+        ["A-ROOM"] = "A-AREA-IDEN",
+        ["A-AREA-BLTP"] = "A-AREA-PLTH",
+        ["A-PRKG"] = "A-SITE-PRKG",
+        ["A-ANNO-TAG"] = "A-ANNO-IDEN",
+        ["A-EXIST"] = "A-EXST",
+        ["A-LEVL"] = "A-ANNO-LEVL",
+        ["S-LINT"] = "S-LNTL",
+        ["S-FOOT"] = "S-FNDN",
+        ["S-REBR"] = "S-RBAR",
+        ["S-CENTRE"] = "S-GRID-CNTR",
+        ["SK-CONC"] = "X-SKCH",
+        ["M-DUCT"] = "M-HVAC-DUCT"
+    };
+
+    /// <summary>
+    /// Gives the standard layers of an older ARTO drawing their present names, in its objects, blocks and saved layer
+    /// settings. Two that now share a name become one.
+    /// </summary>
+    internal static void Modernise(Drawing drawing)
+    {
+        if (!drawing.Layers.Any(l => Earlier.ContainsKey(l.Name))) return;
+        string Now(string name) => Earlier.GetValueOrDefault(name, name);
+        var layers = drawing.Layers.ToList();
+        drawing.Layers.Clear();
+        foreach (var layer in layers.OrderBy(l => Earlier.ContainsKey(l.Name)))
+            if (!drawing.Layers.Any(l => l.Name.Equals(Now(layer.Name), StringComparison.OrdinalIgnoreCase))) drawing.SetLayer(layer with { Name = Now(layer.Name) });
+        foreach (var entity in drawing.Entities.Where(e => Earlier.ContainsKey(e.Layer)).ToArray()) drawing.Replace(entity with { Layer = Now(entity.Layer) });
+        foreach (var (name, block) in drawing.Blocks.ToArray())
+            if (block.Entities.Any(e => Earlier.ContainsKey(e.Layer)))
+                drawing.Blocks[name] = block with { Entities = block.Entities.Select(e => e with { Layer = Now(e.Layer) }).ToArray() };
+        foreach (var key in drawing.Info.Keys.Where(k => k.StartsWith(StateKey, StringComparison.Ordinal)).ToArray())
+            drawing.Info[key] = string.Join(';', drawing.Info[key].Split(';').Select(part => part.Split('=') is [var layer, var values] ? $"{Now(layer)}={values}" : part));
+        drawing.CurrentLayer = Now(drawing.CurrentLayer);
     }
 
     private const string StateKey = "arto.layerstate.";
@@ -94,13 +139,13 @@ public static class LayerMap
     [
         (["HATCH", "PATT"], "A-ANNO-PATT"), (["DIM"], "A-ANNO-DIMS"), (["TEXT", "TXT", "NOTE", "LABEL"], "A-ANNO-TEXT"),
         (["TITLE", "BORDER", "TTLB", "TBLK"], "A-ANNO-TTLB"), (["ELEV"], "A-ELEV"), (["SECT"], "A-SECT"),
-        (["GRID", "CENTRE", "CENTER", "AXIS"], "A-GRID"), (["STAIR", "STRS"], "A-STRS"), (["LIFT", "ELEVATOR"], "A-LIFT"),
-        (["DEMO"], "A-DEMO"), (["EXIST"], "A-EXIST"), (["BEAM"], "S-BEAM"), (["LINTEL", "LINT"], "S-LINT"), (["FOOT", "FOUND", "PLINTH"], "S-FOOT"),
+        (["GRID", "CENTRE", "CENTER", "AXIS"], "A-GRID"), (["STAIR", "STRS"], "A-FLOR-STRS"), (["LIFT", "ELEVATOR"], "A-FLOR-EVTR"),
+        (["DEMO"], "A-DEMO"), (["EXIST"], "A-EXST"), (["BEAM"], "S-BEAM"), (["LINTEL", "LINT"], "S-LNTL"), (["FOOT", "FOUND", "PLINTH"], "S-FNDN"),
         (["COLUMN", "COLS"], "A-COLS"), (["DOOR"], "A-DOOR"), (["WINDOW", "GLAZ", "WIN"], "A-GLAZ"), (["WALL"], "A-WALL"),
-        (["ROOF"], "A-ROOF"), (["CEIL", "CLNG"], "A-CLNG"), (["ROOM", "AREA"], "A-ROOM"), (["FURN"], "A-FURN"),
+        (["ROOF"], "A-ROOF"), (["CEIL", "CLNG"], "A-CLNG"), (["ROOM", "AREA"], "A-AREA-IDEN"), (["FURN"], "A-FURN"),
         (["FLOOR", "FLOR", "SLAB", "TILE"], "A-FLOR"), (["LIGHT", "LITE"], "E-LITE"), (["ELEC", "POWER", "SWITCH", "SOCKET"], "E-POWR"),
         (["SANIT", "FIXT", "WC", "BASIN"], "P-FIXT"), (["PLUMB", "PIPE", "DRAIN", "WATER"], "P-PIPE"), (["HVAC", "DUCT"], "M-HVAC"),
-        (["SITE", "LAND", "TREE", "ROAD"], "L-SITE"), (["PROPERTY", "BOUNDARY", "SETBACK"], "C-PROP")
+        (["TREE", "PLANT", "PLNT", "SHRUB", "LAWN"], "L-PLNT"), (["SITE", "LAND", "ROAD"], "L-SITE"), (["PROPERTY", "BOUNDARY", "SETBACK"], "C-PROP")
     ];
 
     public static bool IsStandard(string name) => Standard.Any(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase));

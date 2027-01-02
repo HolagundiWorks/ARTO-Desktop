@@ -39,7 +39,7 @@ public sealed record ElementEntity(string Element, IReadOnlyList<Pt> Points, dou
             Roof => Note.Length > 0 ? $"ROOF {Note}" : "ROOF",
             Ramp => $"UP {Note}".TrimEnd(),
             Cabinet or Parking => Note,
-            Plot => $"PLOT {SquareMetres()}", BuiltUp => $"BUILT-UP {SquareMetres()}", Exempt => $"FSI EXEMPT {SquareMetres()}",
+            Plot => $"PLOT {SquareMetres()}", BuiltUp => $"PLINTH AREA {SquareMetres()}", Exempt => $"FSI EXEMPT {SquareMetres()}",
             _ => ""
         };
     }

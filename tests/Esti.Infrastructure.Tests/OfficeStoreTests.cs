@@ -107,4 +107,63 @@ public sealed class OfficeStoreTests : IDisposable
         store.Attach(letter, source);
         Assert.Equal(["one", "two"], store.Attachments(letter).Select(File.ReadAllText).Order());
     }
+
+    private OfficeDirectory People() => new(Path.Combine(folder, "office.json"));
+
+    [Fact]
+    public void The_company_and_its_clients_are_the_ones_arto_keeps()
+    {
+        People().Save(new(new("Sample Studio", Phone: "100") { Branch = "Hosapete" }, [], [new("A client", Reference: "REF") { Id = "c1", Number = "CLI-1" }], []));
+        var store = Store();
+        Assert.Equal("Sample Studio", store.CompanyProfile()["name"]);
+        var company = store.Save(OfficeStore.Company, "", new Dictionary<string, string>(store.CompanyProfile().Values) { ["phone"] = "200", ["tan"] = "SAMPLETAN" });
+        Assert.Equal(("200", "SAMPLETAN"), (company["phone"], company["tan"]));
+        Assert.Equal(("200", "Hosapete"), (People().Read().Company.Phone, People().Read().Company.Branch));
+        Assert.DoesNotContain("SAMPLETAN", File.ReadAllText(Path.Combine(folder, "office.json")));
+
+        var client = Assert.Single(store.All(OfficeStore.Parties));
+        store.Save(OfficeStore.Parties, client.Id, new Dictionary<string, string>(client.Values) { ["phone"] = "300" });
+        var held = Assert.Single(People().Read().Clients);
+        Assert.Equal(("300", "REF", "CLI-1"), (held.Phone, held.Reference, held.Number));
+        store.Save(OfficeStore.Parties, "", new Dictionary<string, string> { ["name"] = "A builder", ["type"] = "Contractor" });
+        store.Save(OfficeStore.Parties, "", new Dictionary<string, string> { ["name"] = "A consultant", ["type"] = "Consultant" });
+        Assert.NotEqual("", Assert.Single(People().Read().Contractors).Number);
+        Assert.Equal(["A builder", "A client", "A consultant"], store.All(OfficeStore.Parties).Select(p => p["name"]));
+        Assert.Throws<ArgumentException>(() => store.Save(OfficeStore.Parties, "", new Dictionary<string, string> { ["name"] = "a CLIENT", ["type"] = "Client" }));
+        Assert.Throws<ArgumentException>(() => store.Save(OfficeStore.Parties, client.Id, new Dictionary<string, string>(client.Values) { ["type"] = "Vendor" }));
+    }
+
+    [Fact]
+    public void What_the_office_kept_for_itself_is_brought_in_once_and_nothing_is_lost()
+    {
+        Store();
+        using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(folder, "Office", "office.db")};Pooling=False"))
+        {
+            db.Open();
+            void Old(string id, string kind, string fields)
+            {
+                using var insert = db.CreateCommand();
+                insert.CommandText = "INSERT INTO record VALUES ($id, $kind, '', $fields, '2027-01-01')";
+                insert.Parameters.AddWithValue("$id", id); insert.Parameters.AddWithValue("$kind", kind); insert.Parameters.AddWithValue("$fields", fields);
+                insert.ExecuteNonQuery();
+            }
+            Old("company", "company", """{"name":"Old name","email":"studio@example.com","bank":"A bank"}""");
+            Old("p1", "party", """{"name":"A client","type":"Client","phone":"1","email":"client@example.com"}""");
+            Old("p2", "party", """{"name":"New client","type":"Client"}""");
+            Old("p3", "party", """{"name":"Wrong GSTIN","type":"Client","gstin":"123"}""");
+            Old("p4", "party", """{"name":"A vendor","type":"Vendor"}""");
+        }
+        People().Save(new(new("Sample Studio"), [], [new("A client", Phone: "9") { Id = "c1", Number = "CLI-1" }], []));
+
+        var store = Store();
+        var profile = People().Read();
+        Assert.Equal(("Sample Studio", "studio@example.com"), (profile.Company.Name, profile.Company.Email));
+        Assert.Equal("A bank", store.CompanyProfile()["bank"]);
+        Assert.Equal(["A client", "New client"], profile.Clients.Select(c => c.Name));
+        Assert.Equal(("9", "client@example.com"), (profile.Clients[0].Phone, profile.Clients[0].Email));
+        Assert.Equal(["A client", "A vendor", "New client", "Wrong GSTIN"], store.All(OfficeStore.Parties).Select(p => p["name"]));
+        // A second opening brings nothing in again.
+        People().Update(p => p with { Clients = [p.Clients[0]] });
+        Assert.Equal(["A client", "A vendor", "Wrong GSTIN"], Store().All(OfficeStore.Parties).Select(p => p["name"]));
+    }
 }

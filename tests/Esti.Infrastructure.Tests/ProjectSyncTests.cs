@@ -141,6 +141,18 @@ public sealed class ProjectSyncTests : IDisposable
         var last = workbook.SyncProject(path, renamed);
         Assert.Equal("\"New client\"", Rows(file)["project/client.name"]);
         Assert.Empty(last.Project.Details.Profile.Sync!.Standards!.Specifications);
+
+        // The client is ARTO's to change: what a drawing says instead is put back, and then both sides rest.
+        Put(file, "project/client.name", "\"Someone else\"");
+        var kept = workbook.SyncProject(path, last.Project);
+        Assert.Equal("New client", kept.Project.Details.Client);
+        Assert.Equal("\"New client\"", Rows(file)["project/client.name"]);
+        var lines = workbook.Save(path, kept.Project with { Details = kept.Project.Details with
+            { Profile = kept.Project.Details.Profile with { Company = "Sample Studio", CompanyAddress = "1 Road\nTown" } } });
+        var sent = workbook.SyncProject(path, lines);
+        Assert.Equal("\"1 Road Town\"", Rows(file)["project/firm.address"]);
+        Assert.Equal("1 Road\nTown", sent.Project.Details.Profile.CompanyAddress);
+        Assert.Equal(0, workbook.SyncProject(path, sent.Project).RowsWritten);
     }
 
     [Fact]

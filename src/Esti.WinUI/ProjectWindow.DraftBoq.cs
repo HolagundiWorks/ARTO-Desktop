@@ -11,14 +11,14 @@ public sealed partial class ProjectWindow
     {
         if (projectPath is not { } file || project is not { } owner) return;
         var profile = owner.Details.Profile;
-        var page = Show("draft-boq", "Draft priced BOQ", ProjectBreadcrumbs());
+        var page = Show("draft-boq", "Priced bill of quantities", ProjectBreadcrumbs());
         if (profile.SpecificationsFrozenAt is null)
         {
-            page.Children.Add(Label("Pending Draft quantities · Freeze project specifications before mapping rates or creating an estimate."));
+            page.Children.Add(Label("Pending drawing quantities · Freeze project specifications before mapping rates or creating an estimate."));
             try
             {
                 var received = DrawingSync.Preview(owner.Details);
-                if (received.Count == 0) page.Children.Add(Label("No takeoff received from Draft."));
+                if (received.Count == 0) page.Children.Add(Label("No quantities received from the drawing."));
                 foreach (var sheet in received)
                 {
                     page.Children.Add(Label($"{sheet.Drawing} · {sheet.Rows.Count} rows"));
@@ -38,7 +38,7 @@ public sealed partial class ProjectWindow
         page.Children.Add(Actions(ProjectCutButton()));
         if (profile.Sync?.Drawings is not { Count: > 0 } drawings)
         {
-            page.Children.Add(Label("Freeze the project specifications and sync a drawing from Draft."));
+            page.Children.Add(Label("Freeze the project specifications and save a drawing in Drafting."));
             return;
         }
         var standards = profile.Sync.Standards ?? DrawingStandards.Empty;
@@ -90,11 +90,11 @@ public sealed partial class ProjectWindow
         page.Children.Add(Actions(Action("Review saved mappings", () => { ShowDraftBoq(true); return Task.CompletedTask; }),
             Action("Export priced BOQ…", async () =>
             {
-                var output = await PickSave(".xlsx", ReportLabel(".xlsx"), Coded(owner.Details.Name + " - Draft BOQ"));
+                var output = await PickSave(".xlsx", ReportLabel(".xlsx"), Coded(owner.Details.Name + " - Priced BOQ"));
                 if (output is null) return;
-                var context = new EstimateExport.ReportContext(owner.Details,new("Draft BOQ",EstimateType.Detailed,""),draft,
+                var context = new EstimateExport.ReportContext(owner.Details,new("Priced BOQ",EstimateType.Detailed,""),draft,
                     RateBasis:EstimateExport.RateBasisOf(draft,resources));
-                EstimateExport.Write(output,"Draft priced BOQ","Draft",priced,true,context);
+                EstimateExport.Write(output,"Priced bill of quantities","Draft",priced,true,context);
                 Exported(output);
             })));
     }

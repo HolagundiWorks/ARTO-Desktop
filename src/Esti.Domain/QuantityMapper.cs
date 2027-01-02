@@ -103,7 +103,7 @@ public static class QuantityMapper
         MapperKind.Output => [],
         MapperKind.Wall => ["Face area", "Volume"],
         MapperKind.Slab => ["Area", "Volume"],
-        MapperKind.Column => ["Shuttering", "Volume"],
+        MapperKind.Column => ["Formwork", "Volume"],
         _ => ["Out"]
     };
 

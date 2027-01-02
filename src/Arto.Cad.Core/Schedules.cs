@@ -41,7 +41,7 @@ public static class Schedules
         foreach (var member in StructureSchedules.Summary(drawing).Rows.Where(r => r[0] is not ("Total" or "Stairs" or "Slabs")))
         {
             rows.Add([$"{member[0]} concrete", "m3", member[2], member[4]]);
-            rows.Add([$"{member[0]} shuttering", "m2", member[3], member[4]]);
+            rows.Add([$"{member[0]} formwork", "m2", member[3], member[4]]);
         }
         foreach (var item in sheet.Left) rows.Add([item, "", "", "Excluded: mixed units or non-positive net quantity"]);
         return new("Bill of quantities", ["Item", "Unit", "Quantity", "Measurement basis"], rows);
@@ -54,8 +54,11 @@ public static class Schedules
 
     /// <summary>The width a door or window block was drawn to, from its name, written as the project writes sizes.</summary>
     internal static string DrawnWidth(Drawing drawing, string block) =>
+        DrawnMillimetres(drawing, block) is { } width ? Standards.Show(drawing, width) : "";
+
+    private static double? DrawnMillimetres(Drawing drawing, string block) =>
         block.Split('_') is [_, var drawn, ..] && double.TryParse(drawn.Replace('P', '.'), CultureInfo.InvariantCulture, out var width)
-            ? Standards.Show(drawing, width * drawing.MetresPerUnit * 1000) : "";
+            ? width * drawing.MetresPerUnit * 1000 : null;
 
     private static Schedule Openings(Drawing drawing)
     {
@@ -69,11 +72,13 @@ public static class Schedules
                 var width = type is not null ? Standards.Show(drawing, type.Width) : DrawnWidth(drawing, first.Block);
                 var height = Takeoff.OpeningHeight(drawing, first);
                 var sill = !window ? 0 : first.Sill > 0 ? first.Sill : type?.Sill ?? Standards.Height(drawing, "sill");
-                return (IReadOnlyList<string>)[first.Code, type?.Kind ?? Placing.OpeningKind(first.Block.Split('_')), width, Standards.Show(drawing, height), window ? Standards.Show(drawing, sill) : "",
+                var kind = type?.Kind ?? Placing.OpeningKind(first.Block.Split('_'));
+                return (IReadOnlyList<string>)[first.Code, kind, width, Standards.Show(drawing, height), window ? Standards.Show(drawing, sill) : "",
                     Number(group.Count()), string.Join(' ', group.Select(Arto.Cad.Openings.Number).Order()),
+                    window ? "" : Arto.Cad.Openings.Designation(kind, type?.Width ?? DrawnMillimetres(drawing, first.Block) ?? 0, height * drawing.MetresPerUnit * 1000),
                     Specifications.Words(drawing, first.Code, type?.Spec ?? "")];
             }).ToList();
-        return new("Schedule of openings", ["Code", "Kind", "Width", "Height", "Sill", "Nos", "Numbers", "Specification"], rows);
+        return new("Schedule of doors and windows", ["Mark", "Kind", "Width", "Height", "Sill", "Nos", "Numbers", "IS 4021 size", "Specification"], rows);
     }
 
     private static Schedule Finishes(Drawing drawing) => new("Schedule of finishes",
@@ -104,7 +109,7 @@ public static class Schedules
             .OrderBy(g => g.Key.Layer).ThenBy(g => g.Key.Name)
             .Select(g => (IReadOnlyList<string>)[g.Key.Name, g.Key.Layer, Number(g.Count()), Specifications.Words(drawing, g.Key.Name.Split(" - ")[0])]).ToList());
 
-    private static Schedule Cabinets(Drawing drawing) => new("Schedule of kitchen units", ["Unit", "Nos", "Specification"],
+    private static Schedule Cabinets(Drawing drawing) => new("Schedule of cabinets", ["Unit", "Nos", "Specification"],
         drawing.Entities.OfType<ElementEntity>().Where(e => e.Element == ElementEntity.Cabinet).GroupBy(e => e.Note).OrderBy(g => g.Key)
             .Select(g => (IReadOnlyList<string>)[g.Key, Number(g.Count()), Specifications.Words(drawing, g.Key)]).ToList());
 
@@ -115,7 +120,7 @@ public static class Schedules
 
     private static double SquareMetres(Drawing drawing, double area) => area * drawing.MetresPerUnit * drawing.MetresPerUnit;
 
-    /// <summary>Carpet area by rooms, built-up by the BUILTUP outlines, and against the plot: coverage, FSI and setbacks.</summary>
+    /// <summary>Carpet area by rooms, plinth area (IS 3861) by the BUILTUP outlines, and against the plot: coverage, FSI and setbacks.</summary>
     private static Schedule Areas(Drawing drawing)
     {
         var rows = new List<IReadOnlyList<string>>();
@@ -128,12 +133,12 @@ public static class Schedules
             var carpet = rooms.Where(r => Arto.Cad.Openings.Floor(r.Level) == floor).Sum(r => SquareMetres(drawing, r.Area));
             var covered = built.Where(b => Arto.Cad.Openings.Floor(b.Level) == floor).Sum(b => SquareMetres(drawing, b.Area));
             Row($"{floor} carpet area m²", Number(carpet));
-            if (covered > 0) Row($"{floor} built-up area m²", Number(covered));
+            if (covered > 0) Row($"{floor} plinth area m²", Number(covered));
         }
         Row("Total carpet area m²", Number(rooms.Sum(r => SquareMetres(drawing, r.Area))));
         var total = built.Sum(b => SquareMetres(drawing, b.Area));
-        Row("Total built-up area m²", built.Count > 0 ? Number(total) : "Draw it with BUILTUP");
-        // What the bye-laws leave out of the floor space index, drawn with BUILTUP Exempt inside the built-up outline.
+        Row("Total plinth area m²", built.Count > 0 ? Number(total) : "Draw it with BUILTUP");
+        // What the bye-laws leave out of the floor space index, drawn with BUILTUP Exempt inside the plinth area outline.
         var exempt = elements.Where(e => e.Element == ElementEntity.Exempt).Sum(e => SquareMetres(drawing, e.Area));
         if (exempt > 0)
         {

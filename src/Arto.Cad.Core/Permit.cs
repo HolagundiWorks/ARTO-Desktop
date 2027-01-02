@@ -12,13 +12,13 @@ public static class Permit
         ["A-WALL"] = new("BP-BUILDING-CUT", 7, Weight: 0.5), ["A-WALL-FNSH"] = new("BP-BUILDING-CUT", 7, Weight: 0.5),
         ["A-DOOR"] = new("BP-DOOR", 252, Weight: 0.18), ["A-GLAZ"] = new("BP-WINDOW", 252, Weight: 0.13),
         ["A-COLS"] = new("BP-STRUC-REF", 9, Weight: 0.13), ["S-COLS"] = new("BP-STRUC-REF", 9, Weight: 0.13),
-        ["A-ROOM"] = new("BP-ROOM", 153, Weight: 0.18), ["A-LIFT"] = new("BP-LIFT", 141, Weight: 0.18),
-        ["A-STRS"] = new("BP-STAIR", 142, Weight: 0.25), ["A-HRAL"] = new("BP-STAIR", 142, Weight: 0.25),
-        ["A-RAMP"] = new("BP-RAMP", 140, Weight: 0.18), ["A-PRKG"] = new("BP-PARKING", 151, Weight: 0.18),
+        ["A-AREA-IDEN"] = new("BP-ROOM", 153, Weight: 0.18), ["A-FLOR-EVTR"] = new("BP-LIFT", 141, Weight: 0.18),
+        ["A-FLOR-STRS"] = new("BP-STAIR", 142, Weight: 0.25), ["A-FLOR-HRAL"] = new("BP-STAIR", 142, Weight: 0.25),
+        ["A-FLOR-RAMP"] = new("BP-RAMP", 140, Weight: 0.18), ["A-SITE-PRKG"] = new("BP-PARKING", 151, Weight: 0.18),
         ["A-SECT"] = new("BP-SECTION", 30, Weight: 0.35), ["A-ANNO-SECT"] = new("BP-SECTION", 30, Weight: 0.35),
-        ["A-ELEV"] = new("BP-ELEVATION", 30, Weight: 0.25), ["A-LEVL"] = new("BP-LEVEL", 6, Weight: 0.13),
+        ["A-ELEV"] = new("BP-ELEVATION", 30, Weight: 0.25), ["A-ANNO-LEVL"] = new("BP-LEVEL", 6, Weight: 0.13),
         ["A-SITE-PROP"] = new("BP-SITE-BOUNDARY", 1, Weight: 0.5), ["C-PROP"] = new("BP-SITE-BOUNDARY", 1, Weight: 0.5),
-        ["A-AREA-BLTP"] = new("BP-FAR", 6, Weight: 0.13), ["L-SITE"] = new("BP-PLANTATION", 62, Weight: 0.13)
+        ["A-AREA-PLTH"] = new("BP-FAR", 6, Weight: 0.13), ["L-SITE"] = new("BP-PLANTATION", 62, Weight: 0.13), ["L-PLNT"] = new("BP-PLANTATION", 62, Weight: 0.13)
     };
 
     /// <summary>The copy, and how many objects went to each permit layer.</summary>

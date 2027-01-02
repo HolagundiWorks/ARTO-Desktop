@@ -70,19 +70,19 @@ function Values($document) {
 }
 function AssertSize($values, $key, $token) { if ($values[$key] -ne $token) { throw "$key is $($values[$key]), but the token is $token." } }
 $type = Values $resources
-AssertSize $type EstiLabelSize $tokens.type.caption
-AssertSize $type EstiBodySize $tokens.type.body
-AssertSize $type EstiSectionSize $tokens.type.title
-AssertSize $type EstiTitleSize $tokens.type.headline
+AssertSize $type EstiLabelSize $tokens.desktop.type.caption
+AssertSize $type EstiBodySize $tokens.desktop.type.body
+AssertSize $type EstiSectionSize $tokens.desktop.type.title
+AssertSize $type EstiTitleSize $tokens.desktop.type.headline
 $sizes = Values $page
-AssertSize $sizes ControlContentThemeFontSize $tokens.type.body
+AssertSize $sizes ControlContentThemeFontSize $tokens.desktop.type.body
 foreach ($key in 'TextControlThemeMinHeight', 'ComboBoxMinHeight') { AssertSize $sizes $key $tokens.size.desktop.input }
 foreach ($constant in @(
         @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Hairline', $tokens.space.hairline), @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Fine', $tokens.space.fine),
         @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Micro', $tokens.space.micro), @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Related', $tokens.space.related),
-        @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Gutter', $tokens.space.group), @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Padding', $tokens.space.group),
-        @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Section', $tokens.space.section), @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Major', $tokens.space.major),
-        @('src/Esti.WinUI/CarbonDesktop.cs', 'CommandHeight', $tokens.size.button), @('src/Esti.WinUI/CarbonDesktop.cs', 'CompactControlHeight', $tokens.size.desktop['in-table']))) {
+        @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Gutter', $tokens.desktop.space.group), @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Padding', $tokens.desktop.space.group),
+        @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Section', $tokens.desktop.space.section), @('src/Esti.UI.Carbon/WorkspaceSpacing.cs', 'Major', $tokens.desktop.space.major),
+        @('src/Esti.WinUI/CarbonDesktop.cs', 'CommandHeight', $tokens.size.desktop.button), @('src/Esti.WinUI/CarbonDesktop.cs', 'CompactControlHeight', $tokens.size.desktop['in-table']))) {
     $file, $name, $token = $constant
     if ((Get-Content -LiteralPath (Join-Path $repo $file) -Raw) -notmatch "\b$name = $token;") { throw "$name in $file must be $token." }
 }

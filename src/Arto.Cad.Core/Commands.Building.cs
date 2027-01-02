@@ -164,7 +164,7 @@ public static partial class Commands
             var number = s.Drawing.Entities.OfType<RoomEntity>().Where(r => Openings.Floor(r.Level) == floor).Select(r => r.Number).DefaultIfEmpty(0).Max() + 1;
             var room = (RoomEntity)Add(s, new RoomEntity(outline, at, s.RoomName, s.Drawing.TextHeight)
             {
-                Number = number, CeilingHeight = 3 / s.Drawing.MetresPerUnit, Layer = EnsureLayer(s, "A-ROOM", 3),
+                Number = number, CeilingHeight = 3 / s.Drawing.MetresPerUnit, Layer = EnsureLayer(s, "A-AREA-IDEN", 3),
                 Outlined = drawn, Sized = true
             });
             s.Say($"{room.Label} {room.Name}, {room.SizeText(s.Drawing)}, {room.AreaText(s.Drawing)}.");

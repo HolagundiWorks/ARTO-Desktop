@@ -27,8 +27,8 @@ public static class DraftSorMapping
         }
         else if (counted && template == "area" && mark.StartsWith("Floor area ", StringComparison.Ordinal))
             name = "Floor area";
-        else if (counted && parts is ["Stair", _, "concrete" or "shuttering" or "reinforcement"])
-            name = "Stair " + parts[2];
+        else if (counted && parts is ["Stair", _, "concrete" or "formwork" or "shuttering" or "reinforcement"])
+            name = "Stair " + (parts[2] == "shuttering" ? "formwork" : parts[2]);
         else if (counted && template == "count" && parts.Length >= 5 && parts[0] is "Door" or "Window" && parts[3] == "x")
         {
             var type = standards.Types.GetValueOrDefault(parts[0].ToLowerInvariant())?.FirstOrDefault(t => t.Code == parts[1]);
@@ -44,7 +44,9 @@ public static class DraftSorMapping
         }
         var material = definition switch { StandardType t => t.Spec, StandardWall w => w.Spec, _ => null };
         var specification = standards.Specifications.FirstOrDefault(s => s.Code == material);
-        var key = JsonSerializer.Serialize(new { name, template, definition, specification, opening, thickness });
+        // Rates are kept under the earlier word for formwork, so that those already mapped stay.
+        var saved = name.Replace("formwork", "shuttering", StringComparison.Ordinal);
+        var key = JsonSerializer.Serialize(new { name = saved, template, definition, specification, opening, thickness });
         return new(key, name, template, opening, thickness);
     }
 

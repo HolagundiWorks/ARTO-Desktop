@@ -52,7 +52,7 @@ public static class StructureSchedules
         var rows = columns.Select(c => (IReadOnlyList<string>)[c.Mark, c.Numbers, c.Round ? $"{Standards.Show(drawing, c.Width)} round" : $"{Standards.Show(drawing, c.Width)} x {Standards.Show(drawing, c.Depth)}",
             Standards.Show(drawing, c.Height), c.Floor, N(c.Count), N(c.Concrete, "0.000"), N(c.Shuttering)]).ToList();
         if (rows.Count > 0) rows.Add(["Total", "", "", "", "", N(columns.Sum(c => c.Count)), N(columns.Sum(c => c.Concrete), "0.000"), N(columns.Sum(c => c.Shuttering))]);
-        return new("Schedule of columns", ["Type", "Numbers", "Size", "Height", "Floor", "Nos", "Concrete m³", "Shuttering m²"], rows);
+        return new("Schedule of columns", ["Mark", "Numbers", "Size", "Height", "Floor", "Nos", "Concrete m³", "Formwork m²"], rows);
     }
 
     /// <summary>The marked stairs, one for each plan drawn; a section alone counts too, but never beside its plan.</summary>
@@ -61,7 +61,7 @@ public static class StructureSchedules
         .Select(g => (g.Key, Stair.Of(g.First().Answers), g.First().Answers, Math.Max(1, g.Count(p => p.View == "Plan")))).ToList();
 
     public static Schedule StairTable(Drawing drawing) => new("Schedule of stairs",
-        ["Mark", "Kind", "Width", "Risers", "Riser", "Tread", "Nos", "Waist m³", "Steps m³", "Landing m³", "Concrete m³", "Shuttering m²", "Finish m²", "Skirting m"],
+        ["Mark", "Kind", "Width", "Risers", "Riser", "Tread", "Nos", "Waist m³", "Steps m³", "Landing m³", "Concrete m³", "Formwork m²", "Finish m²", "Skirting m"],
         Stairs(drawing).Select(x =>
         {
             var (s, n) = (x.Stair, x.Count);
@@ -95,7 +95,7 @@ public static class StructureSchedules
                 rows.Add([mark, bar.Where, bar.What, N(bar.Diameter), Standards.Show(drawing, bar.Spacing), N(bar.Count * count), N(bar.Length, "0.000"), N(bar.Count * count * bar.Length), N(bar.Weight * count)]);
             }
         if (rows.Count > 0) rows.Add(["Total", "", "", "", "", "", "", "", N(total)]);
-        return new("Bar bending schedule", ["Member", "Where", "Bars", "Dia mm", "Spacing", "Nos", "Length m", "Total m", "Weight kg"], rows);
+        return new("Bar bending schedule", ["Location", "Position", "Bar mark and shape", "Size mm", "Spacing", "Total number", "Length m", "Total length m", "Mass kg"], rows);
     }
 
     internal sealed record SlabMeasure(ElementEntity Slab, ElementEntity[] Openings, double Concrete, double Soffit);
@@ -119,7 +119,7 @@ public static class StructureSchedules
         }
     }
 
-    /// <summary>Concrete and shuttering of the frame by member.</summary>
+    /// <summary>Concrete and formwork of the frame by member.</summary>
     public static Schedule Summary(Drawing drawing)
     {
         var metres = drawing.MetresPerUnit;
@@ -160,7 +160,7 @@ public static class StructureSchedules
         var slabMeasures = SlabQuantities(drawing, slabs, holes).ToArray();
         Row("Slabs", slabMeasures.Length, slabMeasures.Sum(s => s.Concrete), slabMeasures.Sum(s => s.Soffit), "Area less openings; soffit only");
         var lintel = (drawing.Imperial ? 6 * 25.4 : 150) / 1000;
-        var lintels = Standing(drawing).OfType<PolyEntity>().Where(p => p is { Closed: true, Vertices.Count: 4 } && p.Layer.Equals("S-LINT", StringComparison.OrdinalIgnoreCase)).ToList();
+        var lintels = Standing(drawing).OfType<PolyEntity>().Where(p => p is { Closed: true, Vertices.Count: 4 } && p.Layer.Equals("S-LNTL", StringComparison.OrdinalIgnoreCase)).ToList();
         double lintelConcrete = 0, lintelShuttering = 0;
         foreach (var one in lintels)
         {
@@ -172,7 +172,7 @@ public static class StructureSchedules
         var stairs = Stairs(drawing);
         Row("Stairs", stairs.Sum(s => s.Count), stairs.Sum(s => s.Stair.Concrete * s.Count), stairs.Sum(s => s.Stair.Shuttering * s.Count), "Flight slab, steps and landing");
         if (rows.Count > 0) rows.Add(["Total", "", N(allConcrete, "0.000"), N(allShuttering), ""]);
-        return new("Structure summary", ["Member", "Nos", "Concrete m³", "Shuttering m²", "Basis"], rows);
+        return new("Schedule of structural members", ["Member", "Nos", "Concrete m³", "Formwork m²", "Basis"], rows);
     }
 
     public static Schedule LevelTable(Drawing drawing) => new("Schedule of levels", ["Level", "Cumulative elevation", "Floor to floor above", "Objects"],

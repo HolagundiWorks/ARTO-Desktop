@@ -285,8 +285,8 @@ public class WallFinderTests
     public void Layers_that_say_what_they_hold_are_believed()
     {
         var drawing = Drawing.New();
-        var single = drawing.Add(new LineEntity(new(0, 0), new(4000, 0)) { Layer = "SK-CONC", Source = "Brick_Walls" });
-        var sofa = drawing.Add(new LineEntity(new(0, 230), new(4000, 230)) { Layer = "SK-CONC", Source = "Furniture" });
+        var single = drawing.Add(new LineEntity(new(0, 0), new(4000, 0)) { Layer = "X-SKCH", Source = "Brick_Walls" });
+        var sofa = drawing.Add(new LineEntity(new(0, 230), new(4000, 230)) { Layer = "X-SKCH", Source = "Furniture" });
         var found = WallFinder.Find(drawing, [single.Id, sofa.Id], false);
         Assert.Equal([single.Id], found.Walls);
     }

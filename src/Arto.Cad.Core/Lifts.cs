@@ -60,7 +60,7 @@ public sealed class LiftDesign : Design
 
     private static void Plan(Sketch k, Answers a)
     {
-        const string L = "A-LIFT";
+        const string L = "A-FLOR-EVTR";
         var (w, d, wall, door) = (a.Number("Width"), a.Number("Depth"), a.Number("WAll"), a.Number("DOor"));
         var (cw, cd, gap) = (a.Number("CarWidth"), a.Number("CarDepth"), a.Number("Gap"));
         // Along x into the lift from the outer face of the front wall, y across it.
@@ -168,7 +168,7 @@ public sealed class EscalatorDesign : Design
 
     public override void Draw(Sketch k, Answers a, string view)
     {
-        const string L = "A-STRS", words = "A-ANNO-TEXT";
+        const string L = "A-FLOR-STRS", words = "A-ANNO-TEXT";
         const double t = Sketch.Text;
         var (run, rise, land, side, width) = (Run(a), a.Number("Rise"), a.Number("LAnding"), a.Number("Side"), a.Number("Width"));
         var length = run + 2 * land;

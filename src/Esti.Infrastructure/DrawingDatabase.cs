@@ -26,9 +26,9 @@ public static class DrawingDatabase
         {
             db.Open();
             if (db.ExecuteScalar<int>("PRAGMA application_id") != ApplicationId)
-                throw new InvalidDataException("That is not an ARTO Draft drawing database.");
+                throw new InvalidDataException("That is not an ARTO drawing database.");
             if (db.ExecuteScalar<int>("PRAGMA user_version") != Version)
-                throw new InvalidDataException("That drawing database was made by a newer version of ARTO Draft.");
+                throw new InvalidDataException("That drawing database was made by a newer version of ARTO.");
             return db;
         }
         catch
@@ -104,7 +104,8 @@ public static class DrawingDatabase
 
 /// <summary>
 /// Puts a project and the database's rows together. What one side changed since the last sync is taken by the other;
-/// where nothing was synced before, ARTO's own words win. Building levels belong to ARTO once it has them.
+/// where nothing was synced before, ARTO's own words win. The project's, client's and company's details and the building
+/// levels belong to ARTO once it has them.
 /// </summary>
 public static class DrawingSync
 {
@@ -160,6 +161,14 @@ public static class DrawingSync
     private static CodeSpecification Tidy(CodeSpecification s) => s with
     { Description = s.Description ?? "", Material = s.Material ?? "", Finish = s.Finish ?? "", Make = s.Make ?? "" };
 
+    // As a drawing keeps a detail: one line, without the mark that divides a key from its value, and no longer than it allows.
+    private static string OneLine(string value)
+    {
+        const int Longest = 200;
+        var line = new string(value.Select(c => char.IsControl(c) || c == '|' ? ' ' : c).ToArray()).Trim();
+        return line.Length <= Longest ? line : line[..Longest].TrimEnd();
+    }
+
     public static Merged Merge(ProjectDetails details, IReadOnlyDictionary<string, string> rows)
     {
         try { return Combine(details, rows); }
@@ -181,7 +190,7 @@ public static class DrawingSync
 
         // What ARTO itself holds, as rows.
         var mine = new Dictionary<string, string>(StringComparer.Ordinal);
-        void Field(string key, string value) { if (!string.IsNullOrWhiteSpace(value)) mine["project/" + key] = Json(value.Trim()); }
+        void Field(string key, string value) { if (OneLine(value) is { Length: > 0 } line) mine["project/" + key] = Json(line); }
         Field("project.name", details.Name);
         Field("project.number", details.Number);
         Field("project.location", details.Location);
@@ -228,7 +237,8 @@ public static class DrawingSync
             if (id.StartsWith("level/", StringComparison.Ordinal))
                 result = building is null ? other : own ?? (before is null ? other : null);
             else if (own == other) result = own;
-            else if (before is null) result = own ?? other;
+            // ARTO's Project details and Company profile are where these are changed.
+            else if (before is null || id.StartsWith("project/", StringComparison.Ordinal)) result = own ?? (before is null ? other : null);
             else result = other != before ? other : own;
             // A project always has a name.
             if (id == "project/project.name" && result is null) result = own;
@@ -238,7 +248,9 @@ public static class DrawingSync
 
         IEnumerable<string> Section(string name) => agreed.Where(r => r.Key.StartsWith(name + "/", StringComparison.Ordinal))
             .OrderBy(r => r.Key, StringComparer.Ordinal).Select(r => r.Value);
-        string Said(string key, string own) => agreed.TryGetValue("project/" + key, out var payload) ? From<string>(payload) : "";
+        // A drawing keeps one line of each; ARTO's own text keeps its lines.
+        string Said(string key, string own) => !agreed.TryGetValue("project/" + key, out var payload) ? ""
+            : From<string>(payload) is var line && line == OneLine(own) ? own : line;
         var standards = new DrawingStandards(
             agreed.Where(r => r.Key.StartsWith("height/", StringComparison.Ordinal)).OrderBy(r => r.Key, StringComparer.Ordinal).ToDictionary(r => r.Key[7..], r => From<decimal>(r.Value)),
             Section("wall").Select(From<StandardWall>).ToList(),

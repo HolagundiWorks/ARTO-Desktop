@@ -44,9 +44,9 @@ public static class SharedDatabase
         try
         {
             if (Number(db, null, "PRAGMA application_id") != ApplicationId)
-                throw new InvalidDataException("That is not an ARTO Draft drawing database.");
+                throw new InvalidDataException("That is not an ARTO drawing database.");
             if (Number(db, null, "PRAGMA user_version") != Version)
-                throw new InvalidDataException("That drawing database was made by a newer version of ARTO Draft.");
+                throw new InvalidDataException("That drawing database was made by a newer version of ARTO.");
             return db;
         }
         catch

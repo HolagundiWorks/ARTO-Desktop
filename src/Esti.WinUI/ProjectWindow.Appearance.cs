@@ -36,8 +36,6 @@ public sealed partial class ProjectWindow
         if (Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported())
             AppWindow.TitleBar.PreferredTheme = highContrast
                 ? Microsoft.UI.Windowing.TitleBarTheme.UseDefaultAppMode : Microsoft.UI.Windowing.TitleBarTheme.Light;
-        BrandImage.Visibility = highContrast ? Visibility.Collapsed : Visibility.Visible;
-        BrandLabel.Visibility = highContrast ? Visibility.Visible : Visibility.Collapsed;
         if (sorReference is not null)
             ToolWindows.ApplyAppearance(sorReference);
     }

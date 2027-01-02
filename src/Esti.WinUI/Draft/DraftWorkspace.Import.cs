@@ -39,7 +39,7 @@ internal sealed partial class DraftWorkspace
                 }
             });
             session.Say($"Imported {count} objects from {file.Name}{(block.Length > 0 ? $" as block {block}" : "")}." +
-                (loaded.Skipped > 0 ? $" {loaded.Skipped} of kinds ARTO Draft does not read are left out." : "") +
+                (loaded.Skipped > 0 ? $" {loaded.Skipped} of kinds ARTO does not read are left out." : "") +
                 (session.Drawing.Tab == "Concept" ? " It is on the Concept tab: TOLEVEL places a part of it on a floor." : "") +
                 " FINDWALLS finds its walls, doors and windows.");
             canvas.Fit();

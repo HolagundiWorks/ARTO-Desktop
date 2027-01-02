@@ -5,7 +5,7 @@ public sealed record ProjectField(string Key, string Group, string Label);
 
 /// <summary>
 /// What goes on a drawing's title plate: the project, the client, the sheet and the architecture or engineering firm.
-/// It is kept with the drawing; the firm's details are also kept on this PC for new drawings.
+/// It is kept with the drawing. In ARTO the project, client and firm come from the project, where they are changed.
 /// </summary>
 public static class Project
 {
@@ -66,26 +66,12 @@ public static class Project
         return text.Length <= MaxLength ? text : text[..MaxLength].TrimEnd();
     }
 
-    private static bool IsFirm(string key) => key.StartsWith("firm.", StringComparison.Ordinal);
-
-    /// <summary>Fills a new drawing's firm details from those kept on this PC. It is not a change to be saved.</summary>
-    public static void LoadFirm(string path, Drawing drawing)
-    {
-        if (!File.Exists(path)) return;
-        foreach (var line in File.ReadAllLines(path))
-        {
-            var at = line.IndexOf('=');
-            if (at > 0 && Field(line[..at]) is { } field && IsFirm(field.Key) && Clean(line[(at + 1)..]) is { Length: > 0 } value)
-                drawing.Info[field.Key] = value;
-        }
-    }
-
     /// <summary>Reads a picture for the title plate and returns it as a PNG no more than 600 pixels on a side.</summary>
-    public static byte[] Logo(string path)
+    public static byte[] Logo(byte[] picture)
     {
         const int Side = 600;
-        if (new FileInfo(path).Length > 10_000_000) throw new InvalidDataException("Choose a picture under 10 MB.");
-        using var codec = SkiaSharp.SKCodec.Create(new MemoryStream(File.ReadAllBytes(path)));
+        if (picture.Length > 10_000_000) throw new InvalidDataException("Choose a picture under 10 MB.");
+        using var codec = SkiaSharp.SKCodec.Create(new MemoryStream(picture));
         using var source = (codec is null ? null : SkiaSharp.SKBitmap.Decode(codec))
             ?? throw new InvalidDataException("That file is not a PNG or JPEG picture.");
         var shrink = Math.Min(1f, (float)Side / Math.Max(source.Width, source.Height));
@@ -94,12 +80,6 @@ public static class Project
             ?? throw new InvalidDataException("The picture could not be resized.");
         using var data = sized.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
         return data.ToArray();
-    }
-
-    public static void SaveFirm(string path, Drawing drawing)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllLines(path, Fields.Where(f => IsFirm(f.Key) && Get(drawing, f.Key).Length > 0).Select(f => $"{f.Key}={Get(drawing, f.Key)}"));
     }
 }
 
@@ -116,6 +96,8 @@ public static partial class Commands
             yield break;
         }
         var found = Project.Field(field.Text) ?? throw new InvalidOperationException($"There is no field {field.Text}. PROJECT ? lists them.");
+        if (s.DetailsFrom.Length > 0 && found.Group != "Drawing" && found.Key != Project.System)
+            throw new InvalidOperationException($"{found.Label} is changed in {s.DetailsFrom}.");
         var value = new Prompt(Ask.Text, $"{found.Label} <{Project.Get(s.Drawing, found.Key)}>") { Rest = true };
         yield return value;
         if (!value.Entered) Project.Set(s.Drawing, found.Key, value.Text);

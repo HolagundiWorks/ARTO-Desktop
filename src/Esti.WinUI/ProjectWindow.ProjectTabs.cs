@@ -15,7 +15,7 @@ public sealed partial class ProjectWindow
 
     private static string? ProjectTab(string? section) => section switch
     {
-        "dashboard" => "dashboard",
+        "dashboard" => "dashboard", "measure" => "measure", "draft-boq" => "levels",
         "details" => "details", "project-zoning" => "project-zoning",
         "levels" or "elements" or "specifications" or "level-specifications" or "measured-elements" or "room-finishes" => "levels",
         "estimates" or "links" or "mapper" or "mapped-use" or "estimate-edit" or "draft" or "assembly" or "measurement-edit" or "price" or "rate-analysis" => "estimates",
@@ -30,7 +30,7 @@ public sealed partial class ProjectWindow
     private void SyncProjectTabs(bool? enabled = null)
     {
         RefreshMenus();
-        WorkspaceSwitch.Visibility = !IsBuilder && HasWorkbook && !readOnly ? Visibility.Visible : Visibility.Collapsed;
+        WorkspaceSwitch.Visibility = CanMeasure ? Visibility.Visible : Visibility.Collapsed;
         if (enabled is { } show) projectTabsEnabled = show;
         var section = HasWorkbook && projectTabsEnabled && ProjectTab(activeSection) == "estimates" ? EstimateTab : null;
         syncingProjectTabs = true;

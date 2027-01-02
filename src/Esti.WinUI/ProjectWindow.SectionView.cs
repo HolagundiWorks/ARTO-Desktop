@@ -50,6 +50,6 @@ public sealed partial class ProjectWindow
             AutomationProperties.SetName(view,name+" schematic section");
             return view;
         }
-        catch(FormatException) { return Label("Invalid section diagram. Check the Draft member."); }
+        catch(FormatException) { return Label("Invalid section diagram. Check the member in Drafting."); }
     }
 }

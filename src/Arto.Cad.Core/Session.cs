@@ -102,6 +102,7 @@ public sealed partial class Session
         Drawing = drawing;
         undo.Clear();
         redo.Clear();
+        (undoFloor, redoFloor) = (0, 0);
         Selection.Clear();
         previous.Clear();
         Updated?.Invoke();
@@ -136,6 +137,11 @@ public sealed partial class Session
         if (command.ScriptOnly && !scripting)
         {
             Fail($"{command.Name} is not a drawing tool any more. Draw the two faces with LINE or PLINE, then WALLWAND (WW) makes them a wall.");
+            return;
+        }
+        if (!Allows(command))
+        {
+            Fail(MeasureRefusal(command.Name));
             return;
         }
         last = command.Name;
@@ -191,7 +197,7 @@ public sealed partial class Session
         keptSelection = null;
         if (before is { } snapshot && snapshot.Version != Drawing.Version)
         {
-            if (MaterialHatch) Materials.Sync(Drawing);
+            if (MaterialHatch && !MeasureOnly) Materials.Sync(Drawing);
             Remember(snapshot);
         }
         before = null;
@@ -200,8 +206,13 @@ public sealed partial class Session
     private void Remember(Drawing snapshot)
     {
         undo.Add(snapshot);
-        if (undo.Count > 200) undo.RemoveAt(0);
+        if (undo.Count > 200)
+        {
+            undo.RemoveAt(0);
+            undoFloor = Math.Max(0, undoFloor - 1);
+        }
         redo.Clear();
+        redoFloor = 0;
     }
 
     public void Cancel()
@@ -496,7 +507,7 @@ public sealed partial class Session
         var selection = Selection.ToArray();
         Selection.Clear();
         var output = new List<string>();
-        var (depth, redoBefore) = (undo.Count, redo.ToArray());
+        var (depth, redoBefore, floorBefore) = (undo.Count, redo.ToArray(), redoFloor);
         var ok = true;
         var restore = around?.Invoke(Drawing);
         scripting = true;
@@ -515,6 +526,7 @@ public sealed partial class Session
             Drawing.Restore(snapshot);
             redo.Clear();
             redo.AddRange(redoBefore);
+            redoFloor = floorBefore;
             output.Add("No change was made.");
         }
         else if (snapshot.Version != Drawing.Version) Remember(snapshot);
@@ -566,7 +578,7 @@ public sealed partial class Session
 
     public bool Undo()
     {
-        if (undo.Count == 0) return false;
+        if (undo.Count <= (MeasureOnly ? undoFloor : 0)) return false;
         redo.Add(Drawing.Snapshot());
         Drawing.Restore(undo[^1]);
         undo.RemoveAt(undo.Count - 1);
@@ -577,7 +589,7 @@ public sealed partial class Session
 
     public bool Redo()
     {
-        if (redo.Count == 0) return false;
+        if (redo.Count <= (MeasureOnly ? redoFloor : 0)) return false;
         undo.Add(Drawing.Snapshot());
         Drawing.Restore(redo[^1]);
         redo.RemoveAt(redo.Count - 1);
@@ -593,13 +605,26 @@ public sealed partial class Session
         return back ? Undo() : Redo();
     }
 
-    /// <summary>A change made from a panel or menu, undone like a command.</summary>
     /// <summary>Whether cut walls and columns are hatched by material as they are drawn.</summary>
     public bool MaterialHatch { get; set; }
 
+    /// <summary>A change made from a panel or menu, undone like a command. Refused while the drawing may only be measured.</summary>
     public void Change(Action<Drawing> change) => Change(change, 0);
 
     public void Change(Action<Drawing> change, int selectAnchor)
+    {
+        if (!MeasureOnly) Apply(change, selectAnchor);
+        else
+        {
+            Fail(MeasureRefusal("That"));
+            Updated?.Invoke();
+        }
+    }
+
+    /// <summary>A change that is not the user's editing, such as showing a layer or taking ARTO's types: never refused.</summary>
+    public void Apply(Action<Drawing> change) => Apply(change, 0);
+
+    private void Apply(Action<Drawing> change, int selectAnchor)
     {
         Cancel();
         var snapshot = Drawing.Snapshot();
@@ -614,10 +639,34 @@ public sealed partial class Session
         Updated?.Invoke();
     }
 
+    // Estimation: the drawing is measured and looked at, never edited.
+
+    // What was done before measuring began is not undone or redone from there.
+    private int undoFloor, redoFloor;
+
+    /// <summary>Only measuring and looking are allowed. Held here, so that no menu, key, pane or AI request gets round it.</summary>
+    public bool MeasureOnly { get; private set; }
+
+    /// <summary>Where the project's, client's and firm's details are changed when the drawing belongs to a project; empty when it is here.</summary>
+    public string DetailsFrom { get; set; } = "";
+
+    public void Measure(bool only)
+    {
+        if (MeasureOnly == only) return;
+        Cancel();
+        MeasureOnly = only;
+        (undoFloor, redoFloor) = (undo.Count, redo.Count);
+        Updated?.Invoke();
+    }
+
+    public bool Allows(Command command) => !MeasureOnly || Commands.Measuring.Contains(command.Name);
+
+    private static string MeasureRefusal(string what) => $"{what} is not available in Estimation, where the drawing is only measured. Switch to Drafting to use it.";
+
     /// <summary>A script, which an agent writes, never opens a dialog or a file.</summary>
     internal void Request(string command, string argument)
     {
         if (!scripting) HostRequested?.Invoke(command, argument);
-        else if (command is "DRAWING" or "VIEW") Say("That is another file of the set: ask the user to open it in ARTO Draft.");
+        else if (command is "DRAWING" or "VIEW") Say("That is another file of the set: ask the user to open it in ARTO.");
     }
 }

@@ -248,7 +248,7 @@ public class CadKitTests
         Assert.DoesNotContain(rows, r => r[0] == "Stairs concrete");
         Assert.Contains(rows, r => r[0] == "Slabs concrete" && r[1] == "m3");
         var shared = Takeoff.Sheet(drawing, "plan.dxf").Rows;
-        foreach (var mark in new[] { "Slabs concrete", "Slabs shuttering", "Stair ST1 reinforcement" })
+        foreach (var mark in new[] { "Slabs concrete", "Slabs formwork", "Stair ST1 reinforcement" })
         {
             var sent = Assert.Single(shared, r => r.Mark == mark);
             var shown = Assert.Single(rows, r => r[0] == mark);
@@ -286,7 +286,7 @@ public class CadKitTests
         }
         var csv = Path.Combine(folder, "columns.csv");
         Workbook.Save(session.Drawing, "Columns", csv);
-        Assert.StartsWith("Type,Numbers,Size,Height", File.ReadAllText(csv));
+        Assert.StartsWith("Mark,Numbers,Size,Height", File.ReadAllText(csv));
         Assert.Throws<InvalidOperationException>(() => Workbook.Save(session.Drawing, "All", csv));
         Assert.Equal("a\r\n'=1+1\r\n-5\r\n\"x,\"\"y\"\"\"\r\n", Workbook.Csv(new("t", ["a"], [["=1+1"], ["-5"], ["x,\"y\""]])));
         Assert.False(session.Script(["SCHEDULE Export"]).Ok);
@@ -339,7 +339,7 @@ public class CadKitTests
         On(session, "ELECTRICAL");
         var row = Row(session, "Circuits", "SB-01/P1");
         // 4500 W at 230 V is 19.6 A, and a quarter more is 24.5 A.
-        Assert.Equal(("Geyser", "GY-01", "19.6", "25", "4"), (row[1], row[2], row[4], row[5], row[6]));
+        Assert.Equal(("Water heater (geyser)", "GY-01", "19.6", "25", "4"), (row[1], row[2], row[4], row[5], row[6]));
     }
 
     [Fact]

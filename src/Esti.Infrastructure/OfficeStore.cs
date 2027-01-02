@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Esti.Infrastructure;
 
-public enum OfficeFieldKind { Text, Long, Date, Money, Days, Choice, Party }
+public enum OfficeFieldKind { Text, Long, Date, Money, Days, Choice, Party, Project }
 
 public sealed record OfficeField(string Key, string Label, OfficeFieldKind Kind = OfficeFieldKind.Text, bool Required = false,
     params string[] Choices);
@@ -24,7 +24,7 @@ public sealed record OfficeNotice(DateOnly Due, string Kind, string Id, string T
 /// The firm's own records: its details, the people it deals with, its contracts, the register of what came in and went
 /// out, the filings it owes and the work still to be billed. Kept in the company folder's Office folder, which is not one of the folders shared with client PCs.
 /// </summary>
-public sealed class OfficeStore
+public sealed partial class OfficeStore
 {
     private const string Profile = "company";
 
@@ -48,7 +48,7 @@ public sealed class OfficeStore
     [
         new("title", "Title", Required: true), new("party", "Third party", OfficeFieldKind.Party, true),
         new("status", "Status", OfficeFieldKind.Choice, true, "Draft", "Active", "Completed", "Terminated"),
-        new("project", "Project"), new("value", "Value (₹)", OfficeFieldKind.Money), new("start", "Start date", OfficeFieldKind.Date),
+        new("project", "Project", OfficeFieldKind.Project), new("value", "Value (₹)", OfficeFieldKind.Money), new("start", "Start date", OfficeFieldKind.Date),
         new("end", "End date", OfficeFieldKind.Date), new("notice", "Remind this many days before it ends", OfficeFieldKind.Days),
         new("terms", "Scope and terms", OfficeFieldKind.Long)
     ]);
@@ -61,7 +61,7 @@ public sealed class OfficeStore
         new("date", "Date", OfficeFieldKind.Date, true), new("subject", "Subject", Required: true),
         new("party", party, OfficeFieldKind.Party, true),
         new("channel", "By", OfficeFieldKind.Choice, true, "Letter", "Email", "Courier", "By hand", "Other"),
-        new("reference", "Their reference"), new("project", "Project"), new("contract", "Contract number"),
+        new("reference", "Their reference"), new("project", "Project", OfficeFieldKind.Project), new("contract", "Contract number"),
         new("followup", "Follow up by", OfficeFieldKind.Date),
         new("state", "State", OfficeFieldKind.Choice, true, "Open", "Closed", "Cancelled"), new("notes", "Notes", OfficeFieldKind.Long)
     ];
@@ -79,7 +79,7 @@ public sealed class OfficeStore
     public static readonly OfficeKind Billables = new("billable", "Billable items", "BL",
     [
         new("date", "Date", OfficeFieldKind.Date, true), new("title", "Item", Required: true),
-        new("party", "Client", OfficeFieldKind.Party, true), new("project", "Project"),
+        new("party", "Client", OfficeFieldKind.Party, true), new("project", "Project", OfficeFieldKind.Project),
         new("amount", "Amount (₹)", OfficeFieldKind.Money, true),
         new("billby", "Bill by (30 days after the date if left empty)", OfficeFieldKind.Date),
         new("state", "State", OfficeFieldKind.Choice, true, "To bill", "Billed", "Dropped"), new("bill", "Bill number"),
@@ -93,7 +93,8 @@ public sealed class OfficeStore
 
     public OfficeStore(string companyFolder)
     {
-        Folder = Path.Combine(Path.GetFullPath(companyFolder), "Office");
+        company = Path.GetFullPath(companyFolder);
+        Folder = Path.Combine(company, "Office");
         Directory.CreateDirectory(Folder);
         database = Path.Combine(Folder, "office.db");
         using var db = Connect();
@@ -101,6 +102,7 @@ public sealed class OfficeStore
             CREATE TABLE IF NOT EXISTS record (id TEXT PRIMARY KEY, kind TEXT NOT NULL, number TEXT NOT NULL, fields TEXT NOT NULL, changed TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS counter (name TEXT PRIMARY KEY, last INTEGER NOT NULL);
             """);
+        Settle();
     }
 
     private SqliteConnection Connect()
@@ -119,14 +121,14 @@ public sealed class OfficeStore
         public OfficeRecord Record() => new(Id, Kind, Number, JsonSerializer.Deserialize<Dictionary<string, string>>(Fields) ?? []);
     }
 
-    public IReadOnlyList<OfficeRecord> All(OfficeKind kind)
+    public IReadOnlyList<OfficeRecord> All(OfficeKind kind) => kind == Parties ? AllParties() : Kept(kind);
+
+    private IReadOnlyList<OfficeRecord> Kept(OfficeKind kind)
     {
         using var db = Connect();
         return db.Query<Row>("SELECT id, kind, number, fields FROM record WHERE kind = @Name ORDER BY number DESC, changed DESC", new { kind.Name })
             .Select(row => row.Record()).ToList();
     }
-
-    public OfficeRecord CompanyProfile() => All(Company).FirstOrDefault() ?? new(Profile, Company.Name, "", new Dictionary<string, string>());
 
     /// <summary>Checks and keeps a record. An empty id makes a new one; a number, once given, never changes.</summary>
     public OfficeRecord Save(OfficeKind kind, string id, IReadOnlyDictionary<string, string> values)
@@ -144,7 +146,8 @@ public sealed class OfficeStore
         }
         if (kept.TryGetValue("start", out var start) && kept.TryGetValue("end", out var end) && string.CompareOrdinal(end, start) < 0)
             throw new ArgumentException("The end date is before the start date.");
-        if (kind == Company) id = Profile;
+        if (kind == Company) return SaveCompany(kept);
+        if (kind == Parties && SaveShared(id, kept) is { } shared) return shared;
         if (kind == Filings && kept["state"] == "Filed" && !kept.ContainsKey("filed"))
             kept["filed"] = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

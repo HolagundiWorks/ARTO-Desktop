@@ -11,14 +11,14 @@ internal static partial class Pane
     public const double Width = 248;
 
     /// <summary>A surface that floats on the drawing: ruled round and, half clear, showing what is under it.</summary>
-    public static Border Floating(UIElement? child = null)
+    public static Border Floating(UIElement? child = null, bool solid = false)
     {
         var border = (Border)Microsoft.UI.Xaml.Markup.XamlReader.Load("""
             <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Background="{ThemeResource EstiBackground}"
                     BorderBrush="{ThemeResource EstiBorder}" BorderThickness="1" CornerRadius="8" />
             """);
         // Under a contrast theme text keeps its solid ground.
-        if (SeeThrough) border.Background = Veil();
+        if (SeeThrough && !solid) border.Background = Veil();
         border.Child = child;
         return border;
     }
@@ -27,9 +27,9 @@ internal static partial class Pane
 
     public static SolidColorBrush Veil() => new(Microsoft.UI.Colors.White) { Opacity = 0.5 };
 
-    public static Border Edge(UIElement child)
+    public static Border Edge(UIElement child, bool solid = false)
     {
-        var border = Floating(child);
+        var border = Floating(child, solid);
         border.Width = Width;
         return border;
     }

@@ -70,7 +70,7 @@ public class McpTests
         Assert.Contains("E-LITE: 1 (tabs: Electrical)", said);
         Call(server, "run_commands", """{"commands":["CIRCLE 500,500 200"],"layer":"L-SITE"}""");
         Call(server, "run_commands", """{"commands":["ROOM 3000,2000 Bedroom","HATCH BRICK 75 3000,2000"]}""");
-        Assert.Equal(["A-ANNO-PATT", "A-ROOM", "E-LITE", "L-SITE"], s.Drawing.Entities
+        Assert.Equal(["A-ANNO-PATT", "A-AREA-IDEN", "E-LITE", "L-SITE"], s.Drawing.Entities
             .Where(e => e is LineEntity or CircleEntity or RoomEntity or HatchEntity).Select(e => e.Layer).Order(StringComparer.Ordinal).ToArray());
         Assert.Equal("All", s.Drawing.Tab);
         Assert.Equal("A-WALL", s.Drawing.CurrentLayer);

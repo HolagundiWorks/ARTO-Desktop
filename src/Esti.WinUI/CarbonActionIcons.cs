@@ -102,7 +102,7 @@ internal static class CarbonActionIcons
         ToolTipService.SetToolTip(button, label);
     }
 
-    /// <summary>A 16 epx side panel icon.</summary>
+    /// <summary>A 16 epx path icon.</summary>
     public static PathIcon NavigationIcon(string name)
     {
         var (size, data) = CarbonIcons.Icons[name];

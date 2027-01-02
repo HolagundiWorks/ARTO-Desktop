@@ -12,12 +12,12 @@ public static class Library
 
     public static readonly IReadOnlyDictionary<string, (string Title, string Layer)> Groups = new Dictionary<string, (string, string)>
     {
-        ["FURN"] = ("Furniture", "A-FURN"), ["INTR"] = ("Interior", "A-FURN"), ["PLMB"] = ("Plumbing", "P-FIXT"),
+        ["FURN"] = ("Furniture", "A-FURN"), ["INTR"] = ("Interior", "A-FURN"), ["PLMB"] = ("Sanitary and plumbing fittings", "P-FIXT"),
         ["ELEC"] = ("Electrical", "E-LITE"), ["HVAC"] = ("Air conditioning and ventilation", "M-HVAC"),
-        ["VEHC"] = ("Vehicles", "L-SITE"), ["LAND"] = ("Landscape", "L-SITE"),
+        ["VEHC"] = ("Vehicles", "L-SITE"), ["LAND"] = ("Landscape", "L-PLNT"),
         ["DOOR"] = ("Doors", "A-DOOR"), ["WIND"] = ("Windows", "A-GLAZ"),
-        ["TREE"] = ("Trees", "L-SITE"), ["PALM"] = ("Conifers and palms", "L-SITE"),
-        ["SHRB"] = ("Shrubs and hedges", "L-SITE"), ["PERN"] = ("Perennials and groundcover", "L-SITE"),
+        ["TREE"] = ("Trees", "L-PLNT"), ["PALM"] = ("Conifers and palms", "L-PLNT"),
+        ["SHRB"] = ("Shrubs and hedges", "L-PLNT"), ["PERN"] = ("Perennials and groundcover", "L-PLNT"),
         ["PEOP"] = ("People", "A-FURN"), ["ELVN"] = ("Elevations", "A-ELEV")
     };
 
@@ -74,10 +74,27 @@ public static class Library
     internal static bool InInches(string name) =>
         Group(name) is "DOOR" or "WIND" || System.Text.RegularExpressions.Regex.IsMatch(name, @"\d(in|ft)$|(?-i:US(?![a-z]))");
 
+    // Names of the symbols that are not the usual ones here. The blocks keep the names drawings already hold.
+    private static readonly (string Word, string Usual)[] Usual =
+    [
+        ("Close Coupled Wc", "Close-coupled WC"), ("Toilet US", "WC, US pattern"), ("Vanity Basin US", "Vanity basin, US pattern"), ("Wc", "WC"),
+        ("Switched Receptacle", "Switched socket outlet"), ("Electric Meter", "Energy meter"), ("Two Way Switch", "Two-way switch"),
+        ("Single Pole Switch", "Single-pole switch"), ("Double Pole Switch", "Double-pole switch"), ("Push Button Switch", "Push-button switch"),
+        ("Fridge", "Refrigerator"), ("Hob2", "Hob, 2 burners"), ("Hob4", "Hob, 4 burners"), ("Hob 2", "Hob, 2 burners"), ("Hob 4", "Hob, 4 burners"),
+        ("Tv Unit", "TV unit"), ("TvUnit", "TV unit"), ("Suv", "SUV"), ("Wall Extractor Fan", "Wall exhaust fan"), ("WallExtractorFan", "Wall exhaust fan")
+    ];
+
+    private static string Worded(string state)
+    {
+        foreach (var (word, usual) in Usual)
+            state = System.Text.RegularExpressions.Regex.Replace(state, $@"(?-i:\b{word}\b)", usual);
+        return state;
+    }
+
     /// <summary>What a symbol is called in the list, with any size in its name in the project's own units.</summary>
     public static string Label(string name, bool imperial)
     {
-        var state = State(name);
+        var state = Worded(State(name));
         if (imperial || !InInches(name)) return state;
         return System.Text.RegularExpressions.Regex.Replace(state, @"\s*(\d+)(?:x(\d+))?\s*(in|ft)$", m =>
         {

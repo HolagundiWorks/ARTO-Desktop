@@ -280,8 +280,8 @@ public sealed class Sketch(Drawing drawing)
     /// <summary>A level line with its triangle and height, the mark at the left end.</summary>
     public void Level(double x, double y, double to, string text)
     {
-        Line(x, y, to, y, "A-LEVL");
-        Shape([new(x, y), new(x + Text * 0.6, y + Text), new(x - Text * 0.6, y + Text)], "A-LEVL");
+        Line(x, y, to, y, "A-ANNO-LEVL");
+        Shape([new(x, y), new(x + Text * 0.6, y + Text), new(x - Text * 0.6, y + Text)], "A-ANNO-LEVL");
         Word(x + Text * (1.2 + text.Length * 0.35), y + Text * 0.9, text, "A-ANNO-TEXT");
     }
 

@@ -50,8 +50,8 @@ try {
     $dpi = [EstiWorkspaceProbe]::GetDpiForWindow($handle) / 96.0
     # Choose File, then Settings, through UI Automation. Typed shortcuts would go to whichever window has the foreground.
     (Find-Control $window 'File' ListItem).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    $settings = Find-Control $window 'Settings' ListItem
-    $settings.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    $settings = Find-Control $window 'Settings' Button
+    $settings.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle()
     Invoke-Command $window 'Component gallery'
     foreach ($width in 550, 1400) {
         if (![EstiWorkspaceProbe]::MoveWindow($handle, 0, 0, [int]($width * $dpi), [int](900 * $dpi), $true)) {

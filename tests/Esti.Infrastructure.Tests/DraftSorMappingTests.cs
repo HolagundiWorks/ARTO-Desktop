@@ -33,4 +33,21 @@ public sealed class DraftSorMappingTests
         Assert.Equal(56.70m, Total(3));
         Assert.Throws<InvalidOperationException>(() => DraftSorMapping.Build(profile, [input with { Type = type with { Key = "new type" } }]));
     }
+
+    [Fact]
+    public void Rates_mapped_under_the_earlier_word_for_formwork_are_kept() =>
+        Assert.Equal(DraftSorMapping.Identify("Stair S1 shuttering", "area", "counted from the drawing", DrawingStandards.Empty),
+            DraftSorMapping.Identify("Stair S1 formwork", "area", "counted from the drawing", DrawingStandards.Empty));
+
+    [Fact]
+    public void A_synced_formwork_row_keeps_its_item_when_its_mark_is_renamed()
+    {
+        static DraftItem Item(string mark, string rate) => new("i1", "", "", mark, "area", rate, 1,
+            [new("r1", mark, false, "1", "2", "", "", "", "A · Geometry SHA-256 x · Parent y")]);
+        var merged = Esti.Application.CadPushChanges.Merge([Item("Slabs shuttering", "rate")], [Item("Slabs formwork", "")]);
+        Assert.Empty(merged.Added);
+        Assert.Empty(merged.Removed);
+        Assert.Equal("rate", Assert.Single(merged.Items).ResourceId);
+        Assert.Equal("Slabs formwork", merged.Items[0].Rows[0].Description);
+    }
 }

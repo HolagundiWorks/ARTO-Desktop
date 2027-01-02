@@ -12,13 +12,15 @@ internal sealed partial class LayerPanel : UserControl
 
     private readonly Session session;
     private readonly StackPanel rows = new();
+    private readonly Button edit;
+    private readonly DropDownButton more;
     private string shown = "";
 
     public LayerPanel(Session session, Action<string[]> command)
     {
         this.session = session;
         FontSize = TextSizes.Body;
-        var edit = new Button { Content = Icons.Label("layers", "Edit layers…"), Height = 24, Padding = new(8, 0, 8, 0), HorizontalAlignment = HorizontalAlignment.Stretch };
+        edit = new Button { Content = Icons.Label("layers", "Edit layers…"), Height = 24, Padding = new(8, 0, 8, 0), HorizontalAlignment = HorizontalAlignment.Stretch };
         AutomationProperties.SetName(edit, "Edit layers");
         edit.Click += async (_, _) =>
         {
@@ -38,7 +40,7 @@ internal sealed partial class LayerPanel : UserControl
             item.Click += (_, _) => command(words);
             actions.Items.Add(item);
         }
-        var more = new DropDownButton { Content = Icons.Label("tools", "Layer actions"), Height = 24, Padding = new(8, 0, 8, 0), Flyout = actions };
+        more = new DropDownButton { Content = Icons.Label("tools", "Layer actions"), Height = 24, Padding = new(8, 0, 8, 0), Flyout = actions };
         AutomationProperties.SetName(more, "Layer actions");
 
         var header = Line();
@@ -98,7 +100,8 @@ internal sealed partial class LayerPanel : UserControl
     {
         var drawing = session.Drawing;
         // Rows are rebuilt only when the layers change, so that a control keeps the focus while it is used.
-        var state = drawing.Tab + drawing.CurrentLayer + string.Join('|', drawing.Layers);
+        edit.Visibility = more.Visibility = session.MeasureOnly ? Visibility.Collapsed : Visibility.Visible;
+        var state = (session.MeasureOnly ? "measure|" : "") + drawing.Tab + drawing.CurrentLayer + string.Join('|', drawing.Layers);
         if (state == shown) return;
         shown = state;
         rows.Children.Clear();
@@ -122,6 +125,7 @@ internal sealed partial class LayerPanel : UserControl
             }
             AutomationProperties.SetName(pick, current ? $"{layer.Name}, current layer" : $"Make {layer.Name} current");
             ToolTipService.SetToolTip(pick, current ? $"{layer.Name} is the current layer" : $"Make {layer.Name} current");
+            pick.IsEnabled = !session.MeasureOnly;
             pick.Click += (_, _) => session.Change(d =>
             {
                 d.CurrentLayer = layer.Name;
@@ -130,9 +134,10 @@ internal sealed partial class LayerPanel : UserControl
             Place(line, pick, 0);
             // The icon shows the state, and the name says what a press does.
             var on = Flip(layer.Visible ? "eye" : "eye-off", layer.Visible ? $"Hide {layer.Name}" : $"Show {layer.Name}");
-            on.Click += (_, _) => session.Change(d => d.SetLayer(d.LayerOf(layer.Name) with { Visible = !layer.Visible }));
+            on.Click += (_, _) => session.Apply(d => d.SetLayer(d.LayerOf(layer.Name) with { Visible = !layer.Visible }));
             Place(line, on, 1);
             var locked = Flip(layer.Locked ? "lock" : "unlock", layer.Locked ? $"Unlock {layer.Name}" : $"Lock {layer.Name}");
+            locked.IsEnabled = !session.MeasureOnly;
             locked.Click += (_, _) => session.Change(d => d.SetLayer(d.LayerOf(layer.Name) with { Locked = !layer.Locked }));
             Place(line, locked, 2);
             rows.Children.Add(line);

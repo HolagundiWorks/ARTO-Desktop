@@ -208,9 +208,9 @@ public static partial class ProjectReports
             Clean(string.Join(" ", work.ParentSpecifications.Append(work.Specification))), Unit(work.Unit),
             ReportCell.Quantity(work.Quantity), ReportCell.Money(work.BaseRate), ReportCell.Money(work.Rate)
         ])).ToList();
-        return new ReportDocument($"{project.Name} · Agreement schedule",
+        return new ReportDocument($"{project.Name} · Schedule of quantities",
             $"{(agreement.IsFrozen ? "FROZEN" : "DRAFT")} · {agreement.Contractor} · {agreement.FrozenVersion ?? agreement.BaseVersion}", cover,
-            [new ReportTable("Agreement schedule", [Sl, new("Code", 8), new("Specification", 52), new("Unit", 6), new("Agreed quantity", 10, ReportAlign.Right, Qty),
+            [new ReportTable("Schedule of quantities", [Sl, new("Code", 8), new("Specification", 52), new("Unit", 6), new("Agreed quantity", 10, ReportAlign.Right, Qty),
                 new("SOR rate", 11, ReportAlign.Right, Money), new("Agreed rate", 11, ReportAlign.Right, Money)], rows)])
         {
             Logo = Logo(project.Profile.CompanyDirectoryDetails)

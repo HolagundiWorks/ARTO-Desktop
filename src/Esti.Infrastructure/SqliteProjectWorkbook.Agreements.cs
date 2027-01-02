@@ -16,7 +16,7 @@ public sealed partial class SqliteProjectWorkbook
         if (schema < 8) return [];
         return connection.Query<string>("SELECT payload FROM agreement_schedule ORDER BY contractor", transaction: transaction)
             .Select(payload => JsonSerializer.Deserialize<AgreementSchedule>(payload)
-                ?? throw new InvalidDataException("Invalid agreement schedule.")).ToArray();
+                ?? throw new InvalidDataException("Invalid schedule of quantities.")).ToArray();
     }
 
     public AgreementSchedule SaveAgreement(string path, string projectId, AgreementSchedule agreement, bool freeze, bool beginRevision = false)
@@ -37,7 +37,7 @@ public sealed partial class SqliteProjectWorkbook
         CheckAgreementProject(connection, transaction, projectId);
         var schedules = connection.Query<string>("SELECT payload FROM agreement_schedule", transaction: transaction)
             .Select(payload => JsonSerializer.Deserialize<AgreementSchedule>(payload)
-                ?? throw new InvalidDataException("Invalid agreement schedule.")).ToArray();
+                ?? throw new InvalidDataException("Invalid schedule of quantities.")).ToArray();
         var current = schedules.SingleOrDefault(item => item.Contractor.Equals(contractor, StringComparison.OrdinalIgnoreCase));
         if ((current?.Revision ?? 0) != agreement.Revision)
             throw new InvalidOperationException("This agreement changed. Reopen it before saving.");

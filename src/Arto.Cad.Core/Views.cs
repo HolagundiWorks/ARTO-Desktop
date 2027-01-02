@@ -13,13 +13,13 @@ public static class Disciplines
     ];
 
     /// <summary>Rough design sketches. What is drawn on the Concept tab stays on it, apart from the working drawings.</summary>
-    public const string SketchLayer = "SK-CONC";
-    public static bool Sketch(string layer) => layer.StartsWith("SK-", StringComparison.OrdinalIgnoreCase);
+    public const string SketchLayer = "X-SKCH";
+    public static bool Sketch(string layer) => layer.Equals(SketchLayer, StringComparison.OrdinalIgnoreCase)
+        || layer.StartsWith("SK-", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The tab whose own work a layer is; the others only read it as background. P-FIXT is plumbing's.</summary>
-    public static string Owner(string layer) => layer.Split('-')[0].ToUpperInvariant() switch
+    public static string Owner(string layer) => Sketch(layer) ? "Concept" : layer.Split('-')[0].ToUpperInvariant() switch
     {
-        "SK" => "Concept",
         "E" or "M" => "Electrical",
         "P" => "Plumbing",
         "S" => "Structural",
@@ -29,14 +29,14 @@ public static class Disciplines
 
     // What a services drawing is read against.
     private static readonly string[] Background =
-        ["0", "A-WALL", "A-DOOR", "A-GLAZ", "A-COLS", "S-COLS", "A-GRID", "A-GRID-IDEN", "A-ROOM", "A-STRS", "A-LIFT",
-            "A-ANNO-TEXT", "A-ANNO-TTLB", "A-LEVL", "X-REF"];
+        ["0", "A-WALL", "A-DOOR", "A-GLAZ", "A-COLS", "S-COLS", "A-GRID", "A-GRID-IDEN", "A-AREA-IDEN", "A-FLOR-STRS", "A-FLOR-EVTR",
+            "A-ANNO-TEXT", "A-ANNO-TTLB", "A-ANNO-LEVL", "X-REF"];
     private static readonly string[] Site =
-        ["0", "A-WALL", "A-ROOF", "A-GRID", "A-GRID-IDEN", "A-ANNO-TEXT", "A-ANNO-DIMS", "A-ANNO-TTLB", "A-LEVL", "X-REF"];
+        ["0", "A-WALL", "A-ROOF", "A-GRID", "A-GRID-IDEN", "A-ANNO-TEXT", "A-ANNO-DIMS", "A-ANNO-TTLB", "A-ANNO-LEVL", "X-REF"];
 
     // What the frame is read against.
     private static readonly string[] Frame =
-        ["0", "A-WALL", "A-COLS", "A-GRID", "A-GRID-IDEN", "A-ANNO-TEXT", "A-ANNO-DIMS", "A-ANNO-TTLB", "A-LEVL", "X-REF"];
+        ["0", "A-WALL", "A-COLS", "A-GRID", "A-GRID-IDEN", "A-ANNO-TEXT", "A-ANNO-DIMS", "A-ANNO-TTLB", "A-ANNO-LEVL", "X-REF"];
 
     public static bool Shows(string tab, string layer)
     {
@@ -46,7 +46,7 @@ public static class Disciplines
         {
             // Layers from elsewhere that are not a services or site layer are part of the working drawing.
             // With the sanitary fittings, which a working drawing is read with.
-            "Concept" => In(["0", "A-LEVL"]) || Sketch(layer),
+            "Concept" => In(["0", "A-ANNO-LEVL"]) || Sketch(layer),
             "Working" => In(["P-FIXT"]) || !Starts("E-") && !Starts("P-") && !Starts("M-") && !Starts("L-") && !Starts("C-") && !Sketch(layer),
             "Electrical" => In(Background) || Starts("E-") || Starts("M-"),
             "Plumbing" => In(Background) || Starts("P-"),
@@ -74,7 +74,7 @@ public static class Disciplines
     {
         ["Concept"] = [SketchLayer], ["Working"] = ["A-WALL", "A-DOOR", "A-GLAZ", "A-FURN", "A-ANNO-TEXT", "A-ANNO-DIMS"],
         ["Electrical"] = ["E-LITE", "E-POWR"], ["Plumbing"] = ["P-FIXT", "P-PIPE"],
-        ["Structural"] = ["S-COLS", "S-BEAM", "S-FOOT", "S-LINT", Levels.CentreLayer], ["Site"] = ["L-SITE", "C-PROP"]
+        ["Structural"] = ["S-COLS", "S-BEAM", "S-FNDN", "S-LNTL", Levels.CentreLayer], ["Site"] = ["L-SITE", "L-PLNT", "C-PROP"]
     };
 
     public static void Open(Drawing drawing, DisciplineTab tab)
@@ -103,9 +103,9 @@ public sealed record LevelEntry(string? Was, string Name, double Elevation);
 /// </summary>
 public static class Levels
 {
-    public const string Layer = "A-LEVL";
+    public const string Layer = "A-ANNO-LEVL";
     public const string Centre = "Centre-Lines";
-    public const string CentreLayer = "S-CENTRE";
+    public const string CentreLayer = "S-GRID-CNTR";
     public static bool IsCentre(string name) => Same(name, Centre);
     public static bool IsFloor(string name) => !IsCentre(name) && !IsView(name);
 

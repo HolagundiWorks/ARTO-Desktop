@@ -18,8 +18,8 @@ internal sealed class MainWindow : Window
     private readonly ListView list = new();
     private readonly TextBox search = new() { PlaceholderText = "Search", Width = 260 };
     private readonly TextBlock heading = new();
-    private readonly Button add = new() { Content = "New", MinHeight = 28 };
-    private readonly StackPanel form = new() { Spacing = 8, Padding = new(24, 12, 24, 16), Width = 560, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button add = new() { Content = "New", MinHeight = 24 };
+    private readonly StackPanel form = new() { Spacing = 8, Padding = new(16, 8, 16, 12), Width = 560, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap, Margin = new(16, 4, 16, 6) };
     private readonly ScrollViewer editor;
     private readonly Grid records = new();
@@ -30,7 +30,7 @@ internal sealed class MainWindow : Window
     private const string Home = "Dashboard";
     private const string Billing = "Billing";
     private static readonly CultureInfo India = CultureInfo.GetCultureInfo("en-IN");
-    private readonly StackPanel board = new() { Spacing = 8, Padding = new(16, 0, 16, 16) };
+    private readonly StackPanel board = new() { Spacing = 8, Padding = new(12, 0, 12, 12) };
     private readonly ScrollViewer dashboard = new();
 
     public MainWindow()
@@ -50,14 +50,14 @@ internal sealed class MainWindow : Window
     private static TextBlock Text(string text, bool caption = false, bool title = false) => new()
     {
         Text = text, TextWrapping = TextWrapping.Wrap, FontFamily = (FontFamily)Resource("EstiFont"),
-        FontSize = title ? 20 : caption ? 12 : 13,
+        FontSize = title ? 16 : caption ? 11 : 12,
         FontWeight = title ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
         Foreground = (Brush)Resource(caption ? "EstiTextSecondary" : "EstiText")
     };
 
     private Button Command(string text, Action act)
     {
-        var button = new Button { Content = text, MinHeight = 28 };
+        var button = new Button { Content = text, MinHeight = 24 };
         button.Click += (_, _) => Try(act);
         return button;
     }
@@ -70,7 +70,7 @@ internal sealed class MainWindow : Window
             act();
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or IOException
-            or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException or System.ComponentModel.Win32Exception)
+            or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException or System.ComponentModel.Win32Exception)
         {
             status.Text = error.Message;
         }
@@ -96,12 +96,12 @@ internal sealed class MainWindow : Window
         Grid.SetRowSpan(nav, 3);
         root.Children.Add(nav);
 
-        var header = new Grid { Padding = new(16, 10, 16, 10), ColumnSpacing = 8 };
+        var header = new Grid { Padding = new(12, 6, 12, 6), ColumnSpacing = 8 };
         header.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         heading.FontFamily = (FontFamily)Resource("EstiFont");
-        heading.FontSize = 20;
+        heading.FontSize = 16;
         heading.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         heading.Foreground = (Brush)Resource("EstiText");
         add.Style = (Style)Resource("AccentButtonStyle");
@@ -154,7 +154,7 @@ internal sealed class MainWindow : Window
             nav.SelectedIndex = 0;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
-            or Microsoft.Data.Sqlite.SqliteException)
+            or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
         {
             status.Text = error.Message;
         }
@@ -234,7 +234,7 @@ internal sealed class MainWindow : Window
 
     private static FrameworkElement Row(string first, string second, OfficeKind of, OfficeRecord record)
     {
-        var row = new StackPanel { Padding = new(0, 4, 0, 4), Tag = (of, record) };
+        var row = new StackPanel { Padding = new(0, 2, 0, 2), Tag = (of, record) };
         row.Children.Add(Text(first));
         if (second.Length > 0) row.Children.Add(Text(second, caption: true));
         AutomationProperties.SetName(row, first);
@@ -294,23 +294,32 @@ internal sealed class MainWindow : Window
         }
         var company = Path.GetDirectoryName(store.Folder)!;
         var firm = store.CompanyProfile();
-        CompanyBooks.Start(CompanyBooks.Folder(company), practice =>
+        void Details(Practice practice)
         {
-            practice.Name = firm?["name"] ?? "";
-            practice.Address = firm?["address"] ?? "";
-            practice.Phone = firm?["phone"] ?? "";
-            practice.Email = firm?["email"] ?? "";
-            practice.Pan = firm?["pan"] ?? "";
-            practice.Gstin = firm?["gstin"] ?? "";
-            // A GSTIN starts with the number of the state it was given in.
-            if (practice.Gstin.Length >= 2 && int.TryParse(practice.Gstin[..2], out _)) practice.StateCode = practice.Gstin[..2];
-        });
+            practice.Name = firm["name"];
+            practice.Address = firm["address"];
+            practice.Phone = firm["phone"];
+            practice.Email = firm["email"];
+            practice.Pan = firm["pan"];
+            practice.Gstin = firm["gstin"];
+            practice.StateCode = State(firm["gstin"], practice.StateCode);
+        }
+        CompanyBooks.Start(CompanyBooks.Folder(company), Details);
+        CompanyBooks.Fill(CompanyBooks.Folder(company), Details, store.Clients().Select(c =>
+        {
+            var client = new Client { Name = c.Name, ContactPerson = c.Contact, Address = c.Address, Phone = c.Phone, Email = c.Email, Pan = c.Pan, Gstin = c.Gstin };
+            client.StateCode = State(c.Gstin, client.StateCode);
+            return client;
+        }));
         var start = new ProcessStartInfo(program) { UseShellExecute = false };
         start.ArgumentList.Add("--company");
         start.ArgumentList.Add(company);
         using var started = Process.Start(start);
         status.Text = "Billing is opening.";
     }
+
+    // A GSTIN starts with the number of the state it was given in.
+    private static string State(string gstin, string usual) => gstin.Length >= 2 && int.TryParse(gstin[..2], out _) ? gstin[..2] : usual;
 
     private void Board()
     {
@@ -323,7 +332,7 @@ internal sealed class MainWindow : Window
         var dueSoon = notices.Where(n => n.Kind == OfficeStore.Filings.Name).ToList();
         var unbilled = items.Sum(b => decimal.TryParse(b["amount"], NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : 0);
 
-        var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         Card("Filings due soon", dueSoon.Count.ToString(India), $"{dueSoon.Count(n => n.Due < today)} overdue", OfficeStore.Filings);
         Card("To bill", Rupees(unbilled.ToString(CultureInfo.InvariantCulture)), $"{items.Count} item(s)", OfficeStore.Billables);
         Card("Active contracts", store.All(OfficeStore.Contracts).Count(c => c["status"] == "Active").ToString(India),
@@ -356,7 +365,7 @@ internal sealed class MainWindow : Window
             inside.Children.Add(Text(label, caption: true));
             inside.Children.Add(Text(figure, title: true));
             inside.Children.Add(Text(note, caption: true));
-            var card = new Button { Content = inside, Padding = new(12), HorizontalContentAlignment = HorizontalAlignment.Left };
+            var card = new Button { Content = inside, Padding = new(8), HorizontalContentAlignment = HorizontalAlignment.Left };
             AutomationProperties.SetName(card, label);
             card.Click += (_, _) => nav.SelectedItem = of.Title;
             cards.Children.Add(card);
@@ -390,6 +399,8 @@ internal sealed class MainWindow : Window
         if (store is null) return;
         form.Children.Clear();
         if (record?.Number.Length > 0) form.Children.Add(Text(record.Number, title: true));
+        if (of == OfficeStore.Company) form.Children.Add(Text("The same details as ARTO's Company profile. A change here is a change there.", caption: true));
+        if (of == OfficeStore.Parties) form.Children.Add(Text("Clients and contractors are the ones listed in ARTO. The others are kept here.", caption: true));
         var read = new Dictionary<string, Func<string>>();
         foreach (var field in of.Fields)
         {
@@ -402,9 +413,10 @@ internal sealed class MainWindow : Window
                 read[field.Key] = () => choice.SelectedItem as string ?? "";
                 form.Children.Add(choice);
             }
-            else if (field.Kind == OfficeFieldKind.Party)
+            else if (field.Kind is OfficeFieldKind.Party or OfficeFieldKind.Project)
             {
-                var names = store.All(OfficeStore.Parties).Select(p => p["name"]).Order(StringComparer.OrdinalIgnoreCase).ToList();
+                var names = field.Kind == OfficeFieldKind.Project ? store.Projects()
+                    : store.All(OfficeStore.Parties).Select(p => p["name"]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 // A name not on the list may be typed: a letter can come from anyone.
                 var party = new AutoSuggestBox { Header = label, Text = value, ItemsSource = names };
                 party.TextChanged += (_, args) =>
@@ -419,9 +431,11 @@ internal sealed class MainWindow : Window
             {
                 var box = new TextBox
                 {
+                    // Before the text: a text box that takes one line drops the others as they are set.
+                    AcceptsReturn = field.Kind == OfficeFieldKind.Long,
                     Header = label, Text = field.Kind == OfficeFieldKind.Date ? Said(value) : value, IsSpellCheckEnabled = field.Kind == OfficeFieldKind.Long,
-                    AcceptsReturn = field.Kind == OfficeFieldKind.Long, TextWrapping = field.Kind == OfficeFieldKind.Long ? TextWrapping.Wrap : TextWrapping.NoWrap,
-                    MinHeight = field.Kind == OfficeFieldKind.Long ? 72 : 28,
+                    TextWrapping = field.Kind == OfficeFieldKind.Long ? TextWrapping.Wrap : TextWrapping.NoWrap,
+                    MinHeight = field.Kind == OfficeFieldKind.Long ? 56 : 24,
                     PlaceholderText = field.Kind == OfficeFieldKind.Date ? "dd-mm-yyyy" : ""
                 };
                 if (field.Key == "date" && record is null) box.Text = DateTime.Today.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);

@@ -89,7 +89,7 @@ public sealed partial class ProjectWindow
             return Task.CompletedTask;
         })));
         var form = new StackPanel { Spacing = 8 };
-        page.Children.Add(new Expander { Header = "Publish additional work", Content = form });
+        page.Children.Add(new Expander { Header = "Publish extra work", Content = form });
         var specification = AddText(form, "Work specification", "");
         var unit = AddText(form, "Billing unit", "");
         var category = AddText(form, "Work category", "Additional works");
@@ -222,7 +222,7 @@ public sealed partial class ProjectWindow
             {
                 if (list.SelectedItem is not WorkDefinition item) throw new ArgumentException($"Select a branded {itemType}.");
                 workbook.PinResource(projectPath, project.Id, item);
-                ReportStatus(work ? "Branded work pinned for estimates." : "Material pinned for rate analysis.");
+                ReportStatus(work ? "Branded work pinned for estimates." : "Material pinned for analysis of rates.");
                 return Task.CompletedTask;
             }));
         var form = new StackPanel { Spacing = 8 };

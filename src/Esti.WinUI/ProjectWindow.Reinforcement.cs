@@ -24,7 +24,7 @@ public sealed partial class ProjectWindow
             try
             {
                 var concrete = MeasuredElementQuantities.Calculate(element, owner.Details.Profile.BuildingSetup, owner.Details.Profile.ElementSetup);
-                page.Children.Add(Label($"Preliminary steel allowance: {concrete.Net * allowance.KilogramsPerCubicMetre} kg · " +
+                page.Children.Add(Label($"Preliminary reinforcement allowance: {concrete.Net * allowance.KilogramsPerCubicMetre} kg · " +
                     $"{allowance.KilogramsPerCubicMetre} kg/m³ · {allowance.Source}"));
             }
             catch (Exception error) when (error is ArgumentException or ArithmeticException) { page.Children.Add(Label(error.Message)); }
@@ -56,7 +56,7 @@ public sealed partial class ProjectWindow
         if (quantities.Count > 0)
         {
             list.SelectedIndex = 0;
-            page.Children.Add(Actions(Action("Steel cuts and wastage", () =>
+            page.Children.Add(Actions(Action("Bar cutting and wastage", () =>
             {
                 if (list.SelectedItem is BarQuantityRow row) ShowSteelComparison(element, quantities, row.Quantity);
                 return Task.CompletedTask;
@@ -90,7 +90,7 @@ public sealed partial class ProjectWindow
                 page.Children.Add(Action("Import BBS…", () => ImportReinforcement(element)));
             }
             if (element.Reinforcement is null)
-                page.Children.Add(Action("Preliminary steel allowance", () => { EditSteelAllowance(element); return Task.CompletedTask; }));
+                page.Children.Add(Action("Preliminary reinforcement allowance", () => { EditSteelAllowance(element); return Task.CompletedTask; }));
         }
         page.Children.Add(Action("IS detailing rules", () => { ShowIsDetailing(element); return Task.CompletedTask; }));
         page.Children.Add(Action("Back", () => { ShowMeasuredElements(); return Task.CompletedTask; }));
@@ -332,7 +332,7 @@ public sealed partial class ProjectWindow
     private void EditSteelAllowance(MeasuredElement element)
     {
         if (readOnly || project is not { } owner || projectPath is not { } path || element.Reinforcement is not null) return;
-        var page = Show("measured-elements", "Preliminary steel allowance", MeasuredElementBreadcrumbs());
+        var page = Show("measured-elements", "Preliminary reinforcement allowance", MeasuredElementBreadcrumbs());
         page.Children.Add(Label("Use a documented project allowance for early planning. The result stays in the measured element review."));
         var rate = AddText(page, "Allowance (kg/m³)", element.SteelAllowance?.KilogramsPerCubicMetre.ToString(CultureInfo.CurrentCulture) ?? "");
         var source = AddText(page, "Allowance source", element.SteelAllowance?.Source ?? "");

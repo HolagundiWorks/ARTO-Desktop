@@ -64,9 +64,9 @@ public sealed class DrawingSetTests : IDisposable
         Split(path);
         var centre = Read("House-Structural-Centre-Lines.dxf");
         Assert.Equal(Levels.Centre, centre.CurrentLevel);
-        Assert.Contains(centre.Entities, e => e.Layer == "S-FOOT");
+        Assert.Contains(centre.Entities, e => e.Layer == "S-FNDN");
         var plan = Read("House-Architecture-Ground.dxf");
-        Assert.DoesNotContain(plan.Entities, e => e.Layer == "S-FOOT");
+        Assert.DoesNotContain(plan.Entities, e => e.Layer == "S-FNDN");
         var file = DrawingSet.CreateView(folder, plan, true, new(-1000, 2000), new(7000, 2000), new(3000, 3000));
         Run(plan, "LEVEL Height First 3400");
         Dxf.Save(plan, Path.Combine(folder, "House-Architecture-Ground.dxf"));

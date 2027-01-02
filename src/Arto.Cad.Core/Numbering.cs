@@ -109,7 +109,7 @@ public static partial class Commands
             }
         }
         if (!s.Scripting) s.Numbering = how;
-        var layer = EnsureLayer(s, "A-ANNO-TAG", 7);
+        var layer = EnsureLayer(s, "A-ANNO-IDEN", 7);
         var height = drawing.TextHeight;
         TextEntity Mark(Pt middle, string words) => new(middle - new Pt(0, height / 2), height, 0, words, 1) { Layer = layer };
         if (chosen.Count == 0)

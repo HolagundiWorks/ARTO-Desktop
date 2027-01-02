@@ -19,9 +19,9 @@ public static class Electrical
     public static readonly IReadOnlyList<Kind> Kinds =
     [
         new("SB", "Switchboard", false, 0), new("LP", "Light point", false, 15), new("FP", "Fan point", false, 60), new("EF", "Exhaust fan", false, 40),
-        new("SW1", "One way switch", false, 0), new("SW2", "Two way switch", false, 0), new("CB", "Calling bell", false, 10),
-        new("P5", "5 amp socket", true, 100), new("P15", "15 amp socket", true, 1000), new("AC", "Air conditioner", true, 1500), new("WP", "Water purifier", true, 50),
-        new("GY", "Geyser", true, 2000), new("FR", "Fridge", true, 300), new("OV", "Oven", true, 1500), new("WF", "WiFi router", true, 20),
+        new("SW1", "One-way switch", false, 0), new("SW2", "Two-way switch", false, 0), new("CB", "Calling bell", false, 10),
+        new("P5", "6 A socket outlet", true, 100), new("P15", "16 A socket outlet", true, 1000), new("AC", "Air conditioner", true, 1500), new("WP", "Water purifier", true, 50),
+        new("GY", "Water heater (geyser)", true, 2000), new("FR", "Refrigerator", true, 300), new("OV", "Oven", true, 1500), new("WF", "WiFi router", true, 20),
         new("TV", "TV", true, 150), new("INV", "Inverter", true, 0)
     ];
 

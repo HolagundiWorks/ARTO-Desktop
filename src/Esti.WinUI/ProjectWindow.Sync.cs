@@ -31,7 +31,7 @@ public sealed partial class ProjectWindow
         var result = workbook.SyncProject(path, owner);
         project = result.Project;
         inStep = (link.File, DrawingDatabase.Revision(link.File), project.Id, project.Version);
-        if (result.Changes.Count > 0) ReportStatus("Synced with ARTO Draft. " + string.Join(". ", result.Changes) + ".");
+        if (result.Changes.Count > 0) ReportStatus("Synced with the drawing. " + string.Join(". ", result.Changes) + ".");
         return result.Project.Version != owner.Version;
     }
 
@@ -53,13 +53,13 @@ public sealed partial class ProjectWindow
             or ArgumentException or InvalidOperationException)
         {
             App.Log.Error("project sync", error);
-            ReportStatus($"Could not sync with ARTO Draft. {error.Message}");
+            ReportStatus($"Could not sync with the drawing. {error.Message}");
         }
     }
 
     private StackPanel SyncSection()
     {
-        var section = WorkspaceSection("Live sync with ARTO Draft");
+        var section = WorkspaceSection("Live sync with the drawing");
         var link = SyncLink;
         void Save(ProjectSync? value)
         {
@@ -84,7 +84,7 @@ public sealed partial class ProjectWindow
         }
         if (link is null)
         {
-            section.Children.Add(Label("In ARTO Draft, save the drawing and run SYNC. Then link the .artodb file it makes beside the drawing."));
+            section.Children.Add(Label("In Drafting, save the drawing and run SYNC. Then link the .artodb file it makes beside the drawing."));
             if (!readOnly) section.Children.Add(Actions(Action("Link drawing database…", Link)));
             return section;
         }

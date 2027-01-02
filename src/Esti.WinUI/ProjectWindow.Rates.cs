@@ -47,13 +47,13 @@ public sealed partial class ProjectWindow
         var chapters = ReadRateChapters(out var catalogueError);
         if (chapters is null)
         {
-            var unavailable = Show("rate-card-unavailable", "PWD rate card");
+            var unavailable = Show("rate-card-unavailable", "PWD schedule of rates");
             unavailable.Children.Add(Label(catalogueError));
             ReportStatus(catalogueError);
             return;
         }
         loadingRates = true;
-        var page = Show("rates", "PWD rate card");
+        var page = Show("rates", "PWD schedule of rates");
         rateHeading = Label("");
         page.Children.Add(rateHeading);
         rateExport = Action("Export rates to CSV…", async () =>
@@ -206,7 +206,7 @@ public sealed partial class ProjectWindow
 
     private void ShowRateCreator(string basis)
     {
-        var page = Show("rate-creator", "Rate creator wizard", [new("PWD rate card", () => ShowRateCard(basis))]);
+        var page = Show("rate-creator", "Rate creator wizard", [new("PWD schedule of rates", () => ShowRateCard(basis))]);
         page.Children.Add(Label($"Base version · {basis}. Edit the rate columns and preserve all CSV records and headers."));
         var name = AddText(page, "New main version (e.g. 2026-Q2)", "");
         string? edited = null;

@@ -10,8 +10,8 @@ namespace Esti.WinUI;
 internal sealed class CarbonDesktop : INotifyPropertyChanged
 {
     public const double CommandGap = 8;
-    /// <summary>Buttons, inputs and table rows. The size.button token.</summary>
-    public const double CommandHeight = 28;
+    /// <summary>Buttons, inputs and table rows. The size.desktop.button token.</summary>
+    public const double CommandHeight = 24;
     public const double CompactControlHeight = 24;
     public static readonly Thickness CellPadding = new(WorkspaceSpacing.Related, WorkspaceSpacing.Micro,
         WorkspaceSpacing.Related, WorkspaceSpacing.Micro);

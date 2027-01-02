@@ -23,10 +23,10 @@ public static class WorkBreakdown
         [
             Main("Earthwork", new("Excavation for foundations", "excavation"), new("Backfilling with excavated earth", "excavation"), new("Anti-termite treatment", "area")),
             Main("Concrete", new("Plain cement concrete bed", "slab"), new("RCC footings", "excavation"), new("RCC columns", "column"), new("RCC beams", "beam"), new("RCC slabs", "slab")),
-            Main("Reinforcement and shuttering", new("Reinforcement steel", "steel"), new("Shuttering to concrete", "area")),
+            Main("Reinforcement and formwork", new("Reinforcement steel", "steel"), new("Formwork to concrete", "area")),
             Main("Masonry", new("Block or brick masonry in walls", "masonry"), new("Partition masonry", "wall")),
             Main("Plastering and waterproofing", Wall("Internal plaster"), Wall("External plaster"), Floor("Waterproofing to toilets and terrace"))
-        ], "excavat", "concrete", "rcc", "pcc", "masonry", "brick", "block", "reinforcement", "steel", "shutter", "centering", "plaster", "waterproof", "earth", "footing"),
+        ], "excavat", "concrete", "rcc", "pcc", "masonry", "brick", "block", "reinforcement", "steel", "shutter", "formwork", "centering", "plaster", "waterproof", "earth", "footing"),
         new("Flooring and cladding", EstimateType.Detailed,
         [
             Main("Tiles", Floor("Vitrified or ceramic floor tiles", "INT-ST-01"), Floor("Large format tiles", "INT-ST-02"), Wall("Dado tiles"), Run("Skirting", "INT-ST-07"), Floor("Grouting", "INT-ST-09")),

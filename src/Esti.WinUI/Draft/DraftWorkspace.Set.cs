@@ -69,6 +69,12 @@ internal sealed partial class DraftWorkspace
             {
                 var copy = words[0] == "Copy";
                 var (kind, floor) = (words[copy ? 1 : 0], words[copy ? 2 : 1]);
+                if (session.MeasureOnly && !DrawingSet.Exists(folder, session.Drawing, kind, floor))
+                {
+                    session.Say($"There is no {kind.ToLowerInvariant()} drawing of {floor} yet. Switch to Drafting to make it.");
+                    Refresh();
+                    return;
+                }
                 var copied = copy ? session.Drawing.Entities.Where(e => e.Level == session.Drawing.CurrentLevel
                     && e.Layer != References.Layer && e.Layer != Levels.Layer).ToList() : [];
                 var blocks = session.Drawing.Blocks.ToList();

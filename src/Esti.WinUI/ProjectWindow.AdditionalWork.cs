@@ -34,7 +34,7 @@ public sealed partial class ProjectWindow
     private void ShowAdditionalWork()
     {
         if (project is null || projectPath is null) return;
-        var page = Show("additional-work", "Additional work", ProjectBreadcrumbs());
+        var page = Show("additional-work", "Deviations and extra items", ProjectBreadcrumbs());
         page.Children.Add(Label(IsBuilder
             ? "Raise work outside your agreement, or an omission, and send it to the engineer's office. Only approved work can be billed."
             : "Check the contractor's requests, record the client's decision and send it back. Only approved work can be billed."));
@@ -45,11 +45,11 @@ public sealed partial class ProjectWindow
                 Action(IsBuilder ? "Import decision…" : "Import request…", ImportAdditionalWork)));
         if (entries.Length == 0)
         {
-            page.Children.Add(EmptyState("documentation", "No additional work yet."));
+            page.Children.Add(EmptyState("documentation", "No deviations or extra items yet."));
             return;
         }
         var list = new ListView { ItemsSource = entries, MaxHeight = 420, SelectedIndex = 0 };
-        AutomationProperties.SetName(list, "Additional work requests");
+        AutomationProperties.SetName(list, "Deviation and extra item requests");
         AsTable(list, Column<AdditionalWork>("Number", 1, item => item.Reference), Column<AdditionalWork>("Date", 1.2, item => item.Date),
             Column<AdditionalWork>("Contractor", 2, item => item.Contractor), Column<AdditionalWork>("Subject", 3, item => item.Subject),
             Column<AdditionalWork>("Status", 1.2, item => item.Status.ToString()),
@@ -69,7 +69,7 @@ public sealed partial class ProjectWindow
         var file = AdditionalWorkFiles.Read(input, project!.Details.Number, out var signer);
         var held = AdditionalWorks.FirstOrDefault(item => item.Id == file.Id);
         var received = AdditionalWork.Receive(held, file, IsBuilder);
-        if (await AcceptSigner(signer, "additional work file") is not { } source) return;
+        if (await AcceptSigner(signer, "deviation and extra item file") is not { } source) return;
         received = received with { FileSource = source };
         StoreAdditionalWork(received);
         EditAdditionalWork(received);
@@ -79,7 +79,7 @@ public sealed partial class ProjectWindow
     private async Task ExportAdditionalWork(AdditionalWork work)
     {
         var code = project!.Details.Number;
-        var output = await PickSave(AdditionalWorkFiles.Extension, "ARTO additional work",
+        var output = await PickSave(AdditionalWorkFiles.Extension, "ARTO deviations and extra items",
             Coded($"{work.Reference} {work.Status}"));
         if (output is null) return;
         AdditionalWorkFiles.Write(output, code, work, SigningKey());
@@ -91,13 +91,13 @@ public sealed partial class ProjectWindow
         if (project is null || projectPath is null) return;
         var contractors = AgreedContractors();
         if (existing is null && contractors.Length == 0)
-            throw new InvalidOperationException("Freeze the contractor's agreement first: additional work is measured against it.");
+            throw new InvalidOperationException("Freeze the contractor's agreement first: deviations and extra items are measured against it.");
         var status = existing?.Status ?? AdditionalWorkStatus.Draft;
         var drafting = status == AdditionalWorkStatus.Draft && !readOnly;
         var checking = !IsBuilder && !readOnly && status is AdditionalWorkStatus.Submitted or AdditionalWorkStatus.Checked;
         var deciding = !IsBuilder && !readOnly && status == AdditionalWorkStatus.Checked;
-        var title = existing is null ? "New additional work" : $"{existing.Reference} · {existing.Status}";
-        var page = Show("additional-work-edit", title, [.. ProjectBreadcrumbs(), new("Additional work", ShowAdditionalWork)]);
+        var title = existing is null ? "New deviation or extra item" : $"{existing.Reference} · {existing.Status}";
+        var page = Show("additional-work-edit", title, [.. ProjectBreadcrumbs(), new("Deviations and extra items", ShowAdditionalWork)]);
 
         if (existing?.FileSource is { Length: > 0 } arrived) page.Children.Add(Label($"Imported file: {arrived}"));
         var main = WorkspaceSection("Request");
@@ -119,7 +119,7 @@ public sealed partial class ProjectWindow
         var dirty = false;
         var section = WorkspaceSection("Items");
         var list = new ListView { MaxHeight = 260 };
-        AutomationProperties.SetName(list, "Additional work items");
+        AutomationProperties.SetName(list, "Deviations and extra items");
         AsTable(list, Column<AdditionalWorkLine>("Code", 1, line => line.Code),
             Column<AdditionalWorkLine>("Description", 3, line => line.Specification), Column<AdditionalWorkLine>("Unit", 1, line => line.Unit),
             Column<AdditionalWorkLine>("Asked", 1, line => MeasurementBook.Money(line.Quantity), true),

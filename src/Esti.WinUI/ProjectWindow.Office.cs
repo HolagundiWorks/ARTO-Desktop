@@ -208,7 +208,8 @@ public sealed partial class ProjectWindow
                 if (field.Input == FieldInput.Upper) box.CharacterCasing = CharacterCasing.Upper;
                 if (field.Input == FieldInput.Multiline) { box.AcceptsReturn = true; box.TextWrapping = TextWrapping.Wrap; box.MinHeight = 64; }
                 nameBox ??= box;
-                readers.Add(item => field.Set(item, box.Text.Trim()));
+                // A text box breaks lines with a return alone.
+                readers.Add(item => field.Set(item, box.Text.Trim().Replace("\r\n", "\n").Replace('\r', '\n')));
             }
         }
         AutomationProperties.SetIsRequiredForForm(nameBox!, true);

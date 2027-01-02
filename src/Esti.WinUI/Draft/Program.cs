@@ -48,14 +48,14 @@ public static class Program
             try { await pipe.ConnectAsync(1500); }
             catch (TimeoutException)
             {
-                await Console.Error.WriteLineAsync("Open the project in ARTO and choose Draft before using the drawing tools.");
+                await Console.Error.WriteLineAsync("Open the project in ARTO and choose Drafting before using the drawing tools.");
                 return 1;
             }
         }
         catch (Exception exception) when (exception is TimeoutException or IOException or UnauthorizedAccessException
             or System.ComponentModel.Win32Exception)
         {
-            await Console.Error.WriteLineAsync("ARTO Draft could not be reached. Open it and try again.");
+            await Console.Error.WriteLineAsync("ARTO could not be reached. Open it and try again.");
             return 1;
         }
         using var reader = new StreamReader(pipe, utf8, false, 4096, leaveOpen: true);

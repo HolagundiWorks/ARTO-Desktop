@@ -111,7 +111,7 @@ public sealed partial class ProjectWindow
         if (!readOnly && entry?.Status == "Won" && bid is not null)
         {
             var next = WorkspaceSection("Start the work");
-            next.Children.Add(Label("Your bid rates become a draft agreement schedule for you to check and freeze."));
+            next.Children.Add(Label("Your bid rates become a draft schedule of quantities for you to check and freeze."));
             next.Children.Add(Actions(Action("Set up agreement", () => { Award(tender, bid); return Task.CompletedTask; }, true)));
             page.Children.Add(next);
         }

@@ -122,8 +122,8 @@ public static class EstimatePricing
         Quote QuoteItem(DraftItem item)
         {
             if (quotes.TryGetValue(item.Id, out var known)) return known;
-            if (active.Count >= 64) throw new ArgumentException("Rate analysis exceeds 64 levels.");
-            if (!active.Add(item.Id)) throw new ArgumentException("Circular rate analysis.");
+            if (active.Count >= 64) throw new ArgumentException("Analysis of rates exceeds 64 levels.");
+            if (!active.Add(item.Id)) throw new ArgumentException("Circular analysis of rates.");
             try
             {
                 var unit = MeasurementTemplate.Find(item.Template).Unit;

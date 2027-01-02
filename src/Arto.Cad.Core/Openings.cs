@@ -16,6 +16,18 @@ public static partial class Openings
         : block.StartsWith("WINDOW_", StringComparison.Ordinal) && block.EndsWith("_VENTILATOR", StringComparison.Ordinal) ? "V"
         : block.StartsWith("WINDOW_", StringComparison.Ordinal) || block.StartsWith("WIND-", StringComparison.Ordinal) ? "W" : null;
 
+    /// <summary>
+    /// A hinged timber door by IS 4021, clause 6.3: its width in modules of 100 mm, DS or DT for one or two shutters, and its
+    /// height in modules, such as 9 DS 21. Empty where the standard has no such size or kind.
+    /// </summary>
+    public static string Designation(string kind, double width, double height)
+    {
+        var shutters = kind switch { "Swing" => "DS", "Double" => "DT", _ => "" };
+        static bool Modular(double size) => size > 0 && Math.Abs(size / 100 - Math.Round(size / 100)) < 0.001;
+        return shutters.Length > 0 && Modular(width) && Modular(height)
+            ? string.Create(CultureInfo.InvariantCulture, $"{Math.Round(width / 100)} {shutters} {Math.Round(height / 100)}") : "";
+    }
+
     /// <summary>The floor's short name: GF, FF, SF, and so on.</summary>
     public static string Floor(string level)
     {

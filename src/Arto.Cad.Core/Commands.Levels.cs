@@ -7,7 +7,8 @@ public static partial class Commands
     private static IEnumerable<Prompt> Level(Session s)
     {
         var drawing = s.Drawing;
-        var action = new Prompt(Ask.Word, "Level option", "New", "Set", "Copy", "Trace", "Elevation", "Height", "Centre", "Delete", "?");
+        var action = new Prompt(Ask.Word, "Level option", s.MeasureOnly ? ["Set", "Trace", "Centre", "?"]
+            : ["New", "Set", "Copy", "Trace", "Elevation", "Height", "Centre", "Delete", "?"]);
         yield return action;
         if (action.Entered) yield break;
         if (action.Keyword == "?")
@@ -155,6 +156,8 @@ public static partial class Commands
             s.Request("DRAWING", $"{DrawingSet.Structural} {Levels.Centre}");
             return;
         }
+        if (s.MeasureOnly && !drawing.Levels.Any(l => Levels.IsCentre(l.Name)))
+            throw new InvalidOperationException("This drawing has no centre lines yet. Switch to Drafting to draw them.");
         if (!drawing.Levels.Any(l => Levels.IsFloor(l.Name))) Levels.Add(drawing, DrawingSet.FirstFloor, 0);
         if (!drawing.Levels.Any(l => Levels.IsCentre(l.Name))) Levels.Add(drawing, Levels.Centre, 0);
         drawing.CurrentLevel = Levels.Centre;
@@ -177,15 +180,15 @@ public static partial class Commands
         yield return depth;
         if (depth.Entered) yield break;
         if (width.Value <= 0 || depth.Value <= 0) throw new InvalidOperationException("Footing dimensions must be positive.");
-        PolyEntity Outline(Pt centre) => Placing.Rectangle(centre, new(1, 0), width.Value, depth.Value) with { Layer = "S-FOOT" };
+        PolyEntity Outline(Pt centre) => Placing.Rectangle(centre, new(1, 0), width.Value, depth.Value) with { Layer = "S-FNDN" };
         while (true)
         {
             var centre = new Prompt(Ask.Point, "Pick footing centre, or Enter to finish") { Preview = p => [Outline(p)] };
             yield return centre;
             if (centre.Entered) yield break;
-            var layer = EnsureLayer(s, "S-FOOT", 30);
+            var layer = EnsureLayer(s, "S-FNDN", 30);
             if (s.Drawing.LayerOf(layer) is not { Visible: true, Locked: false })
-                throw new InvalidOperationException("Show and unlock S-FOOT before placing footings.");
+                throw new InvalidOperationException("Show and unlock S-FNDN before placing footings.");
             s.Drawing.Add(Outline(centre.Point) with { Layer = layer });
         }
     }

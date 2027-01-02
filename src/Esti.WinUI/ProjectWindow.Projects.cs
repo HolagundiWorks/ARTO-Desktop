@@ -87,8 +87,10 @@ public sealed partial class ProjectWindow
     {
         if (editor is null) return;
         editor.Close();
-        DrawingHost.Children.Clear();
+        Detach(editor);
         (editor, editorFolder) = (null, null);
+        // The window is not left at an empty drawing.
+        ShowMode(false);
     }
 
     /// <summary>Puts the drawing workspace away before another project takes the window.</summary>
@@ -96,7 +98,7 @@ public sealed partial class ProjectWindow
     {
         if (editor is null) return;
         if (editor.Dirty)
-            throw new InvalidOperationException("The drawing has changes that are not saved. Open Draft and save it first.");
+            throw new InvalidOperationException("The drawing has changes that are not saved. Switch to Drafting and save it first.");
         CloseDraft();
     }
 

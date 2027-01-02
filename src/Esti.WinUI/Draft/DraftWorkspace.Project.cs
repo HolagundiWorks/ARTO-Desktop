@@ -1,18 +1,30 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media.Imaging;
-using Windows.Storage.Pickers;
 
 namespace Arto.Cad;
 
 internal sealed partial class DraftWorkspace
 {
-    private static readonly string LogoFile = Path.Combine(AgentSettings.Folder, "logo.png");
+    // Chosen for this PC before the company profile's logo was used; still shown until that has one.
+    private static readonly string EarlierLogo = Path.Combine(AgentSettings.Folder, "logo.png");
+
+    private byte[]? Logo()
+    {
+        try
+        {
+            return companyLogo() is { } logo ? Cad.Project.Logo(logo) : File.Exists(EarlierLogo) ? File.ReadAllBytes(EarlierLogo) : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or FormatException)
+        {
+            session.Say($"The company logo could not be read. {exception.Message}");
+            return null;
+        }
+    }
 
     /// <summary>
-    /// The window for the details that go on the title plate, a step each for the project, the drawing and the firm.
-    /// Details already entered open read only, with Edit to change them.
+    /// The window for the details that go on the title plate. Those of the project, client and company are the project's,
+    /// shown here and changed in Estimation; the drawing's own, and its levels, are changed here.
     /// </summary>
     private async void ProjectDetails(string start)
     {
@@ -20,10 +32,9 @@ internal sealed partial class DraftWorkspace
         dialog = true;
         try
         {
-            // The firm's details fill in by themselves, so they alone do not make the window read only.
             // Opened from the level tabs, it is to name or add levels.
             var editing = start == "Levels" || session.Drawing.Levels.Count == 0
-                && !Project.Fields.Any(f => f.Group != "Firm" && Project.Get(session.Drawing, f.Key).Length > 0);
+                && !Project.Fields.Any(f => f.Group == "Drawing" && Project.Get(session.Drawing, f.Key).Length > 0);
             var boxes = new List<(TextBox Box, ProjectField Field)>();
             // Metric or imperial is chosen once: after that, or once something is drawn, the switch is fixed.
             var locked = Cad.Project.SystemLocked(session.Drawing);
@@ -34,14 +45,30 @@ internal sealed partial class DraftWorkspace
             };
             AutomationProperties.SetName(system, "Imperial units");
             var steps = new List<(string Title, StackPanel Page)>();
-            foreach (var group in Project.Fields.GroupBy(f => f.Group))
+            foreach (var group in Project.Fields.GroupBy(f => f.Group == "Firm" ? "Company" : f.Group).OrderBy(g => g.Key != "Drawing"))
             {
                 var page = new StackPanel { Spacing = 4 };
+                var shown = group.Key != "Drawing";
+                if (shown)
+                    page.Children.Add(new TextBlock
+                    {
+                        Text = group.Key == "Company" ? "From Company → Company profile." : "From Project details.",
+                        TextWrapping = TextWrapping.Wrap
+                    });
                 foreach (var field in group)
                 {
                     if (field.Key == Cad.Project.System)
                     {
                         page.Children.Add(Row("Units", system));
+                        continue;
+                    }
+                    if (shown)
+                    {
+                        var said = Project.Get(session.Drawing, field.Key);
+                        page.Children.Add(Row(field.Label, new TextBlock
+                        {
+                            Text = said.Length > 0 ? said : "Not set", TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center
+                        }));
                         continue;
                     }
                     var box = new TextBox
@@ -55,59 +82,6 @@ internal sealed partial class DraftWorkspace
                 }
                 steps.Add((group.Key, page));
             }
-
-            // The logo, on the firm's step. A choice is kept only when the window is saved.
-            byte[]? logo = File.Exists(LogoFile) ? await File.ReadAllBytesAsync(LogoFile) : null;
-            var logoChanged = false;
-            var picture = new Image { Height = 48, MaxWidth = 160, HorizontalAlignment = HorizontalAlignment.Left };
-            AutomationProperties.SetName(picture, "Firm logo");
-            var choose = new Button { Content = "Choose logo…", IsEnabled = editing };
-            var remove = new Button { Content = "Remove", IsEnabled = editing && logo is not null };
-            var problem = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
-            async Task Preview()
-            {
-                picture.Visibility = logo is null ? Visibility.Collapsed : Visibility.Visible;
-                if (logo is null) return;
-                var image = new BitmapImage();
-                using var stream = new MemoryStream(logo);
-                await image.SetSourceAsync(stream.AsRandomAccessStream());
-                picture.Source = image;
-            }
-            choose.Click += async (_, _) =>
-            {
-                var picker = Owned(new FileOpenPicker());
-                foreach (var type in new[] { ".png", ".jpg", ".jpeg" }) picker.FileTypeFilter.Add(type);
-                if (await picker.PickSingleFileAsync() is not { } file) return;
-                problem.Visibility = Visibility.Collapsed;
-                try
-                {
-                    logo = Cad.Project.Logo(file.Path);
-                    logoChanged = true;
-                    remove.IsEnabled = true;
-                    await Preview();
-                }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
-                {
-                    problem.Text = exception.Message;
-                    problem.Visibility = Visibility.Visible;
-                }
-            };
-            remove.Click += async (_, _) =>
-            {
-                logo = null;
-                logoChanged = true;
-                remove.IsEnabled = false;
-                await Preview();
-            };
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            buttons.Children.Add(choose);
-            buttons.Children.Add(remove);
-            var block = new StackPanel { Spacing = 4 };
-            block.Children.Add(picture);
-            block.Children.Add(buttons);
-            block.Children.Add(problem);
-            steps[^1].Page.Children.Add(Row("Logo", block));
-            await Preview();
 
             var levels = new LevelRows(session, editing);
             steps.Add(("Levels", levels.Page));
@@ -145,8 +119,8 @@ internal sealed partial class DraftWorkspace
             content.Children.Add(wrong);
             var window = new ContentDialog
             {
-                Title = TextSizes.TitleText("Project details"), PrimaryButtonText = editing ? "Save" : "Edit",
-                CloseButtonText = editing ? "Cancel" : "Close", DefaultButton = ContentDialogButton.Primary,
+                Title = TextSizes.TitleText("Title block details"), PrimaryButtonText = editing ? "Save" : "Edit",
+                CloseButtonText = editing ? "Cancel" : "Close", SecondaryButtonText = "Change project details…", DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = root.XamlRoot, RequestedTheme = ElementTheme.Light,
                 Content = new ScrollViewer { Content = content, FontSize = TextSizes.Body }
             };
@@ -168,13 +142,19 @@ internal sealed partial class DraftWorkspace
                 editing = true;
                 foreach (var (box, _) in boxes) box.IsReadOnly = false;
                 system.IsEnabled = !locked;
-                choose.IsEnabled = true;
-                remove.IsEnabled = logo is not null;
                 levels.Edit();
                 window.PrimaryButtonText = "Save";
                 window.CloseButtonText = "Cancel";
             };
-            if (await window.ShowAsync() != ContentDialogResult.Primary) return;
+            var answer = await window.ShowAsync();
+            if (answer == ContentDialogResult.Secondary)
+            {
+                // The way to Estimation saves the drawing, which an open window would hold up.
+                dialog = false;
+                editProject();
+                return;
+            }
+            if (answer != ContentDialogResult.Primary) return;
 
             var changed = boxes.Where(b => b.Box.Text.Trim() != Project.Get(session.Drawing, b.Field.Key)).ToList();
             // One step to undo.
@@ -188,14 +168,6 @@ internal sealed partial class DraftWorkspace
                     if (entries is not null) Levels.Apply(drawing, entries);
                 });
             if (entries is not null) canvas.Fit();
-            if (changed.Any(b => b.Field.Group == "Firm")) KeepFirm();
-            if (!logoChanged) return;
-            if (logo is null) File.Delete(LogoFile);
-            else
-            {
-                Directory.CreateDirectory(AgentSettings.Folder);
-                await File.WriteAllBytesAsync(LogoFile, logo);
-            }
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {

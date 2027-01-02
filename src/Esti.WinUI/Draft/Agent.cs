@@ -193,7 +193,7 @@ public sealed class Agent(Mcp mcp, DispatcherQueue dispatcher)
         {
             var output = process.StandardOutput.ReadToEndAsync();
             var errors = process.StandardError.ReadToEndAsync();
-            await process.StandardInput.WriteAsync("Work on the open ARTO Draft drawing through the artodraft tools. "
+            await process.StandardInput.WriteAsync("Work on the open ARTO drawing through the artodraft tools. "
                 + (attached.Count > 0 ? $"The user attached {string.Join(", ", attached.Select(a => $"\"{a.Name}\""))}; read what the request needs with get_attachment. " : "")
                 + "Request: " + sentence);
             process.StandardInput.Close();

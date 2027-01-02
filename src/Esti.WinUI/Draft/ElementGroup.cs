@@ -7,24 +7,24 @@ internal sealed record ElementGroup(string Title, ElementTool[] Tools)
     [
         new("Walls",
         [
-            new("wall", "Convert wall faces", "WALLWAND"),
-            new("wall", "Find walls", "FINDWALLS"),
+            new("wall", "Walls from joined wall lines", "WALLWAND"),
+            new("wall", "Find walls in the drawing", "FINDWALLS"),
             new("wall", "Walls from centre lines", "LINEWALLS"),
         ]),
         new("Doors and windows",
         [
             new("door", "Door", "DOOR"),
             new("window", "Window", "WINDOW"),
-            new("edit", "Edit openings", "OPENINGEDIT"),
+            new("edit", "Edit doors and windows", "OPENINGEDIT"),
         ]),
         new("Rooms and finishes",
         [
             new("floorplan", "Room", "ROOM"),
-            new("tiles", "Finish", "FINISH"),
-            new("interior", "Counter", "COUNTER"),
+            new("tiles", "Floor, wall or ceiling finish", "FINISH"),
+            new("interior", "Kitchen counter", "COUNTER"),
             new("furniture", "Cabinet", "CABINET"),
         ]),
-        new("Circulation",
+        new("Stairs, lifts and ramps",
         [
             new("stair", "Staircase…", "STAIR", "ST"),
             new("stair", "Lift…", "LIFT"),
@@ -32,7 +32,7 @@ internal sealed record ElementGroup(string Title, ElementTool[] Tools)
             new("stair", "Balustrade…", "BALUSTRADE"),
             new("stair", "Ramp", "RAMP"),
             new("levels", "Railing", "RAILING"),
-            new("edit", "Edit circulation component", "STAIREDIT"),
+            new("edit", "Edit stair, lift or ramp", "STAIREDIT"),
         ]),
         new("Roof and parapet",
         [
@@ -41,9 +41,9 @@ internal sealed record ElementGroup(string Title, ElementTool[] Tools)
         ]),
         new("Site",
         [
-            new("map", "Plot line", "PLOTLINE"),
-            new("map", "Built-up outline", "BUILTUP"),
-            new("map", "Parking", "PARKING"),
+            new("map", "Plot boundary", "PLOTLINE"),
+            new("map", "Plinth area outline", "BUILTUP"),
+            new("map", "Parking bay", "PARKING"),
             new("map", "Compound wall", "COMPOUNDWALL"),
             new("map", "Gate", "GATE"),
         ]),
@@ -51,33 +51,33 @@ internal sealed record ElementGroup(string Title, ElementTool[] Tools)
 
     public static readonly ElementGroup[] Structure =
     [
-        new("Grid and axes",
+        new("Grid lines",
         [
             new("grid", "Grid from columns", "GRID Columns"),
             new("grid", "Add grid line", "GRID Add"),
             new("grid", "Remove grid line", "GRID Remove"),
-            new("grid", "Plain grid", "LINEGRID"),
+            new("grid", "Reference grid", "LINEGRID"),
         ]),
         new("Foundations",
         [
             new("grid", "Centre-line plan", "LEVEL Centre"),
             new("concrete", "Footing", "FOOTING"),
         ]),
-        new("Framing",
+        new("Columns, beams and slabs",
         [
             new("column", "Column", "COLUMN"),
             new("beam", "Beam", "BEAM"),
             new("lintel", "Lintel", "LINTEL"),
             new("layers", "Slab", "SLAB"),
         ]),
-        new("Openings",
+        new("Openings in slabs",
         [
             new("floorplan", "Floor opening", "FLOOROPENING"),
-            new("floorplan", "Shaft", "SHAFT"),
+            new("floorplan", "Service shaft", "SHAFT"),
         ]),
         new("Reinforcement",
         [
-            new("tools", "Reinforcement section", "BARSECTION"),
+            new("tools", "Reinforcement detail", "BARSECTION"),
         ]),
     ];
 }

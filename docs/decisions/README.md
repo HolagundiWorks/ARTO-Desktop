@@ -92,4 +92,5 @@ The handbook provides suggestions for these choices. Existing use of multiple es
 - [ADR 0064 · Live section and draft bill updates](0064-linked-steel.md) records linked bar edits and review rules.
 - [ADR 0065 · Integrated drawing workspace](0065-integrated-draft.md) supersedes the separate Draft launcher target.
 - [ADR 0066 · ARTO Launcher inside ARTO](0066-launcher-inside-arto.md) removes the separate launcher program.
-- [ADR 0066](0066-launcher-inside-arto.md): ARTO Launcher is part of ARTO.
+- [ADR 0067 · Estimation and Drafting modes, and standard names](0067-modes-and-nomenclature.md) sets the window order, the floating menu pane and the names of layers, schedules and pages.
+- [ADR 0068 · One place for each shared detail](0068-one-place-for-each-detail.md) says where company, client, contractor and project details are kept.

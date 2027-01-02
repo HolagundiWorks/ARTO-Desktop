@@ -15,7 +15,7 @@ public static partial class Commands
             case "Number" or "All":
                 var fresh = Electrical.Number(drawing, ask.Keyword == "All", () => EnsureLayer(s, "E-ANNO-IDEN", 3));
                 var nodes = Electrical.Nodes(drawing);
-                s.Say(nodes.Count == 0 ? "No electrical symbols. Put them from the library, or tell Draft which block is which with ELECTRICAL Kind."
+                s.Say(nodes.Count == 0 ? "No electrical symbols. Put them from the library, or tell ARTO which block is which with ELECTRICAL Kind."
                     : $"{fresh} numbered, {nodes.Count - fresh} kept. SCHEDULE has Boards, Points, Load, Circuits, Cables and Switches.");
                 break;
             case "Check":

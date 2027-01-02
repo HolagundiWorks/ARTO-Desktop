@@ -88,6 +88,10 @@ public static class DrawingSet
         return part;
     }
 
+    /// <summary>Whether <see cref="Open"/> would find the file, and not have to make it.</summary>
+    public static bool Exists(string folder, Drawing from, string kind, string floor) =>
+        File.Exists(PathOf(folder, Get(from, NameKey), kind, floor));
+
     /// <summary>The file of a floor and discipline, made empty when it is not there yet.</summary>
     public static string Open(string folder, Drawing from, string kind, string floor)
     {

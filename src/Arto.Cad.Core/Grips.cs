@@ -113,7 +113,7 @@ public sealed partial class Session
     /// <summary>Takes hold of a grip: the next point is where it goes. Snaps and typed coordinates work as in a command.</summary>
     public void StartGrip(int id, int grip)
     {
-        if (Busy || Drawing.Find(id) is not { } entity || !Drawing.Editable(entity) || grip >= Grips.Of(entity).Count) return;
+        if (Busy || MeasureOnly || Drawing.Find(id) is not { } entity || !Drawing.Editable(entity) || grip >= Grips.Of(entity).Count) return;
         keptSelection = [.. Selection];
         Begin("STRETCH grip", Move());
         Updated?.Invoke();

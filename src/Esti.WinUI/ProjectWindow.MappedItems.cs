@@ -95,7 +95,7 @@ public sealed partial class ProjectWindow
             .Where(entry => QuantityMapper.OutputUnits.Contains(entry.unit)).ToArray();
         var market = MarketRates.Items().Where(item => QuantityMapper.OutputUnits.Contains(item.Unit)).ToArray();
 
-        string[] lists = ["PWD schedule", "Market rates", "My own description"];
+        string[] lists = ["PWD schedule of rates", "Market rates", "My own description"];
         var from = new ComboBox { Header = "Rate list", ItemsSource = lists, SelectedIndex = (int)(current?.Kind ?? MappedSourceKind.Sor), MinWidth = 260 };
         var search = new TextBox { Header = "Search", PlaceholderText = "Code or words" };
         var type = new ComboBox { Header = "Rate type", ItemsSource = RateTypes.All.Select(value => value.Label()).ToArray(),

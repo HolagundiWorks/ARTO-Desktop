@@ -80,6 +80,7 @@ internal sealed partial class Settings : UserControl
     public void Refresh()
     {
         ShowRun();
+        units.IsEnabled = !session.MeasureOnly;
         ortho.IsChecked = session.Ortho;
         polar.IsChecked = session.Polar && !session.Ortho;
         track.IsChecked = session.ObjectTracking;
@@ -107,8 +108,8 @@ internal sealed partial class Settings : UserControl
     /// </summary>
     private void ShowRun()
     {
-        var asking = session.Active is "RUN" or "ROOM" or "FINISH" && session.Current is not null;
-        var state = asking ? $"{session.PromptText}{string.Join('|', session.Current!.Offers)}" : "";
+        var asking = (session.MeasureOnly || session.Active is "RUN" or "ROOM" or "FINISH") && session.Current is not null;
+        var state = session.MeasureOnly + (asking ? $"{session.PromptText}{string.Join('|', session.Current!.Offers)}" : "");
         if (state == runShown) return;
         runShown = state;
         run.Children.Clear();
@@ -133,6 +134,8 @@ internal sealed partial class Settings : UserControl
             foreach (var keyword in session.Current!.Keywords) Add(keyword, keyword, () => session.Submit(keyword));
             Add("Cancel", "Cancel", session.Cancel);
         }
+        // Run draws walls, which Estimation does not.
+        if (session.MeasureOnly) return;
         // The bar ends at the right, so Run keeps its place there and no answer comes up under the pointer.
         // What is selected is kept, so that a part can be run alone.
         Add(Icons.Label("wall", "Run"), "Run: make walls, doors and windows of what you drew", () =>
@@ -140,6 +143,26 @@ internal sealed partial class Settings : UserControl
             if (session.Busy) session.Cancel();
             session.Submit("RUN");
         }, !asking);
+        Shorten(run);
+    }
+
+    private bool compact;
+
+    /// <summary>In a narrow window the settings are icons alone; their names stay in the tooltips and for screen readers.</summary>
+    public void Compact(bool on)
+    {
+        if (compact == on) return;
+        compact = on;
+        Shorten((Panel)Content);
+    }
+
+    private void Shorten(Panel panel)
+    {
+        foreach (var child in panel.Children)
+            // The unit has no other sign of which one it is, so it stays.
+            if (child is Panel inner) Shorten(inner);
+            else if (child is ContentControl { Content: StackPanel label } && child != units && label.Children.OfType<TextBlock>().FirstOrDefault() is { } text)
+                text.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 
     public void Lead(FrameworkElement control) => ((StackPanel)Content).Children.Insert(0, control);

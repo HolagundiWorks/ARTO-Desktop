@@ -28,7 +28,7 @@ internal sealed partial class TitleBlockWindow : Window
     public TitleBlockWindow(Drawing drawing, string? path, SKTypeface? font, byte[]? logo, Action<string> use)
     {
         (this.drawing, this.path, this.font, this.logo, this.use) = (drawing, path, font, logo, use);
-        Title = "Title blocks - ARTO Draft";
+        Title = "Title blocks - ARTO";
         var body = BuildDesigner();
         body.RequestedTheme = ElementTheme.Light;
         Content = body;

@@ -342,6 +342,7 @@ public static partial class Dxf
         if (headers.TryGetValue("$TEXTSIZE", out var size) && Parse(size) > 0) drawing.TextHeight = Parse(size);
         if (headers.TryGetValue("$LTSCALE", out var scale) && Parse(scale) > 0) drawing.LineTypeScale = Parse(scale);
         var skipped = 0;
+        var written = records.Any(r => r.Kind == "APPID" && r.Text(2) == App);
         var section = "";
         var blocks = new Dictionary<string, (Pt Base, List<Raw> Items)>(StringComparer.OrdinalIgnoreCase);
         var entities = new List<Raw>();
@@ -407,6 +408,8 @@ public static partial class Dxf
         if (drawing.Layers.Count == 0) drawing.SetLayer(new("0", 7));
         foreach (var name in drawing.Entities.Select(e => e.Layer).Distinct().ToArray())
             if (!drawing.Layers.Any(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) drawing.SetLayer(new(name, 7));
+        // Only ARTO's own drawings: a layer of the same name from another program is the user's to map.
+        if (written) LayerMap.Modernise(drawing);
         return new(drawing, skipped, headers.GetValueOrDefault("$INSUNITS") is "1" or "2" or "4" or "5" or "6");
 
         Entity? Convert(Raw record)

@@ -9,7 +9,7 @@ The **Administration** tab manages the company you have open. COBIT has the same
 - **Database** shows where the company and its projects are kept. **Back up company…** writes one zip with the records and projects; choose a folder on another drive. **Daily backup** makes one each day while ARTO is open, and **Restore company…** opens a backup as a company in an empty folder. See [Backup and recovery](backup-and-recovery.md).
 - **Users and sign-in** adds users and sets their roles.
 - **Network sharing** serves the company's projects to other PCs and phones.
-- **New company…** makes a company in another folder and opens it. The company name at the bottom of the side panel changes between them.
+- **New company…** makes a company in another folder and opens it. The company name at the top left of the window changes between them.
 
 The **Company profile**, **Clients** and **Contractors** are under **Company**. A manager or administrator can change them.
 
@@ -26,11 +26,11 @@ The **Company profile**, **Clients** and **Contractors** are under **Company**. 
 
 The address, port and user are remembered; the password is not.
 
-**Company records** can come from the server too. On the **Office server** page of the other PC, choose **Use the server's records**. The company profile, clients, contractors, contractor rate lists, PWD rate versions, mapped items, saved mapper groups and saved chains are then taken from the main PC, and changes arrive within about two minutes while you are connected. What that PC had before is copied to `records-before-server` in its company folder.
+**Company records** can come from the server too. On the **Office server** page of the other PC, choose **Use the server's records**. The company profile, clients, contractors, contractor rate lists, versions of the PWD schedule of rates, mapped items, saved mapper groups and saved chains are then taken from the main PC, and changes arrive within about two minutes while you are connected. What that PC had before is copied to `records-before-server` in its company folder.
 
 - Change these records on the main PC. The other PC shows them but does not change them.
 - Contractor rate lists can still be published from the other PC while it is connected. They are saved on the server.
-- A PWD rate version already on the PC is kept, and ARTO says so if it differs from the server's. A PWD rate version you create on the other PC stays there.
+- A version of the PWD schedule of rates already on the PC is kept, and ARTO says so if it differs from the server's. A PWD rate version you create on the other PC stays there.
 - **Keep own records** stops the updates. The records received stay and can be changed on that PC again.
 
 ### Site records and bills from ARTO on the phone
@@ -40,7 +40,7 @@ ARTO also has a phone app for site work. It signs in to the same office server.
 1. Start sharing on the main PC. The phone's user needs the Estimator role or higher.
 2. On the phone, open **Settings, Esti at the office**, enter the address, port and user, and compare the fingerprint. Choose the projects to join.
 3. While the phone is on Wi-Fi and the app is open, it syncs every minute. Away from the office, records wait on the phone.
-4. On the desktop, open **Execution, From site**. Choose a record to read it, set its status and write **Reply to site**. The phone shows both after its next sync.
+4. On the desktop, open **Bills, Site records** (**Execution** in COBIT). Choose a record to read it, set its status and write **Reply to site**. The phone shows both after its next sync.
 5. For a running bill, choose **Take into RA bills**. It becomes a draft RA bill at the frozen agreement; check and finalise it as usual. **Return to site** sends it back with your note, so that it can be corrected and sent again.
 
 The amount on site is a guide: the phone rounds quantities to two decimals, so the desktop's amount can differ by a few paise. A bill already taken cannot be changed from the phone. Photos and fees are not sent.
@@ -49,17 +49,17 @@ The amount on site is a guide: the phone rounds quantities to two decimals, so t
 
 ARTO and COBIT are the same application in two editions. Company setup is under [Administration](#administration); sign-in and roles are under [Sign-in](#sign-in).
 
-- The **Dashboard** opens with a **Project workflow** checklist: project details, planning and zoning, building and levels, scope of work, specifications, measurements, estimate, agreement schedule and RA bills. Each stage shows Done, Next or To do from the saved project data, and its Open or Review button goes to the page that completes it. The first incomplete stage is Next.
+- The **Dashboard** opens with a **Project workflow** checklist: project details, planning and zoning, building and levels, scope of work, specifications, measurements, estimate, schedule of quantities and RA bills. Each stage shows Done, Next or To do from the saved project data, and its Open or Review button goes to the page that completes it. The first incomplete stage is Next.
 
 - With a project open, use **Dashboard** for saved building-element and measurement counts, the number of estimates, contractor schedules with a frozen version, and draft and final RA bill status. The certified work amount sums the amounts from final bills. Open the relevant workspace or register from each section.
 
 - ARTO opens a **company**: its profile, clients, contractors, rate lists and projects. **Company → Dashboard** shows work in hand, what to follow up and each project's progress; **Projects**, **Tenders** and **Transmittals** list them across the company. Open a project, then use the **Project** tab and its side panel to move between its pages. Within **Project details**, use **Overview** for project identity and description, **Property and survey** for the site address, identifiers and dimensions, **Client and contractor** for the parties, **Office and engineers** for preparation and review, and **Files and backups** for workbook operations. Cards sit side by side in a wide window and stack in a narrow window.
-- Under **Project**, the side panel lists building and levels, scope of work, level specifications, measured elements and room finishes. Choose **Project datum** or a building tab to view or edit its parameters. **Estimates** opens the register. An open estimate has tabs for measurements and pricing. **Agreement schedule** and **RA bills** cover contracts and billing. An open bill groups its details, measurements and abstract. Use breadcrumbs to return to a parent page and **F6** to enter the workspace by keyboard.
+- Under **Project**, the side panel lists building and levels, scope of work, level specifications, measured elements and room finish schedule. Choose **Project datum** or a building tab to view or edit its parameters. **Estimates** opens the register. An open estimate has tabs for measurements and pricing. **Schedule of quantities** and **RA bills** cover contracts and billing. An open bill groups its details, measurements and abstract. Use breadcrumbs to return to a parent page and **F6** to enter the workspace by keyboard.
 - Register clients and contractors under **Company**. In **New project**, select both parties from their dropdowns to fill the saved contact details. The workbook retains a copy. Enter the project-specific client requisition reference separately. **Company profile** maintains company details and the engineer profiles.
-- Open **Reference → PWD rates** to browse the bundled `2026-Q1` catalogue, pin eligible work items, or export and create a quarterly version. In the table, select a heading to sort and select it again to reverse the order. Numeric rates sort by value and unpriced entries follow priced entries. Column headings stay visible during vertical scrolling. Scroll sideways to see additional columns.
-- Open **Contracts and billing → Agreement schedule**, select the contractor and base quarter, add work and enter any rate overrides. Freeze to publish an ID such as `2026-Q1-C01-A`. **Start contractor rate revision** opens an editable copy. The next freeze yields `2026-Q1-C01-B` and both versions remain available in RateCard.
-- In the Agreement schedule, choose an approved estimate to add its SOR works and to see **Compare with the approved estimate**. It applies the agreed rates (override, or the SOR rate) to the estimate's approved quantities and shows both totals, the saving or excess, and any estimate work missing from the agreement, agreement work missing from the estimate, work without a rate, and custom estimate items that cannot be agreed.
-- Open **Estimates → New estimate** after saving the building scope. Use **New manual estimate** for direct work-item and measurement entry. Open **Pricing and issue** for rate analysis, approval, revisions, and priced or unpriced reports.
+- Open **Reference → PWD schedule of rates** to browse the bundled `2026-Q1` catalogue, pin eligible work items, or export and create a quarterly version. In the table, select a heading to sort and select it again to reverse the order. Numeric rates sort by value and unpriced entries follow priced entries. Column headings stay visible during vertical scrolling. Scroll sideways to see additional columns.
+- Open **Contracts and billing → Schedule of quantities**, select the contractor and base quarter, add work and enter any rate overrides. Freeze to publish an ID such as `2026-Q1-C01-A`. **Start contractor rate revision** opens an editable copy. The next freeze yields `2026-Q1-C01-B` and both versions remain available in RateCard.
+- In the Schedule of quantities, choose an approved estimate to add its SOR works and to see **Compare with the approved estimate**. It applies the agreed rates (override, or the SOR rate) to the estimate's approved quantities and shows both totals, the saving or excess, and any estimate work missing from the agreement, agreement work missing from the estimate, work without a rate, and custom estimate items that cannot be agreed.
+- Open **Estimates → New estimate** after saving the building scope. Use **New manual estimate** for direct work-item and measurement entry. Open **Pricing and issue** for analysis of rates, approval, revisions, and priced or unpriced reports.
 - In an editable measurement grid, **Tab** follows the native field order. **Enter** in a text or number cell moves to the same column in the next editable row. At the end of a populated item, Enter opens a blank row for continued entry. **Save measurements** stays visible at the bottom right while you scroll. Use **F6** to focus the command or **Ctrl+S** to save from the grid.
 
 
@@ -71,7 +71,7 @@ DWG drawings are measured with the ARTO CAD Kit, the AutoCAD, BricsCAD and ZWCAD
 
 ### Quantity mapper
 
-The mapper works out item quantities on a canvas of wired nodes. It follows the specifications: freeze them and create the estimate from them; ARTO then opens its [mapped items](#mapped-items). The canvas itself is under **Estimating**, **Quantity mapper**, with one **Item quantity** node for each item.
+The mapper works out item quantities on a canvas of wired nodes. It follows the specifications: freeze them and create the estimate from them; ARTO then opens its [mapped items](#mapped-items). The canvas itself is under **Estimates** (**Estimating** in COBIT), **Quantity mapper**, with one **Item quantity** node for each item.
 
 Use **Add node** for a **Number** (with its unit), a **Measured item**, **Add**, **Subtract**, **Multiply**, **Divide** or **Waste %**. Drag from a node's right-hand dot to another's left-hand dot, or select one and then the other. Select a connected left-hand dot to remove its wires. Drag a node by its title, move it with the arrow keys, or select it, choose **Move node** and click the new place; **Delete** removes it. Each node shows its value as you work.
 
@@ -99,7 +99,7 @@ The estimate keeps its own copy, so a later change to the library item leaves it
 
 **In a running bill:** open the draft bill's **Mapped items** tab, pick the mapped item, choose **Add to bill**, type the
 work executed since the previous bill and **Save bill**. Each related item that is in the agreement takes its quantity at
-the agreed rate. The next bill starts with the same mapped items, ready for new dimensions. Items not in the agreement are marked and not billed; raise them under **Additional work**.
+the agreed rate. The next bill starts with the same mapped items, ready for new dimensions. Items not in the agreement are marked and not billed; raise them under **Deviations and extra items**.
 
 ### Linked quantities
 
@@ -113,9 +113,18 @@ A link from a wall takes length × height of every wall row, including drawing t
 
 **Remove link** removes the linked rows. If the source item itself is deleted, the linked rows stay as ordinary rows. A wall row entered with a formula or as an assembly cannot supply a link. Give a new item its rate under **Pricing and issue**.
 
-### Draft priced BOQ
+### Estimation and Drafting
 
-Open the project in ARTO. Select **Draft** inside the project window. Use Ctrl+S to save the DXF. Finish any active command or press Esc. **Estimating** saves drawing changes and returns to the previous page. **Draft priced BOQ** saves and opens the quantity review directly. The same review is available from **Project → Quantities → Draft priced BOQ**. Before freezing, expand **Review measurements** to check pending quantities by drawing and unit. This preview creates no estimate. Freeze project specifications before pricing. Select a frozen, priced SOR item for each pending drawing type and choose **Save mappings**. Check the selected description, unit and rate. The floor-area choice applies to all room-area rows. Use explicit finish takeoffs when rooms require different finishes.
+A project in ARTO has two modes, chosen at the bottom left of the window, beside the company and project names. Both show the same drawing.
+
+- **Estimation** has the project's pages. **Measure** shows the drawing to look at and measure, and refuses anything that would change it. **Distance** and **Area** read a size. **Count** and **Takeoff** save a measurement under an item name, which then appears in the **Priced bill of quantities**.
+- **Drafting** gives the drawing the whole window, with every menu, pane and command that draws or edits. To change company, go back to Estimation first.
+
+Changing modes saves the drawing. Finish an active command or press Esc before leaving Drafting.
+
+### Priced bill of quantities
+
+Draw in **Drafting** and measure in **Estimation** ([two modes](#estimation-and-drafting)). In Drafting, **Quantities → Priced bill of quantities** saves the drawing and opens the quantity review. In Estimation the same page is under **Project → Quantities**. Before freezing, expand **Review measurements** to check pending quantities by drawing and unit. This preview creates no estimate. Freeze project specifications before pricing. Select a frozen, priced SOR item for each pending drawing type and choose **Save mappings**. Check the selected description, unit and rate. The floor-area choice applies to all room-area rows. Use explicit finish takeoffs when rooms require different finishes.
 
 Changing quantities updates the BOQ with the saved mappings. New or changed type definitions appear for review. Use **Review saved mappings** to revise an assignment. Once all types are mapped, choose **Export priced BOQ** for the Excel report and measurement detail.
 
@@ -137,16 +146,16 @@ The measurement sheet shows these rows when you return to the main window, and s
 
 ### Menus, files and support
 
-The main menus are the tabs along the top. The side panel lists the items of the selected tab.
+The window is ordered from the widest to the narrowest: the company, the open project, and the mode at the top, then the mode's own menus. In **Estimation** the main menus are the tabs along the top. In **Drafting** they are the drawing menus. The icons at the left stand for the items of the selected tab. Move the pointer onto them, or press one, and the named menu opens over the page; it folds away when the pointer leaves it.
 
-- The top menus are the same in every app. **File** holds what opens, saves and closes: New project (Ctrl+N), Add existing project… (Ctrl+O), Save (Ctrl+S), Duplicate project… (Ctrl+Shift+S), Close project (Ctrl+W), Office server, Settings (Ctrl+,) and Exit. The bar at the bottom of the side panel shows the company (select it to open another), who is signed in with **Lock**, and the latest message. **Company** holds Dashboard, Projects, Tenders, Transmittals, Company profile, Clients and Contractors. **Project** holds the dashboard and four groups: **Setup**, **Quantities**, **Estimating** and **Execution**. **Reference** (in COBIT, **Rates**) holds the rate lists and resources, then catalogues and regulations. **Help** opens the offline topics. **Administration** holds the database, users, network sharing, and new, back up and restore company.
+- The top menus are the same in every app. **File** holds what opens, saves and closes: New project (Ctrl+N), Add existing project… (Ctrl+O), Save (Ctrl+S), Duplicate project… (Ctrl+Shift+S), Close project (Ctrl+W), Office server, Settings (Ctrl+,) and Exit. The company name at the top left opens another company. The foot of the window shows who is signed in with **Lock**, and the latest message. **Company** holds Dashboard, Projects, Tenders, Transmittals, Company profile, Clients and Contractors. **Project** holds the dashboard, then **Setup**, **Measure**, **Quantities**, **Estimates** and **Bills** (in COBIT: **Setup**, **Quantities**, **Estimating** and **Execution**). **Reference** (in COBIT, **Rates**) holds the rate lists and resources, then catalogues and regulations. **Help** opens the offline topics. **Administration** holds the database, users, network sharing, and new, back up and restore company.
 - Project files are under **Project details → Files and backups**: **Create backup…**, **Save project as…** and **Close project**, plus **Export project package…**, **Export pinned resources…** and **Import pinned resources…** under Import and export. **Restore backup…** and **Restore project package…** are on **Company → Projects**. Restoring always writes a new workbook.
 - **Help → Quick start** (F1) opens the quick start; **User manual**, **Keyboard shortcuts** and **More help topics** open the other bundled pages. **Help → Support and about** shows the version and Windows details and lists every offline topic. **Export diagnostics…** saves a ZIP with the version, Windows, architecture and runtime details only; it contains no project data. Review it before sharing. **Verify update checksum…** compares a downloaded installer or ZIP with its `.sha256` file and reports a match or mismatch; it does not check the publisher signature. **Open release page** and **Report a bug or request a feature** open the project's GitHub pages in your browser.
 - **Settings → Appearance** sets the command density.
-- To publish a new rate version, open **Reference → PWD rates**, select the base version and choose **Rate creator wizard**. Enter the new version name such as `2026-Q2`, choose **Export base CSV…**, edit only the rate columns in a spreadsheet, then choose **Choose edited CSV…** and **Review changes**. The review reports how many records changed. **Create version** is enabled only after a review of the current name and file, and changing either clears it.
-- In **Agreement schedule**, **Quote request…** saves the agreement's works as a CSV with blank rate cells. **Import quote…** reads the returned CSV and applies each quoted rate as a rate override on the draft. Review the draft and choose **Save draft**, then **Freeze agreement** to publish the version.
-- For a concrete measured element without a reinforcement schedule, **Preliminary steel allowance** records a documented kg/m³ allowance and its source for early planning. The review shows the resulting kilograms, and **Clear preliminary allowance** removes it. A reinforcement schedule replaces the allowance once it is entered.
-- In an estimate's **Pricing and issue** page, choose a work item and **Edit rate analysis** to change its rate build-up before approval.
+- To publish a new rate version, open **Reference → PWD schedule of rates**, select the base version and choose **Rate creator wizard**. Enter the new version name such as `2026-Q2`, choose **Export base CSV…**, edit only the rate columns in a spreadsheet, then choose **Choose edited CSV…** and **Review changes**. The review reports how many records changed. **Create version** is enabled only after a review of the current name and file, and changing either clears it.
+- In **Schedule of quantities**, **Quote request…** saves the agreement's works as a CSV with blank rate cells. **Import quote…** reads the returned CSV and applies each quoted rate as a rate override on the draft. Review the draft and choose **Save draft**, then **Freeze agreement** to publish the version.
+- For a concrete measured element without a reinforcement schedule, **Preliminary reinforcement allowance** records a documented kg/m³ allowance and its source for early planning. The review shows the resulting kilograms, and **Clear preliminary allowance** removes it. A reinforcement schedule replaces the allowance once it is entered.
+- In an estimate's **Pricing and issue** page, choose a work item and **Edit analysis of rates** to change its rate build-up before approval.
 - In the assembly editor, **Remove assembly** states the measured quantity before and after removal, and how many manual rows remain, before it asks for confirmation. Measured elements can link a saved drawing length or count with **Link length to element** or **Link count to element**, and **Clear link and keep length** or **Clear count link and keep count** releases the link while keeping the value.
 
 WinUI assigns new master records a number on save. Projects use `PRJ-YYYY-NNNN` (for example, `PRJ-2026-0001`), clients use `CLT-NNNNN`, and contractors use `CTR-NNNNN`. Project sequences restart each calendar year. Client and contractor sequences continue across years. Existing references remain as recorded.
@@ -164,14 +173,31 @@ The suite setup installs ARTO (with drafting), ARTO Sheets and ARTO Office. Proj
 - **Add existing project…** lists a `.esti` file from elsewhere; it gets a drawing folder the first time Draft or a drawing app opens it. Choose a `.artodb` file instead to make a project of a folder of drawings that has none. The drawings stay where they are. **Remove from company** leaves its files.
 - **Model views on sheets**: each time the model is saved, ARTO Model writes its top view, four elevations, a 3D view and your saved views into `Drawings\Model views`. In ARTO Sheets, drag one from **Drag onto the sheet**, or choose **Insert > Model view**. Top views, elevations and parallel saved views print to scale; perspective views are fitted to their box. **Refresh** (F5) in ARTO Sheets reads the drawings and model views again; **Refresh** in ARTO Model raises the building again from the latest plans and writes the views.
 
-**ARTO Office**, under **Company**, keeps the company's details, third parties, contracts, and a register of letters received and sent. It files attachments but sends nothing. **Dashboard** shows filings due, items to be billed, contracts near their end and letters due for follow-up.
+**ARTO Office**, under **Company**, shows the company's details, clients and contractors from ARTO, and keeps its own list of other third parties, contracts, and a register of letters received and sent. It files attachments but sends nothing. **Dashboard** shows filings due, items to be billed, contracts near their end and letters due for follow-up.
 
-**Billing**, in ARTO Office, opens the firm's bills and books in their own window: clients, projects and stage-wise fees, bills under each GST status, receipts, expenses, bank reconciliation, GST and TDS files, and salaries. Set **Settings → Practice and GST** before the first bill. The books are in the company's `Office\Billing` folder, and one person at a time can have them open. Set a password under **Settings → Security** and a backup folder under **Settings → Backup**. Portal files have not been tried on the GST portal: check figures with your accountant before filing. See also the [client import format](../billing/CLIENT-IMPORT.md).
+**Billing**, in ARTO Office, opens the firm's bills and books in their own window: clients, projects and stage-wise fees, bills under each GST status, receipts, expenses, bank reconciliation, GST and TDS files, and salaries. When billing opens, it adds clients listed in ARTO that it does not have and fills in empty details; it never changes what billing already says. Check **Settings → Practice and GST** before the first bill. The books are in the company's `Office\Billing` folder, and one person at a time can have them open. Set a password under **Settings → Security** and a backup folder under **Settings → Backup**. Portal files have not been tried on the GST portal: check figures with your accountant before filing. See also the [client import format](../billing/CLIENT-IMPORT.md).
 
 - **Filings**: add each return or payment with its due date; ARTO assumes no dates, so take them from your accountant. Marking a repeating filing **Filed** lists the next one. ARTO's dashboard says how many are due, to managers and administrators.
 - **Billable items**: note work or expenses to charge a client. Each asks to be billed by its **Bill by** date, or 30 days after it was entered. ARTO Office does not raise the bill; mark the item **Billed** and give the bill number.
 
 In a company with users, only a manager or administrator can open ARTO Office. Its database is not encrypted: keep the company folder off network shares.
+
+### Where each detail is kept
+
+Enter each detail once, in its own place. Everything else shows or uses it.
+
+| Detail | Change it in | Also used by |
+| --- | --- | --- |
+| Company name, address, contacts, GSTIN, PAN, logo | **Company → Company profile** (or **Company** in ARTO Office: the same record) | Projects, reports, title blocks, new billing books |
+| Clients and contractors | **Company → Clients** and **Contractors** (or **Third parties** in ARTO Office: the same records) | Projects, contracts, billing |
+| Consultants, vendors, authorities and others | **Third parties** in ARTO Office | Contracts, register |
+| Bank, TAN | **Company** in ARTO Office | ARTO Office only |
+| Project name, site, and the client on it | **Setup → Project details** | Drawings, sheets, reports |
+| Drawing title, number, revision, stage, signatures and levels | **Project → Title block details** in Drafting | That drawing |
+
+- A project takes the company's current details when it is opened for editing. Approved estimates and issued bills keep what they were issued with.
+- A client PC shows the server's company, clients and contractors. Change them on the server.
+- When ARTO Office first opens after this update, it moves its own company, client and contractor details into ARTO's. Where both have a value, ARTO's stays. An entry with an invalid GSTIN or PAN stays in ARTO Office until you correct it.
 
 ### Working from several PCs: server and client
 
@@ -210,21 +236,21 @@ If another save holds the workbook lock, retry when it finishes. If ARTO reports
 
 ## Where to start and what comes next
 
-A project opens on its **Project dashboard**, which lists the steps and marks the next one. On **Company → Dashboard**, select a project and choose **Continue** to go straight to that step. After bids are in, choose the **Winning bidder** under **Tenders and bids** and **Set up agreement**: the bid rates become a draft agreement schedule to check and freeze.
+A project opens on its **Project dashboard**, which lists the steps and marks the next one. On **Company → Dashboard**, select a project and choose **Continue** to go straight to that step. After bids are in, choose the **Winning bidder** under **Tenders and bids** and **Set up agreement**: the bid rates become a draft schedule of quantities to check and freeze.
 
 ## Running bills
 
-An agreement schedule carries an **Agreed quantity** for each item. It is filled from an approved estimate or a winning bid, and can be typed. A bill's **Abstract** shows the quantity measured beyond it as **Additional**.
+A schedule of quantities carries an **Agreed quantity** for each item. It is filled from an approved estimate or a winning bid, and can be typed. A bill's **Abstract** shows the quantity measured beyond it as **Additional**.
 
-Work outside the agreement is billed only once approved; see [Additional work](#additional-work). Approved items appear with the items to measure in the bill.
+Work outside the agreement is billed only once approved; see [Deviations and extra items](#deviations-and-extra-items). Approved items appear with the items to measure in the bill.
 
 The exported bill is a running bill for work done, with the measurement record, for the contractor to attach to their own bill. It has no taxes, deductions or payment tracking; those belong to the accounts department.
 
 **Needs attention** on the company and project dashboards lists bids due, late tasks, items near or beyond the agreed quantity, additional items without a reference and draft bills.
 
-## Additional work
+## Deviations and extra items
 
-**Project → Additional work** records work added to, or omitted from, a contractor's frozen agreement.
+**Project → Deviations and extra items** records work added to, or omitted from, a contractor's frozen agreement.
 
 1. In COBIT, choose **New request**, add each item (pick an agreement item for more or less of it, or enter a new one; a negative quantity omits work), **Submit**, then **Export request** and send the `.estiwork` file.
 2. In ARTO, **Import request**. Select each item to change the accepted quantity or a new item's rate, add a remark or refuse it, then enter **Checked by** and **Complete check**.
@@ -235,7 +261,7 @@ Only approved work reaches a running bill. It adds to the agreed quantity, or ap
 
 ## Signed files between companies
 
-Tender, bid, additional work and running bill files (`.estitender`, `.estibid`, `.estiwork`, `.estibill`) are signed with your company's own key. The key is made the first time it is needed and kept in the company folder, protected for your Windows user. **File > Settings** shows its fingerprint.
+Tender, bid, deviations and extra items and running bill files (`.estitender`, `.estibid`, `.estiwork`, `.estibill`) are signed with your company's own key. The key is made the first time it is needed and kept in the company folder, protected for your Windows user. **File > Settings** shows its fingerprint.
 
 When you open a file:
 
@@ -263,7 +289,7 @@ Every work item is priced as one of three:
 - **With material**: supply of materials and labour, without those incidentals.
 - **Labour only**: labour and tools; materials are supplied separately.
 
-Choose the **Rate type** when adding sub items or a market item, or change it under **Pricing and issue → Edit rate analysis**. The item description states what the rate includes. An SOR item changed to with material or labour only stays unpriced until you enter that rate or analyse it.
+Choose the **Rate type** when adding sub items or a market item, or change it under **Pricing and issue → Edit analysis of rates**. The item description states what the rate includes. An SOR item changed to with material or labour only stays unpriced until you enter that rate or analyse it.
 
 ## Estimates by trade
 
@@ -273,7 +299,7 @@ To divide an estimate you already have, select it and choose **Split by trade**,
 
 ## Market rates
 
-**PWD rates** holds the schedule of rates. **Market rates**, under **Reference** (**Rates** in COBIT), holds interior finishing items priced from the market: carpentry, painting, polishing and stone or tile laying as labour only, and false ceiling with material. Electrical and plumbing labour is priced per **point** (one wired or plumbed outlet) or per item fixed, with material priced apart. Select an item to read its specification, scope and exclusions, and to save your own rate. Items shown as **Quote** need a rate before they can be used.
+**PWD schedule of rates** holds the schedule of rates. **Market rates**, under **Reference** (**Rates** in COBIT), holds interior finishing items priced from the market: carpentry, painting, polishing and stone or tile laying as labour only, and false ceiling with material. Electrical and plumbing labour is priced per **point** (one wired or plumbed outlet) or per item fixed, with material priced apart. Select an item to read its specification, scope and exclusions, and to save your own rate. Items shown as **Quote** need a rate before they can be used.
 
 In a draft estimate or agreement, open **Add from market rates**. Rates quoted per sq ft or running ft are converted to m² and m; points are counted. The starting figures are indicative web guides, not a published schedule.
 
@@ -294,13 +320,13 @@ Sign-in does not encrypt the files: anyone who can read the company folder can s
 
 ## Companies and projects
 
-A company is a folder. ARTO starts with the one it has always used and reopens the company you used last. **New company…** under **Administration** sets one up in a folder you choose; the company name at the bottom of the side panel switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.
+A company is a folder. ARTO starts with the one it has always used and reopens the company you used last. **New company…** under **Administration** sets one up in a folder you choose; the company name at the top left of the window switches to another. New projects are saved in the company's projects folder (`Documents\ESTI Projects` for the first company). **Add existing project…** brings in a `.esti` file from anywhere else. **Remove from company** takes a project off the list and leaves its file.
 
 Choose **File → Duplicate project…** or press **Ctrl+Shift+S** to create and open an independent copy, which joins the company. A company folder is for one PC at a time; do not open it from two computers together. To work from several PCs, [share its projects](#sharing-projects-on-the-office-network).
 
 ## Work with estimates
 
-**Company profile**, **Clients** and **Contractors** are under **Company**; a manager or administrator edits them. Each contractor has a **Rate list** on the **Contractors** page. Use **Import rates CSV…** (columns Code, Description, Unit, RateINR, ItemId; **Export blank SOR template…** prepares one) or **Edit rates**, then publish. Every publish adds a version and earlier versions are kept. In **Agreement schedule**, choose the contractor's rate list version and **Apply contractor rates**: it sets the agreed rate on works that match by SOR item, or by code and unit; review and save. Rate lists are stored with the company on this computer, not inside project files. **Company profile** opens read-only; choose **Edit company settings** to change the details. Under **Engineers**, choose **New engineer**, **Edit engineer** or **Remove engineer** to keep each engineer's name, designation, discipline, registration number and credentials.
+**Company profile**, **Clients** and **Contractors** are under **Company**; a manager or administrator edits them. Each contractor has a **Rate list** on the **Contractors** page. Use **Import rates CSV…** (columns Code, Description, Unit, RateINR, ItemId; **Export blank SOR template…** prepares one) or **Edit rates**, then publish. Every publish adds a version and earlier versions are kept. In **Schedule of quantities**, choose the contractor's rate list version and **Apply contractor rates**: it sets the agreed rate on works that match by SOR item, or by code and unit; review and save. Rate lists are stored with the company on this computer, not inside project files. **Company profile** opens read-only; choose **Edit company settings** to change the details. Under **Engineers**, choose **New engineer**, **Edit engineer** or **Remove engineer** to keep each engineer's name, designation, discipline, registration number and credentials.
 
 The company profile records the display and legal names, branch, contact person and designation, email, phone, address, website, GSTIN, PAN, registration number and a logo. Contractors record the name, contact person and designation, email, phone, address, GSTIN, PAN, reference, registration number, class, registering authority, validity date and a logo. ARTO checks the GSTIN and PAN format and that the PAN matches the GSTIN. Logos must be PNG or JPEG files of up to 2 MB. ARTO copies them into the `logos` folder beside `office.json`. The WPF release does not show these fields, but keeps them when you edit a record there.
 
@@ -320,7 +346,7 @@ Save the project first. In **Estimates**, choose **New estimate** and enter the 
 
 In the WinUI measurement book, copy rows from a spreadsheet and choose **Paste rows** under an item. Columns are Item, Deduct (Yes or No), Nos, Length, Breadth and Height; a blank Nos means 1, and a dimension the item does not use is rejected. Pasted rows appear with their quantities for review and are saved with **Save estimate**. Press Ctrl+D in a cell to copy the cell above it.
 
-**Undo** and **Redo** in the measurement book's bottom bar step back and forward through saved changes. Each one saves the earlier or later measurements as a new draft version, so approved revisions are never rewritten. History is kept per estimate while ARTO is open. It is cleared if the draft was changed elsewhere, and it stops at an approved revision. When the table has unsaved edits, **Undo** discards them all at once and **Redo** brings them back until you save. Saves made from the row editor, the assembly editor and the rate analysis page are also in the history, so Undo steps back through them too. Changing the SOR rate version is not part of the history.
+**Undo** and **Redo** in the measurement book's bottom bar step back and forward through saved changes. Each one saves the earlier or later measurements as a new draft version, so approved revisions are never rewritten. History is kept per estimate while ARTO is open. It is cleared if the draft was changed elsewhere, and it stops at an approved revision. When the table has unsaved edits, **Undo** discards them all at once and **Redo** brings them back until you save. Saves made from the row editor, the assembly editor and the analysis of rates page are also in the history, so Undo steps back through them too. Changing the SOR rate version is not part of the history.
 
 **Import worksheet…** on Measured elements adds many elements at once from a spreadsheet saved as CSV. **Blank worksheet…** writes a file with the columns ARTO reads: Name, Kind, Building, Level, Top level, Length, Breadth, Thickness, Count, Opening area, Source and Specification. Name, Kind, Level, Length and Breadth are required. Kind is a measured-element kind such as Masonry wall or Rectangular slab. Building may be blank when the project has one. Numbers use a point as the decimal separator. ARTO checks every row with the same calculation as the element editor and lists each problem with its line. Nothing is added unless every row passes, and a row that repeats an existing element name, kind and level is rejected.
 
@@ -475,13 +501,13 @@ In the review, pick a work item, enter the contract quantity, covering activity 
 
 Use **Element specification** on a measured item to set a type or instance override. Use **Link saved drawing length or count** to reuse a calibrated length or a calibrated count (a Count takeoff in each) already recorded in a workbook takeoff row. A linked count sets how many identical members the element covers and is locked to the drawing until you clear the link. A masonry wall has no count. Panel and area elements (glazing, ACP, stair treads and risers, foundation formwork, area wall) can also take the area of one member from an m² row of an ARTO CAD Kit CSV with **Link CAD area to element**. The quantity is then the CAD area × Nos, length and breadth are not used, and the area link cannot be combined with a length link. If a newer drawing revision is imported, review and relink before creating a new draft or approving the linked work.
 
-In **Design and specifications → Room finishes**, record measured floor and ceiling areas and explicit exclusions. Under **Further layers over the same area**, name a layer such as screed or waterproofing, choose its specification and select **Add layer** (up to 10 per room surface). Each layer becomes its own estimate line with the same net area. On a masonry wall with positioned openings, **Wall finish surfaces** also takes a **Reveal depth** (no more than the wall thickness). The reveal area is the depth times the two jambs and head of each opening, plus the sill when **Include the sill in reveals** is ticked, and becomes a separate estimate line with the finish specification. This reveal rule is a proposal (decision D-14); it applies no contractual deduction or addition rule. In the wall opening editor, save rough dimensions as a named type to reuse them on other openings. Enable **Stairs and ramps** to measure landings, groups of identical treads, and groups of identical risers in addition to the waist slab.
+In **Design and specifications → Room finish schedule**, record measured floor and ceiling areas and explicit exclusions. Under **Further layers over the same area**, name a layer such as screed or waterproofing, choose its specification and select **Add layer** (up to 10 per room surface). Each layer becomes its own estimate line with the same net area. On a masonry wall with positioned openings, **Wall finish surfaces** also takes a **Reveal depth** (no more than the wall thickness). The reveal area is the depth times the two jambs and head of each opening, plus the sill when **Include the sill in reveals** is ticked, and becomes a separate estimate line with the finish specification. This reveal rule is a proposal (decision D-14); it applies no contractual deduction or addition rule. In the wall opening editor, save rough dimensions as a named type to reuse them on other openings. Enable **Stairs and ramps** to measure landings, groups of identical treads, and groups of identical risers in addition to the waist slab.
 
 For stirrups and distribution bars, **Approved spacing zones** takes zones as `length@spacing` in metres, for example `1.2@0.1; 1.6@0.15; 1.2@0.1`. Leave **Bars per member** empty to derive it, or enter it and ARTO checks that it matches. Each zone counts its length divided by its spacing, rounded up, and one closing bar is added for the member. This counting rule is a proposal (decision D-12), so check the count against your approved bar schedule.
 
 **IS detailing rules** on the reinforcement schedule shows, for a chosen bar diameter, steel grade (Fe 250 to Fe 550D) and concrete grade (M20 to M60): the unit mass (d² ÷ 162), the development length (0.87 fy φ ÷ 4 τbd, with the 60 % bond increase for deformed bars and 25 % for compression), lap lengths for flexural tension, direct tension and compression, the 45°, 90°, 135° and 180° bend deductions, the standard 180° hook and the stirrup hook extension. It also gives the cutting length of a closed rectangular stirrup from the member width, depth and clear cover (2(a + b) plus two hook extensions, less three 90° and two 135° bend deductions). **Use as stirrup bar mark** opens the bar editor filled with that stirrup. These rules are still awaiting an engineer's review, so check them against your approved detailing, which always takes precedence. **Reference → IS standards** lists the BIS standards that material specifications cite (cement, aggregates, concrete, reinforcement, structural steel, masonry, finishes and glass) with their grades and classes. It is a reference list of numbers and titles, not the standards themselves. With a project open, select a standard and choose **Adopt for this project** (or **Remove from this project**). Adopted standards are saved with the project and appear as "Standards adopted" on the cover of PDF, Excel, CSV and JSON estimate reports. In the bar editor, **Fill unit mass from IS 1786** sets the unit mass from the diameter, and **Add IS lap allowance to cutting length** adds the chosen number of laps, at the lap length for the chosen concrete grade and lap condition, to the cutting length. Both only fill the fields when you click, and need a diameter and a steel grade such as Fe 500. Enter a straight bar length to get the cutting length with a 180° hook at both ends, and a crank height and number of cranks for a bar cranked at 45°; **Use as hooked bar mark** and **Use as cranked bar mark** start a bar mark from them.
 
-**Project cutting plan** is available from **Draft priced BOQ** and **Reinforcement schedule**. In Draft, select a structural member, enter its section mark, cover and bar layers in Properties, then save and sync. Review the member diagrams on the BOQ page and map each grade and diameter to a compatible frozen SOR item. Specify the steel grade for stairs.
+**Project cutting plan** is available from **Priced bill of quantities** and **Reinforcement schedule**. In Draft, select a structural member, enter its section mark, cover and bar layers in Properties, then save and sync. Review the member diagrams on the BOQ page and map each grade and diameter to a compatible frozen SOR item. Specify the steel grade for stairs.
 
 Enter stock length in mm, steel price per kg, coupling method and installed price per joint. Expand a mark to review the grade and splice inputs. The project includes measured schedules and drawing schedules. Avoid entering the same scope twice. Weight rows without bar details cannot supply cuts. Resolve exclusions in Draft before ordering. Export to retain temporary assumptions.
 
@@ -489,7 +515,7 @@ The cutting list restarts stock numbering for each scenario. Follow rows sharing
 
 In a draft **RA bill → Steel sections**, choose the kg agreement item and add the executed mark. Adjust Nos in **Measurements** for partial execution and check previous bills. Save to capture the section and measurement. When the linked Draft changes, ARTO refreshes scheduled rows in saved draft bills. The previous count follows the schedule only if it still matches the previous full count. Check partial execution after any change. Rows marked REVIEW require removal and re-entry of the verified work before finalisation. Grade and diameter changes also require review of the SOR mapping. Save pending measurements before expecting a sync. A final bill keeps its own section snapshot.
 
-**Steel cuts and wastage** is available under **Quantities → Measured elements → Reinforcement schedule**. Select a mark and enter the stock length, approved joint count per scheduled bar and overlap per joint. Enter the total lap length already included in each scheduled bar so it is counted only once. Choose threaded, swaged, grouted sleeve or bolted coupling. Enter the signed length change per joint for that system, the steel rate per purchased kg and installed price per coupler. Zero rates omit those costs.
+**Bar cutting and wastage** is available under **Quantities → Measured elements → Reinforcement schedule**. Select a mark and enter the stock length, approved joint count per scheduled bar and overlap per joint. Enter the total lap length already included in each scheduled bar so it is counted only once. Choose threaded, swaged, grouted sleeve or bolted coupling. Enter the signed length change per joint for that system, the steel rate per purchased kg and installed price per coupler. Zero rates omit those costs.
 
 Choose **Calculate** to compare equal cuts, purchased bars, offcuts and cost. A positive difference means coupling costs less at the entered rates. **Excel** and **PDF** include the full member schedule and the selected mark comparison. Export before leaving the page to retain the scenario. The calculator leaves approved quantities and the BOQ unchanged. It does not determine joint locations or approve a splice design.
 
@@ -530,15 +556,15 @@ Existing projects can choose **Upgrade to BIM element catalogue** to adopt the 1
 
 To request contractor rates, open **Agreement** and choose a contractor. New schedules use the saved project specifications. Use **Add missing specifications** to bring additions into an existing draft. Export a blank quote request, ask the contractor to fill **RateINR** while retaining the headers and identifiers, then import and review the rates before freezing the agreement.
 
-Under **Resources → Branded materials** or **Branded works**, expand the add-rate form. Search the existing list and choose an item from the dropdown to copy its description and billing unit. For works, searches such as `uPVC window`, `fire door`, or `fabrication` can help locate an item. Choose **Manual entry** for an item outside the catalogue. Enter the brand, INR rate, and supplier reference before publishing. Pin a branded material for rate analysis or a branded work for estimate pricing. Branded works are also available in the project specification picker.
+Under **Resources → Branded materials** or **Branded works**, expand the add-rate form. Search the existing list and choose an item from the dropdown to copy its description and billing unit. For works, searches such as `uPVC window`, `fire door`, or `fabrication` can help locate an item. Choose **Manual entry** for an item outside the catalogue. Enter the brand, INR rate, and supplier reference before publishing. Pin a branded material for analysis of rates or a branded work for estimate pricing. Branded works are also available in the project specification picker.
 
 ## Publish and pin work definitions
 
-Open **PWD rates** for the bundled `2026-Q1` catalogue. **Works** expands to **Work items**, **Notes**, and a work category selector. Sub-items show the parent specification and a bold sub-item line. You can pin a work item from a main rate version to a writable project for use in estimates.
+Open **PWD schedule of rates** for the bundled `2026-Q1` catalogue. **Works** expands to **Work items**, **Notes**, and a work category selector. Sub-items show the parent specification and a bold sub-item line. You can pin a work item from a main rate version to a writable project for use in estimates.
 
 Choose **Export rates to CSV** from a main version. Edit the rate columns, preserve the headers and all rows, and save as UTF-8 CSV. In **Rate creator wizard**, enter a new year and quarter such as `2026-Q2` and review the changes before creating it. The format accepts Q1 through Q4.
 
-From a saved project, choose **Project → Agreement schedule**. Select a contractor and a quarterly base version, add works, and enter rate overrides. Freezing publishes a version such as `2026-Q1-C01-A`, where `C01` is the contractor's code within the project. Carry the custom base RateCard in the app data directory for the full derived catalogue and CSV export.
+From a saved project, choose **Project → Schedule of quantities**. Select a contractor and a quarterly base version, add works, and enter rate overrides. Freezing publishes a version such as `2026-Q1-C01-A`, where `C01` is the contractor's code within the project. Carry the custom base RateCard in the app data directory for the full derived catalogue and CSV export.
 
 The agreement sets both the specifications and the rates the contractor is paid at. In the WinUI preview it is a table of Sl, Code, Specification, Unit, SOR rate and Agreed rate. Leave an agreed rate blank to pay the SOR rate. Under **Add from an approved estimate**, choose an approved estimate and **Add its SOR works** to bring in every SOR work it prices at the agreement's base version. Custom estimate items and works missing from that version are reported and skipped. **Find SOR work** adds individual works.
 
@@ -574,13 +600,13 @@ Choose **Import SOR CSV…** in the resource library, map the columns, review th
 
 ### Reports in Excel and PDF
 
-Estimates, RA bills and agreement schedules export to Excel (.xlsx) and PDF. Each report opens with a cover showing the project, parties and engineers, plus the company logo when one is set, and then its tables:
+Estimates, RA bills and schedules of quantities export to Excel (.xlsx) and PDF. Each report opens with a cover showing the project, parties and engineers, plus the company logo when one is set, and then its tables:
 
 - **Estimate:** bill of quantities grouped by package and chapter, with rate, amount and total when priced. Then the abstract and the measurement book, with Nos, length, breadth, height or depth, and quantity, deductions shown as Less, and a net per item.
 - **RA bill:** from the bill page, **Excel…** or **PDF…**. The abstract shows previous, this-bill and up-to-date quantities and amounts with totals, followed by the bill's measurements. A draft exports what is on screen and is marked DRAFT.
 
 **Accessibility of exports:** PDF reports are not tagged for screen readers. For an accessible copy, use the Excel or CSV export of the same estimate or bill.
-- **Agreement schedule:** from the Agreement page. It lists each work's code, full specification, unit, SOR rate and agreed rate. A draft is marked DRAFT.
+- **Schedule of quantities:** from the Agreement page. It lists each work's code, full specification, unit, SOR rate and agreed rate. A draft is marked DRAFT.
 
 Excel reports use one sheet per table, with number formats, a frozen header and landscape fit-to-width printing. Text such as `=1+2` stays text and never becomes a formula. PDFs are A4 landscape, with the table header repeated on each page and page numbers. After saving, ARTO offers to open the file.
 

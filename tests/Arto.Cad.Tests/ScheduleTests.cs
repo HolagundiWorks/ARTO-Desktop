@@ -59,12 +59,12 @@ public class ScheduleTests
         var s = Run("WALL 0,0 6000,0 6000,4000 0,4000 C", "DOOR D1 2000,0 1700,800", "DOOR D1 4000,0 4300,800", "WINDOW W1 3000,4000",
             "ROOM 3000,2000 Hall", "BUILTUP -115,-115 6115,4115", "PLOTLINE -3115,-4115 9115,6115");
         var openings = Schedules.Of(s.Drawing, "Openings");
-        Assert.Equal(["D1", "Swing", "900", "2100", "", "2", "GF-D01 GF-D02", ""], openings.Rows[0]);
+        Assert.Equal(["D1", "Swing", "900", "2100", "", "2", "GF-D01 GF-D02", "9 DS 21", ""], openings.Rows[0]);
         var areas = Schedules.Of(s.Drawing, "Areas").Rows.ToDictionary(r => r[0], r => r[1]);
         Assert.Equal("21.75", areas["Total carpet area m²"]);
         Assert.Equal("4", areas["Setback on the south m"]);
         Assert.Equal("2", areas["Setback on the north m"]);
         s.Script(["SCHEDULE Openings Place 10000,10000"]);
-        Assert.Contains(s.Drawing.Entities.OfType<TextEntity>(), t => t.Text == "Schedule of openings");
+        Assert.Contains(s.Drawing.Entities.OfType<TextEntity>(), t => t.Text == "Schedule of doors and windows");
     }
 }

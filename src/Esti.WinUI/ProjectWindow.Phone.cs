@@ -55,7 +55,7 @@ public sealed partial class ProjectWindow
         var parts = new List<string>();
         if (done.Projects > 0) parts.Add(Some(done.Projects, "new project"));
         if (done.Clients > 0) parts.Add(Some(done.Clients, "client"));
-        if (done.Bills > 0) parts.Add(Some(done.Bills, "bill") + ", under From site in the project");
+        if (done.Bills > 0) parts.Add(Some(done.Bills, "bill") + ", under Site records in the project");
         return $"Synced with {phone.Name}." + (parts.Count == 0 ? "" : $" Received {string.Join(", ", parts)}.");
     }
 
@@ -120,7 +120,7 @@ public sealed partial class ProjectWindow
         }, phones.Count == 0)));
         page.Children.Add(section);
         page.Children.Add(Label("Projects and clients go both ways, and your frozen agreements go to the phone with their rates. A bill sent from the phone "
-            + "waits under From site in its project. Estimates, rate lists, material lists and agreements made on the phone stay there."));
+            + "waits under Site records in its project. Estimates, rate lists, material lists and agreements made on the phone stay there."));
     }
 
     private async Task SyncPhone(Phone phone)

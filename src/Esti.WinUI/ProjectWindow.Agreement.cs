@@ -26,7 +26,7 @@ public sealed partial class ProjectWindow
         var record = schedules.FirstOrDefault(item => item.Contractor.Equals(contractor, StringComparison.OrdinalIgnoreCase));
         var versions = rates.Versions();
         var baseVersion = record?.BaseVersion ?? versions.Last();
-        var page = Show("agreement", "Agreement schedule", ProjectBreadcrumbs());
+        var page = Show("agreement", "Schedule of quantities", ProjectBreadcrumbs());
         var details = WorkspaceSection("Contractor and rate basis");
         var reports = WorkspaceSection("Reports and quotes");
         var agreementFields = FormFields(details);

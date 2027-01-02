@@ -202,7 +202,7 @@ public static partial class Commands
         var feet = drawing.Imperial;
         var unit = feet ? "sq ft" : "m²";
         var k = drawing.MetresPerUnit * drawing.MetresPerUnit * (feet ? 10.7639104 : 1);
-        var layer = EnsureLayer(s, "A-ANNO-TAG", 7);
+        var layer = EnsureLayer(s, "A-ANNO-IDEN", 7);
         var h = drawing.TextHeight;
         (Pt Middle, double) Place(Entity e)
         {

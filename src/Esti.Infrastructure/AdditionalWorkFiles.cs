@@ -23,8 +23,8 @@ public static class AdditionalWorkFiles
         (var content, signer) = SignedFile.Read(path);
         WorkFile? file;
         try { file = JsonSerializer.Deserialize<WorkFile>(content); }
-        catch (JsonException error) { throw new InvalidDataException("The file is not a readable additional work file.", error); }
-        if (file is not { Format: Format, Work: not null }) throw new InvalidDataException("This is not an ARTO additional work file.");
+        catch (JsonException error) { throw new InvalidDataException("The file is not a readable deviation and extra item file.", error); }
+        if (file is not { Format: Format, Work: not null }) throw new InvalidDataException("This is not an ARTO deviation and extra item file.");
         if (!string.Equals(file.ProjectCode, projectCode, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"This file is for project {file.ProjectCode}, not {projectCode}.");
         AdditionalWork.Validate([file.Work]);

@@ -44,7 +44,7 @@ These rules are fixed by the owner and apply to every app: ARTO, COBIT, BYLO Cal
 - **Desktop:** Microsoft Fluent 2 through native WinUI 3 controls, with Carbon color schemes only. Do not show Fluent, Material or Windows accent colors, and do not replace native control templates.
 - **Carbon styling** is visible in every app: White theme, Carbon Blue 60 for actions, Carbon icons, rules instead of boxes.
 - **Noto Sans** is the only typeface, in apps and PDFs.
-- **Ultra compact sizing** in every app: 28 for buttons, 13 for text, 16 for icons, 12 for gutters. On Windows inputs and rows are 28 too. On the phone inputs are 32 and rows 36.
+- **Ultra compact sizing** in every app, with 16 for icons. On Windows buttons, inputs and rows are 24, text is 12 and gutters are 8. On the phone and the PC page buttons are 28, text is 13 and gutters are 12; phone inputs are 32 and rows 36.
 - **Speed comes first.** Prefer a native control to a custom one, and no decoration that costs time to load or draw.
 - **Shared design tokens.** Take every color, size, space and font from [tokens.json](assets/design-tokens/tokens.json). Never write a hex color, font name or new size in app code. To change a value, edit that file, run `scripts/Export-DesignTokens.ps1` and `scripts/Test-DesignTokens.ps1`, and update every platform copy in the same change. Phone changes go through the [phone and web handover](docs/design/phone-and-web-handover.md).
 - Record an exception in the guidelines before you build it.

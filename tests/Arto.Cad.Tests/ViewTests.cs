@@ -120,7 +120,7 @@ public sealed class ViewTests
     public void Each_tab_offers_its_own_blocks_and_lists_its_own_layers()
     {
         var drawing = Run("TAB Structural").Drawing;
-        Assert.Subset(drawing.Layers.Select(l => l.Name).ToHashSet(), new HashSet<string> { "S-COLS", "S-BEAM", "S-LINT" });
+        Assert.Subset(drawing.Layers.Select(l => l.Name).ToHashSet(), new HashSet<string> { "S-COLS", "S-BEAM", "S-LNTL" });
         Assert.False(Disciplines.Offers("Structural", "FURN"));
         Assert.True(Disciplines.Offers("Plumbing", "PLMB"));
         Assert.False(Disciplines.Offers("Electrical", "DOOR"));
@@ -148,11 +148,11 @@ public sealed class ViewTests
     {
         var session = Run("WALL 0,0 6000,0", "", "DOOR 2000,0 2000,500", "", "WINDOW 4500,0", "", "LINTEL ALL ", "LINTEL ALL ");
         var drawing = session.Drawing;
-        var lintels = drawing.Entities.OfType<PolyEntity>().Where(e => e.Layer == "S-LINT").ToList();
+        var lintels = drawing.Entities.OfType<PolyEntity>().Where(e => e.Layer == "S-LNTL").ToList();
         Assert.Equal(2, lintels.Count);
         Assert.Equal(900 + 300, lintels[0].Vertices[1].P.X - lintels[0].Vertices[0].P.X, 3);
         Assert.True(session.Script(["TAB Structural"]).Ok);
-        Assert.Equal(2, drawing.Entities.Count(e => e.Layer == "S-LINT" && drawing.Visible(e)));
+        Assert.Equal(2, drawing.Entities.Count(e => e.Layer == "S-LNTL" && drawing.Visible(e)));
         Assert.DoesNotContain(drawing.Entities.Where(drawing.Visible), e => e.Layer is "A-DOOR" or "A-GLAZ");
     }
 

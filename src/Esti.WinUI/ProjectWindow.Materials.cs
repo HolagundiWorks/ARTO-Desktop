@@ -15,11 +15,11 @@ public sealed partial class ProjectWindow
         if (project is null || projectPath is null) return;
         var path = projectPath;
         var owner = project;
-        var page = Show("material-needs", "Materials needed", ProjectBreadcrumbs());
+        var page = Show("material-needs", "Material requirement", ProjectBreadcrumbs());
         var estimates = workbook.ListEstimates(path, owner.Id);
         if (estimates.Count == 0)
         {
-            page.Children.Add(EmptyState("documentation", "No estimates yet. Materials come from the rate analysis of an estimate's items."));
+            page.Children.Add(EmptyState("documentation", "No estimates yet. Materials come from the analysis of rates of an estimate's items."));
             return;
         }
         var estimate = estimates.FirstOrDefault(item => item.Id == materialEstimate) ?? estimates[0];
@@ -40,14 +40,14 @@ public sealed partial class ProjectWindow
             ShowMaterialNeeds();
         };
         source.Children.Add(SummaryRow("Quantities from", issue is null ? "The draft" : $"Approved revision {issue.Revision}"));
-        source.Children.Add(SummaryRow("Items without a rate analysis", Number(list.WithoutAnalysis.Count)));
+        source.Children.Add(SummaryRow("Items without an analysis of rates", Number(list.WithoutAnalysis.Count)));
         source.Children.Add(SummaryRow("Items not priced yet", Number(list.NotReady.Count)));
         if (list.WithoutAnalysis.Count + list.NotReady.Count > 0)
             source.Children.Add(Label("The materials of those items are not in the list below."));
         page.Children.Add(source);
         if (plan.Materials.Count == 0)
         {
-            page.Children.Add(EmptyState("documentation", "No materials found. Add materials to the items under Pricing and issue, Rate analysis."));
+            page.Children.Add(EmptyState("documentation", "No materials found. Add materials to the items under Pricing and issue, Analysis of rates."));
             return;
         }
 

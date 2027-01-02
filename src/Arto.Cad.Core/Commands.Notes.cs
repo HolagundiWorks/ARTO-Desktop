@@ -108,7 +108,7 @@ public static partial class Commands
         foreach (var group in parts.GroupBy(Source, StringComparer.OrdinalIgnoreCase))
         {
             var layer = group.Key;
-            var target = layer.StartsWith("SK-", StringComparison.OrdinalIgnoreCase) ? null
+            var target = Disciplines.Sketch(layer) ? null
                 : LayerMap.IsStandard(layer) ? layer : LayerMap.Suggest(layer);
             if (target is null)
             {
@@ -150,7 +150,7 @@ public static partial class Commands
             .Select(e => e.Id).ToHashSet();
         var traced = WallTrace.Trace(s.Drawing, faces).Walls;
         (s.Drawing.CurrentLevel, s.Drawing.Tab) = (floor, "Working");
-        if (s.Drawing.CurrentLayer.StartsWith("SK-", StringComparison.OrdinalIgnoreCase)) s.Drawing.CurrentLayer = Take("A-WALL");
+        if (Disciplines.Sketch(s.Drawing.CurrentLayer)) s.Drawing.CurrentLayer = Take("A-WALL");
         s.Drawing.Changed();
         Levels.Annotate(s.Drawing);
         Materials.Sync(s.Drawing);

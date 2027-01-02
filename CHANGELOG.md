@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A project has two modes, **Estimation** and **Drafting**, chosen in the bottom bar, where the company and project names now are too. Estimation shows the drawing with its measuring tools only and never changes it.
+- The Windows apps are ultra compact: controls, rows and tabs are 24 high, text is 12, and pages, menus and dialogs have less padding. Larger command buttons remain under **Settings → Appearance**.
+- The Estimation menus are in the same floating pane as the drawing's.
+- Each company, client, contractor and project detail is kept in one place. ARTO Office shows and edits ARTO's company, clients and contractors instead of a second copy, billing adds clients it does not have, and Drafting takes the project, client, company and logo from the project. Earlier ARTO Office entries are moved over.
+- An address or scope of several lines keeps all its lines when it is opened again for editing.
+- Standard names: layers follow the AIA CAD Layer Guidelines pattern, doors carry their IS 4021 size, and schedules, billing and measurement use the words of the Indian Standards and CPWD practice. A drawing made with the earlier layer names is converted as it opens, and rates mapped to "shuttering" stay mapped to "formwork".
+
 - ARTO Launcher is part of ARTO. ARTO opens by itself, makes and lists projects, shares the company with client PCs and connects to a server. The suite setup removes an earlier ARTO Launcher and ARTO Draft.
 
 - ARTO now hosts Draft and Estimating in the same project window. Open a project and choose Draft. Switch directly to the BOQ to review pending quantities.

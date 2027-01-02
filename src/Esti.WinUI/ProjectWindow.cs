@@ -47,15 +47,14 @@ public sealed partial class ProjectWindow : Window
         BuildCommandBar();
         if (IsBuilder)
         {
-            ShellTitleBar.Title = BrandLabel.Text = ProductName;
-            AutomationProperties.SetName(BrandLabel, ProductName);
-            BrandImage.Style = BrandImageStyle;
-            AutomationProperties.SetName(BrandImage, ProductName);
+            ShellTitleBar.Title = ProductName;
         }
         Activated += CheckCadPush;
         StartSync();
         Activated += ShowMeasured;
         Title = ProductName;
+        Arto.Cad.Marked.Bold(EstimationMode);
+        Arto.Cad.Marked.Bold(DraftingMode);
         CompanyIcon.Content = CarbonActionIcons.NavigationIcon("enterprise");
         ReferenceIcon.Content = CarbonActionIcons.NavigationIcon("book");
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
@@ -98,7 +97,7 @@ public sealed partial class ProjectWindow : Window
     /// <summary>Asks about unsaved changes and sharing, then closes. Close() alone asks nothing.</summary>
     private async Task CloseWhenReady()
     {
-        if (busy || (editor is not null && !await editor.ConfirmClose()) || !await CanLeave() || !await CanStopSharing($"close {ProductName}")) return;
+        if (busy || !await CanLeave() || (editor is not null && !await editor.ConfirmClose()) || !await CanStopSharing($"close {ProductName}")) return;
         hasPendingEdit = null;
         StopSharing();
         Close();
@@ -134,6 +133,7 @@ public sealed partial class ProjectWindow : Window
 
     private async Task<bool> CanLeave()
     {
+        if (activeSection == "measure") await SaveMeasured();
         if (hasPendingEdit?.Invoke() != true) return true;
         var dialog = new ContentDialog
         {
@@ -227,11 +227,13 @@ public sealed partial class ProjectWindow : Window
         Workspace.Content = WorkspacePage(heading, out var page);
         // Runs after the page has finished adding its content.
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High, () => LayoutPage(page));
-        ProjectIdentity.Visibility = project is null ? Visibility.Collapsed : Visibility.Visible;
-        ProjectTitle.Text = project?.Details.Name ?? "";
+        CommandBand.Visibility = section == "measure" ? Visibility.Collapsed : Visibility.Visible;
+        ProjectTitle.Text = project?.Details.Name ?? "No project open";
         ProjectNumber.Text = string.Join(" · ", new[] { IsBuilder ? project?.Details.Profile.BuilderCode : null, project?.Details.Number }
             .Where(code => !string.IsNullOrEmpty(code)));
-        ProjectNumber.Visibility = ProjectNumber.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        // The project's file, in full, for whoever needs to know which one is open.
+        ToolTipService.SetToolTip(ProjectTitle, project is null ? null : $"{project.Details.Name} · {ProjectNumber.Text}\n{projectPath}");
+        FitPlace();
         SyncProjectTabs(showProjectTabs);
         SetSidebarSelection(section);
         return page;
@@ -282,6 +284,7 @@ public sealed partial class ProjectWindow : Window
             else if (section == "details" && project is not null) ShowDetails(project.Details, false);
             else if (section == "project-zoning") ShowProjectZoning();
             else if (section == "estimates" && project is not null) ShowEstimates();
+            else if (section == "measure" && CanMeasure) ShowMeasure();
             else if (section == "draft-boq" && project is not null) ShowDraftBoq();
             else if (section == "specifications" && project is not null) ShowSpecifications();
             else if (section == "mapper" && project is not null) ShowMapper();
@@ -411,6 +414,9 @@ public sealed partial class ProjectWindow : Window
         project = fileReadOnly ? snapshot.Project : workbook.Open(file);
         projectPath = file;
         readOnly = fileReadOnly;
+        // The company's details as they are now, for the title blocks and reports of this project.
+        if (!fileReadOnly && !IsBuilder && !IsClient && office.WithCompany(project.Details) is var current && current != project.Details)
+            project = workbook.Save(file, project with { Details = current });
         // A project only read is not marked, and the one before it is let go.
         if (fileReadOnly) Release();
         var holder = fileReadOnly ? "" : Claim(file);
@@ -617,9 +623,7 @@ public sealed partial class ProjectWindow : Window
             }
             var input = Read();
             input = (input with { Profile = input.Profile with { Property = property.Read() } }).Validated();
-            if (profile.Company.Name.Length > 0)
-                input = input with { Profile = input.Profile with { Company = profile.Company.Name, CompanyAddress = profile.Company.Address ?? "",
-                    CompanyDirectoryDetails = office.Snapshot(profile.Company) } };
+            input = office.WithCompany(input);
             if (creating)
             {
                 var allocated = numbering.Reserve(NumberedEntity.Project, DateOnly.FromDateTime(DateTime.Now));
@@ -727,8 +731,9 @@ public sealed partial class ProjectWindow : Window
 
     private static TextBox AddText(Panel page, string title, string value)
     {
-        var box = new TextBox { Header = title, Text = value ?? "", FontFamily = CarbonDesktop.Font,
-            FontSize = CarbonDesktop.BodySize };
+        // Lines must be allowed before the text is set: a text box drops everything after the first line otherwise.
+        var box = new TextBox { Header = title, AcceptsReturn = value?.AsSpan().ContainsAny('\r', '\n') == true, Text = value ?? "",
+            FontFamily = CarbonDesktop.Font, FontSize = CarbonDesktop.BodySize };
         page.Children.Add(page is WorkspaceGrid ? box : FormColumn(box));
         return box;
     }

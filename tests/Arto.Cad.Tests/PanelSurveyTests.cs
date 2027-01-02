@@ -21,7 +21,7 @@ public class PanelSurveyTests
         Apply("Yes");
         var rows=Takeoff.Sheet(Dxf.Read(System.Text.Encoding.UTF8.GetBytes(Dxf.Write(s.Drawing))).Drawing,"Test").Rows;
         Assert.Contains(rows,r=>r.Mark=="Slabs concrete" && r.Quantity==1.8m);
-        Assert.Contains(rows,r=>r.Mark=="Slabs shuttering" && r.Quantity==12m);
+        Assert.Contains(rows,r=>r.Mark=="Slabs formwork" && r.Quantity==12m);
         Assert.Equal(2,rows.Count(r=>r.Inputs.StartsWith("BBS1|")));
         Apply("Yes");
         Assert.Single(s.Drawing.Entities.OfType<ElementEntity>());

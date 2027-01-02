@@ -32,9 +32,12 @@ public sealed record CadPushChanges(IReadOnlyList<DraftItem> Items, IReadOnlyLis
             var rows = new List<MeasurementRow>();
             var description = item.Description;
             var dropped = false;
-            foreach (var row in item.Rows)
+            foreach (var kept in item.Rows)
             {
-                if (!FromDrawing(row)) { rows.Add(row); continue; }
+                if (!FromDrawing(kept)) { rows.Add(kept); continue; }
+                // Formwork was called shuttering before. The same mark by its present name keeps its rate.
+                var present = kept.Description.Replace(" shuttering", " formwork", StringComparison.Ordinal);
+                var row = !pending.ContainsKey(kept.Description) && pending.ContainsKey(present) ? kept with { Description = present } : kept;
                 if (!pending.TryGetValue(row.Description, out var next) || next.Template != item.Template)
                 {
                     dropped = true;

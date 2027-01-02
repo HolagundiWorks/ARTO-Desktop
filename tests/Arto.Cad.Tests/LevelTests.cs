@@ -40,7 +40,7 @@ public class LevelTests
         Assert.Equal("Ground", Assert.Single(drawing.Levels, l => Levels.IsFloor(l.Name)).Name);
         Assert.Single(drawing.Entities, e => e.Level == "Ground");
         Assert.Single(drawing.Entities, e => e.Layer == Levels.CentreLayer && drawing.Visible(e));
-        var footings = drawing.Entities.OfType<PolyEntity>().Where(e => e.Layer == "S-FOOT").ToList();
+        var footings = drawing.Entities.OfType<PolyEntity>().Where(e => e.Layer == "S-FNDN").ToList();
         Assert.Equal(2, footings.Count);
         Assert.All(footings, p =>
         {

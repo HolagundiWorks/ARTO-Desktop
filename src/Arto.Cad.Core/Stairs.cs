@@ -236,7 +236,7 @@ public sealed class StairDesign : Design
 
     private static void Plan(Sketch k, Answers a, Stair s)
     {
-        const string L = "A-STRS";
+        const string L = "A-FLOR-STRS";
         const double t = Sketch.Text;
         var (w, g, l1, l2) = (s.Width, s.Going, s.FirstRun, s.SecondRun);
         var (land, all) = (s.Landing, s.Across);
@@ -475,7 +475,7 @@ public sealed class StairDesign : Design
             }
             if (a.Yes("Bars"))
             {
-                const string steel = "S-REBR";
+                const string steel = "S-RBAR";
                 var (main, dist, cover) = (a.Number("MAin"), a.Number("DIst"), a.Number("COver"));
                 if (s.Folded)
                 {

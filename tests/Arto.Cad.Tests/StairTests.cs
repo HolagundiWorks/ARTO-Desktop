@@ -14,7 +14,7 @@ public class StairTests
 
     private static (double X, double Y) Size(Session s)
     {
-        var outline = s.Drawing.Entities.OfType<PolyEntity>().Single(p => p.Layer == "A-STRS").Vertices.Select(v => v.P).ToList();
+        var outline = s.Drawing.Entities.OfType<PolyEntity>().Single(p => p.Layer == "A-FLOR-STRS").Vertices.Select(v => v.P).ToList();
         return (Math.Round(outline.Max(p => p.X) - outline.Min(p => p.X), 3), Math.Round(outline.Max(p => p.Y) - outline.Min(p => p.Y), 3));
     }
 
@@ -25,10 +25,10 @@ public class StairTests
         var stair = Stair.For(3000, 1000, false, 175, 250);
         Assert.Equal(18, stair.Risers);
         Assert.Equal((4250, 1000), Size(session));
-        var risers = session.Drawing.Entities.OfType<LineEntity>().Count(l => l.Layer == "A-STRS" && l.A.X == l.B.X && Math.Abs(l.A.Y - l.B.Y) == 1000);
+        var risers = session.Drawing.Entities.OfType<LineEntity>().Count(l => l.Layer == "A-FLOR-STRS" && l.A.X == l.B.X && Math.Abs(l.A.Y - l.B.Y) == 1000);
         // The first and last risers are the ends of the outline.
         Assert.Equal(16, risers);
-        Assert.All(session.Drawing.Entities.Where(e => e.Level == "Ground"), e => Assert.Equal("A-STRS", e.Layer));
+        Assert.All(session.Drawing.Entities.Where(e => e.Level == "Ground"), e => Assert.Equal("A-FLOR-STRS", e.Layer));
         Assert.Equal("ST1-Section", Design.In(session.Drawing).Single(p => p.View == "Section").Anchor.Level);
     }
 
@@ -61,7 +61,7 @@ public class StairTests
         properties.Single(p => p.Label == "Railing type").Set!(drawing, "None");
         Assert.All(Design.In(drawing), p => Assert.Equal("None", p.Answers["RType"]));
         Assert.DoesNotContain(drawing.Entities, e => e.Layer == "A-ELEV");
-        Assert.DoesNotContain(drawing.Entities, e => e is CircleEntity && e.Layer == "A-STRS");
+        Assert.DoesNotContain(drawing.Entities, e => e is CircleEntity && e.Layer == "A-FLOR-STRS");
     }
 
     [Fact]

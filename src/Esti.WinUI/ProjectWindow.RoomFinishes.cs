@@ -44,7 +44,7 @@ public sealed partial class ProjectWindow
         if (readOnly || project is not { } owner || projectPath is not { } path) return;
         var profile = owner.Details.Profile;
         var page = Show("room-finishes", current is null ? "Add room finish" : "Edit room finish",
-            [.. ProjectBreadcrumbs(), new("Room finishes", ShowRoomFinishes)]);
+            [.. ProjectBreadcrumbs(), new("Room finish schedule", ShowRoomFinishes)]);
         var locations = (profile.BuildingSetup?.Buildings ?? []).SelectMany(building =>
             building.Levels.Select(level => new RoomLocation(building.Id, level.Id, $"{building.Name} · {level.Name}"))).ToArray();
         var specifications = (profile.Specifications ?? []).Where(item =>

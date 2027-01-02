@@ -76,7 +76,7 @@ internal sealed partial class DraftWorkspace
         if (LinkedDatabase() is not { } file) return false;
         if (shared?.File != file) (shared, inStep) = (new SharedSync(file), default);
         if (!always && inStep == (path, session.Drawing.Version, SharedDatabase.Revision(file))) return false;
-        var took = shared.Sync(session.Drawing, path is null ? null : System.IO.Path.GetFileName(path), session.Change);
+        var took = shared.Sync(session.Drawing, path is null ? null : System.IO.Path.GetFileName(path), session.Apply);
         inStep = (path, session.Drawing.Version, SharedDatabase.Revision(file));
         if (took) session.Say("Updated from ARTO.");
         return took;

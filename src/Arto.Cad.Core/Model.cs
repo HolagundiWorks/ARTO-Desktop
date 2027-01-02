@@ -335,7 +335,7 @@ public sealed record HatchEntity(IReadOnlyList<Pt> Outline, string Pattern, doub
         public Dictionary<(HatchEntity, double), IReadOnlyList<Seg>> Clipped { get; } = [];
 
         public List<(string Level, List<Pt> Shape, Pt Min, Pt Max)> Standing(Drawing drawing) => standing ??= drawing.Entities.OfType<InsertEntity>()
-            .Where(i => i.Layer is "A-FURN" or "A-CASE" or "P-FIXT" or "L-SITE")
+            .Where(i => i.Layer is "A-FURN" or "A-FLOR-CASE" or "P-FIXT" or "L-SITE" or "L-PLNT")
             // Nothing unseen leaves a gap.
             .Where(i => drawing.InTab(i.Layer) && drawing.LayerOf(i.Layer).Visible)
             .Select(i => (i.Level, Shape: Footprint(i, drawing))).Where(f => f.Shape.Count > 2)

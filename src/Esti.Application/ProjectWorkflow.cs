@@ -110,7 +110,7 @@ public static class ProjectWorkflow
     // An office that agreed rates without a tender has passed these by.
     private static bool Lapsed(WorkflowFacts facts) => facts.Tenders == 0 && facts.FrozenAgreements > 0;
 
-    private static Step Agreement(WorkflowFacts facts, string todo) => new("agreement", "Agreement schedule",
+    private static Step Agreement(WorkflowFacts facts, string todo) => new("agreement", "Schedule of quantities",
         facts.FrozenAgreements == 0 ? todo : $"{Count(facts.FrozenAgreements, "frozen schedule", "frozen schedules")}.", "agreement",
         facts.FrozenAgreements > 0);
 

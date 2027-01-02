@@ -142,10 +142,10 @@ public static partial class Commands
             var side = half.Unit.Left * (thickness / 2);
             var at = opening.At;
             // One lintel to an opening.
-            if (s.Drawing.Entities.OfType<PolyEntity>().Any(p => p.Level == opening.Level && p.Layer.Equals("S-LINT", StringComparison.OrdinalIgnoreCase)
+            if (s.Drawing.Entities.OfType<PolyEntity>().Any(p => p.Level == opening.Level && p.Layer.Equals("S-LNTL", StringComparison.OrdinalIgnoreCase)
                 && p.Vertices.Count == 4 && ((p.Vertices[0].P + p.Vertices[2].P) * 0.5).DistanceTo(at) < mm)) continue;
             s.Drawing.Add(new PolyEntity([new(at - half - side), new(at + half - side), new(at + half + side), new(at - half + side)], true)
-                { Layer = EnsureLayer(s, "S-LINT", 30, "DASHED"), Level = opening.Level });
+                { Layer = EnsureLayer(s, "S-LNTL", 30, "DASHED"), Level = opening.Level });
             placed++;
         }
         s.Say($"{placed} lintels placed.");

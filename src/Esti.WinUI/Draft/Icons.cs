@@ -14,6 +14,7 @@ internal static partial class Icons
 {
     private static readonly Dictionary<string, string> Drawn = new()
     {
+        ["attachment"] = "F1 M 28.1 18.9 L 13.1 3.9 c -2.5 -2.6 -6.6 -2.6 -9.2 -0.1 S 1.3 10.5 3.9 13 c 0 0 0.1 0.1 0.1 0.1 L 6.8 16 l 1.4 -1.4 l -2.9 -2.9 C 3.6 10 3.6 7.1 5.3 5.4 s 4.6 -1.8 6.3 -0.1 c 0 0 0 0 0.1 0.1 l 14.9 14.9 c 1.8 1.7 1.8 4.6 0.1 6.3 c -1.7 1.8 -4.6 1.8 -6.3 0.1 c 0 0 0 0 -0.1 -0.1 l -7.4 -7.4 c -1 -1 -0.9 -2.6 0 -3.5 c 1 -0.9 2.5 -0.9 3.5 0 l 4.1 4.1 l 1.4 -1.4 c 0 0 -4.2 -4.2 -4.2 -4.2 c -1.8 -1.7 -4.6 -1.6 -6.3 0.2 c -1.6 1.7 -1.6 4.4 0 6.2 l 7.5 7.5 c 2.5 2.6 6.6 2.6 9.2 0.1 S 30.7 21.5 28.1 18.9 C 28.1 19 28.1 18.9 28.1 18.9 L 28.1 18.9 z",
         ["refresh"] = "F1 M 16 6 A 10 10 0 1 0 26 16 L 24 16 A 8 8 0 1 1 16 8 L 16 11 L 22 7 L 16 3 Z",
         ["wall"] = "F0 M 2 6 H 30 V 26 H 2 Z M 4 8 V 12 H 15 V 8 Z M 17 8 V 12 H 28 V 8 Z M 4 14 V 18 H 9 V 14 Z M 11 14 V 18 H 21 V 14 Z M 23 14 V 18 H 28 V 14 Z M 4 20 V 24 H 15 V 20 Z M 17 20 V 24 H 28 V 20 Z",
         ["door"] = "F1 M 6 4 H 8 V 28 H 6 Z M 8 4 C 19.05 4 28 12.95 28 24 H 26 C 26 14.06 17.94 6 8 6 Z M 4 26 H 28 V 28 H 4 Z",
@@ -54,9 +55,9 @@ internal static partial class Icons
     /// <summary>The icon in the colour of whatever holds it. It is decoration: the text or name beside it says what it does.</summary>
     public static PathIcon Get(string name)
     {
-        var data = Drawn.TryGetValue(name, out var own) ? own : Carbon[name];
+        var (size, data) = Drawn.TryGetValue(name, out var own) ? (32, own) : Esti.WinUI.CarbonIcons.Icons[name];
         var icon = (PathIcon)XamlReader.Load($"<PathIcon xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" Data=\"{data}\" />");
-        icon.Data.Transform = new ScaleTransform { ScaleX = 0.5, ScaleY = 0.5 };
+        icon.Data.Transform = new ScaleTransform { ScaleX = 16d / size, ScaleY = 16d / size };
         icon.Width = icon.Height = 16;
         AutomationProperties.SetAccessibilityView(icon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         return icon;

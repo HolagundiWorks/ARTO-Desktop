@@ -62,7 +62,7 @@ public class BarSectionTests
             var drawing=Drawing.New();
             var bars=new Rebar("F1",family,450,40,[new BarLayer("Bottom","A","Fe500",12,4,0,150)
                 {BySpacing=true,CutBasis="Width",Role="Parallel to L"}]) {Base=200,Head=500,Offset=100};
-            var member=drawing.Add(Placing.Rectangle(new(0,0),new(1,0),1600,1200) with {Layer="S-FOOT",Reinforcement=bars});
+            var member=drawing.Add(Placing.Rectangle(new(0,0),new(1,0),1600,1200) with {Layer="S-FNDN",Reinforcement=bars});
             var (w,h,_)=bars.Resolved(drawing,member).Size(drawing,member);
             var resolved=bars.Resolved(drawing,member);
             Assert.Equal(1520,resolved.Layers[0].Cut);

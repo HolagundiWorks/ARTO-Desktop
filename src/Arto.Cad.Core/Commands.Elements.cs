@@ -80,7 +80,7 @@ public static partial class Commands
 
     private static IEnumerable<Prompt> FloorOpening(Session s) => Outlined(s, ElementEntity.Opening, () => 0, "A-FLOR-OPNG", 8, LineTypes.Continuous);
     private static IEnumerable<Prompt> Shaft(Session s) => Outlined(s, ElementEntity.Shaft, () => 0, "A-FLOR-OPNG", 8, LineTypes.Continuous);
-    private static IEnumerable<Prompt> Duct(Session s) => Outlined(s, ElementEntity.Duct, () => 0, "M-DUCT", 6, LineTypes.Continuous);
+    private static IEnumerable<Prompt> Duct(Session s) => Outlined(s, ElementEntity.Duct, () => 0, "M-HVAC-DUCT", 6, LineTypes.Continuous);
     private static IEnumerable<Prompt> PlotOutline(Session s) => Outlined(s, ElementEntity.Plot, () => 0, "A-SITE-PROP", 1, "CENTER");
     private static IEnumerable<Prompt> BuiltUpOutline(Session s)
     {
@@ -89,14 +89,14 @@ public static partial class Commands
         do
         {
             var again = false;
-            foreach (var prompt in Corners(s, corners, exempt ? "area exempt from FSI" : "built-up area", exempt ? [] : ["Exempt"]))
+            foreach (var prompt in Corners(s, corners, exempt ? "area exempt from FSI" : "plinth area", exempt ? [] : ["Exempt"]))
             {
                 yield return prompt;
                 if (prompt.Keyword == "Exempt") { exempt = again = true; break; }
             }
             if (!again) break;
         } while (true);
-        if (corners.Count > 2) Add(s, Make(s, exempt ? ElementEntity.Exempt : ElementEntity.BuiltUp, corners, 0, "A-AREA-BLTP", 6, "DASHED"));
+        if (corners.Count > 2) Add(s, Make(s, exempt ? ElementEntity.Exempt : ElementEntity.BuiltUp, corners, 0, "A-AREA-PLTH", 6, "DASHED"));
     }
 
     private static IEnumerable<Prompt> Roof(Session s)
@@ -130,7 +130,7 @@ public static partial class Commands
         if (foot.Entered) yield break;
         var note = string.Create(CultureInfo.InvariantCulture, $"1:{one:0.##}");
         // The length follows from the rise and slope; the pick gives the way up.
-        ElementEntity At(Pt towards) => Make(s, ElementEntity.Ramp, [foot.Point, foot.Point + (towards - foot.Point).Unit * (height * one)], width, "A-RAMP", 2)
+        ElementEntity At(Pt towards) => Make(s, ElementEntity.Ramp, [foot.Point, foot.Point + (towards - foot.Point).Unit * (height * one)], width, "A-FLOR-RAMP", 2)
             with { Note = note };
         var way = new Prompt(Ask.Point, "Pick the way up") { From = foot.Point, Preview = p => p.DistanceTo(foot.Point) > Geo.Eps ? [At(p)] : [] };
         yield return way;
@@ -158,7 +158,7 @@ public static partial class Commands
     {
         var points = new List<Pt>();
         foreach (var prompt in Path(s, points)) yield return prompt;
-        if (points.Count > 1) Add(s, Make(s, ElementEntity.Railing, points, Usually(s, 1000, 36), "A-HRAL", 8));
+        if (points.Count > 1) Add(s, Make(s, ElementEntity.Railing, points, Usually(s, 1000, 36), "A-FLOR-HRAL", 8));
     }
 
     private static IEnumerable<Prompt> Counter(Session s)
@@ -170,7 +170,7 @@ public static partial class Commands
         s.Say("Pick along the wall with the room on your left.");
         var points = new List<Pt>();
         foreach (var prompt in Path(s, points)) yield return prompt;
-        if (points.Count > 1) Add(s, Make(s, ElementEntity.Counter, points, size, "A-CASE", 2));
+        if (points.Count > 1) Add(s, Make(s, ElementEntity.Counter, points, size, "A-FLOR-CASE", 2));
     }
 
     private static readonly (string Kind, string Letter, double Depth, double Inches)[] CabinetKinds =
@@ -199,7 +199,7 @@ public static partial class Commands
             // A unit is named by its width in millimetres, or in inches.
             var named = width * s.Drawing.MetresPerUnit / (s.Drawing.Imperial ? 0.0254 : 0.001);
             var name = string.Create(CultureInfo.InvariantCulture, $"{unit.Letter} {named:0.#}");
-            Add(s, Make(s, ElementEntity.Cabinet, [at, next, next + u.Left * depth, at + u.Left * depth], depth, "A-CASE", 2) with { Note = name });
+            Add(s, Make(s, ElementEntity.Cabinet, [at, next, next + u.Left * depth, at + u.Left * depth], depth, "A-FLOR-CASE", 2) with { Note = name });
             at = next;
         }
     }
@@ -219,7 +219,7 @@ public static partial class Commands
         {
             var u = (along - corner.Point).Unit;
             var at = corner.Point + u * (width * i);
-            return Make(s, ElementEntity.Parking, [at, at + u * width, at + u * width + u.Left * length, at + u.Left * length], width, "A-PRKG", 8)
+            return Make(s, ElementEntity.Parking, [at, at + u * width, at + u * width + u.Left * length, at + u.Left * length], width, "A-SITE-PRKG", 8)
                 with { Note = $"P{had + i + 1}" };
         }
         var way = new Prompt(Ask.Point, "Pick the way the row runs; bays lie to its left")

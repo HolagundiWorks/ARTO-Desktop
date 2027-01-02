@@ -271,7 +271,7 @@ internal sealed partial class RightPane : UserControl
     private readonly Session session;
     private readonly List<Action> offer = [];
     private string tab = "";
-    private bool imperial;
+    private bool imperial, measuring;
 
     public IReadOnlyList<PaneSection> Sections => sections;
 
@@ -306,7 +306,8 @@ internal sealed partial class RightPane : UserControl
             section.RegisterPropertyChangedCallback(Expander.IsExpandedProperty, (_, _) => Fill());
             offer.Add(() =>
             {
-                var offered = groups.Any(g => Disciplines.Offers(session.Drawing.Tab, g));
+                // Only the layers are for looking; the blocks are for drawing.
+                var offered = !session.MeasureOnly && groups.Any(g => Disciplines.Offers(session.Drawing.Tab, g));
                 // The layers take the place of an open section that goes.
                 if (!offered && section.IsExpanded) { sections[0].Body.IsExpanded = true; section.IsExpanded = false; }
                 section.IsEnabled = offered;
@@ -321,9 +322,9 @@ internal sealed partial class RightPane : UserControl
 
     public void Refresh()
     {
-        if (tab != session.Drawing.Tab || imperial != session.Drawing.Imperial)
+        if (tab != session.Drawing.Tab || imperial != session.Drawing.Imperial || measuring != session.MeasureOnly)
         {
-            (tab, imperial) = (session.Drawing.Tab, session.Drawing.Imperial);
+            (tab, imperial, measuring) = (session.Drawing.Tab, session.Drawing.Imperial, session.MeasureOnly);
             foreach (var show in offer) show();
         }
         layers.Refresh();

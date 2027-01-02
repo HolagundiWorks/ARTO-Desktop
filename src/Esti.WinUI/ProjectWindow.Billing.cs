@@ -17,7 +17,7 @@ public sealed partial class ProjectWindow
         var path = projectPath;
         var owner = project;
         var page = Show("billing", "RA bills", ProjectBreadcrumbs());
-        page.Children.Add(Actions(Action("From site", () => ShowSite(SiteKinds[SiteProjects.BillKind])), Action("Open bill file…", OpenBillFile)));
+        page.Children.Add(Actions(Action("Site records", () => ShowSite(SiteKinds[SiteProjects.BillKind])), Action("Open bill file…", OpenBillFile)));
         var agreements = workbook.ReadAgreements(path, owner.Id).Where(item => item.FrozenVersions().Any()).ToArray();
         if (agreements.Length == 0)
         {
@@ -338,7 +338,7 @@ public sealed partial class ProjectWindow
     {
         var section = new StackPanel { Spacing = WorkspaceSpacing.Related };
         section.Children.Add(SectionHeading("Additional items"));
-        section.Children.Add(Label("Approved additional work is listed with the items to measure. Raise or check it under Additional work."));
+        section.Children.Add(Label("Approved deviations and extra items are listed with the items to measure. Raise or check them under Deviations and extra items."));
         void Store(IReadOnlyList<AdditionalItem> additions, IReadOnlyList<BillItem> items, string done)
         {
             var saved = workbook.SaveBill(path, projectId, draft() with { Additions = additions, Items = items });
@@ -359,7 +359,7 @@ public sealed partial class ProjectWindow
             }));
             section.Children.Add(line);
         }
-        section.Children.Add(Actions(Action("Open additional work", async () => { if (await CanLeave()) ShowAdditionalWork(); })));
+        section.Children.Add(Actions(Action("Open deviations and extra items", async () => { if (await CanLeave()) ShowAdditionalWork(); })));
         return section;
     }
 

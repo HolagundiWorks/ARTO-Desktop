@@ -24,13 +24,13 @@ Its data is kept apart from ARTO's, in `%LOCALAPPDATA%\ESTI-Builder`.
 4. For any item, open **Remarks and measurement sheet** to write remarks, propose a specification change or an omission, and
    change or add measurement rows. **Add an item** covers work the tender missed.
 5. **Save draft** keeps the bid in the project. **Submit bid…** writes the `.estibid` file to send to the issuer. Files are [signed](manual.md#signed-files-between-companies) with your company's key, and the bid is encrypted so that only the issuing office can open it. Your bid stays in the project; the file cannot be opened again by you.
-A project made from a tender has its own steps: price, submit, record the result, agreement, schedule and RA bills. When you set a tender to **Won**, **Set up agreement** turns your bid rates into a draft agreement schedule.
+A project made from a tender has its own steps: price, submit, record the result, agreement, schedule and RA bills. When you set a tender to **Won**, **Set up agreement** turns your bid rates into a draft schedule of quantities.
 
 Running bills list additional quantities and additional items separately, for you to attach to your own bill. See [Running bills](manual.md#running-bills).
 
-## Additional work
+## Deviations and extra items
 
-Raise work outside your agreement under **Project → Additional work** and send it to the engineer's office. See [Additional work](manual.md#additional-work).
+Raise work outside your agreement under **Project → Deviations and extra items** and send it to the engineer's office. See [Deviations and extra items](manual.md#deviations-and-extra-items).
 
 ## Sharing projects on the office network
 
@@ -48,8 +48,8 @@ Projects and clients go both ways. The details of a project that is on both are 
 
 ### Bills from the phone
 
-1. Freeze your rates under **Agreement schedule**. The agreement is on the phone after the next sync.
+1. Freeze your rates under **Schedule of quantities**. The agreement is on the phone after the next sync.
 2. On the phone, open the agreement, choose **New bill**, measure it and choose **Send to office**. The bill goes without rates.
-3. In the project, open **Execution, From site** and choose **Take into RA bills**, or **Return to site** with a note. Once taken, the bill cannot be changed on the phone.
+3. In the project, open **Execution, Site records** and choose **Take into RA bills**, or **Return to site** with a note. Once taken, the bill cannot be changed on the phone.
 
 The phone rounds each row to two decimals, so its amount can differ slightly. The amount on the desktop stands.

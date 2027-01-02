@@ -11,18 +11,18 @@ public sealed partial class Mcp
     private static readonly Dictionary<string, string> LayerUse = new(StringComparer.OrdinalIgnoreCase)
     {
         ["A-WALL"] = "walls", ["A-DOOR"] = "doors", ["A-GLAZ"] = "windows", ["A-COLS"] = "columns", ["A-FLOR"] = "floors and finishes",
-        ["A-FURN"] = "furniture", ["A-STRS"] = "stairs", ["A-ROOF"] = "roof", ["A-CLNG"] = "ceiling", ["A-ROOM"] = "rooms",
-        ["A-ELEV"] = "elevations", ["A-SECT"] = "sections", ["A-LIFT"] = "lifts", ["A-DEMO"] = "to be demolished", ["A-EXIST"] = "existing",
+        ["A-FURN"] = "furniture", ["A-FLOR-STRS"] = "stairs", ["A-ROOF"] = "roof", ["A-CLNG"] = "ceiling", ["A-AREA-IDEN"] = "rooms",
+        ["A-ELEV"] = "elevations", ["A-SECT"] = "sections", ["A-FLOR-EVTR"] = "lifts", ["A-DEMO"] = "to be demolished", ["A-EXST"] = "existing",
         ["A-ANNO-TEXT"] = "text and leaders", ["A-ANNO-DIMS"] = "dimensions", ["A-ANNO-PATT"] = "hatching", ["A-ANNO-TTLB"] = "title block",
         ["A-ANNO-SYMB"] = "annotation symbols", ["A-ANNO-SECT"] = "section marks", ["A-ANNO-NOTE"] = "notes", ["A-GRID"] = "column grid",
-        ["A-GRID-IDEN"] = "grid marks", ["A-LEVL"] = "level lines", ["S-COLS"] = "structural columns", ["S-BEAM"] = "beams",
-        ["S-LINT"] = "lintels", ["S-FOOT"] = "footings", ["E-LITE"] = "lighting and switches", ["E-POWR"] = "power points",
-        ["P-FIXT"] = "sanitary fittings", ["P-PIPE"] = "pipes and drains", ["M-HVAC"] = "air conditioning", ["L-SITE"] = "site and landscape",
-        ["C-PROP"] = "property boundary", ["0"] = "block contents", ["S-SLAB"] = "slabs", ["A-HRAL"] = "railings",
-        ["A-CASE"] = "counters and cabinets", ["A-ANNO-TAG"] = "tags", ["A-ANNO-SCHD"] = "schedule tables",
-        ["A-WALL-FNSH"] = "wall finish lines", ["A-FLOR-OPNG"] = "openings in slabs", ["A-RAMP"] = "ramps", ["A-PRKG"] = "parking bays",
-        ["S-REBR"] = "reinforcement", ["E-ANNO-IDEN"] = "electrical numbers", ["M-DUCT"] = "ducts",
-        ["A-SITE-PROP"] = "plot outline", ["A-SITE-GATE"] = "gates", ["A-AREA-BLTP"] = "built-up outline"
+        ["A-GRID-IDEN"] = "grid marks", ["A-ANNO-LEVL"] = "level lines", ["S-COLS"] = "structural columns", ["S-BEAM"] = "beams",
+        ["S-LNTL"] = "lintels", ["S-FNDN"] = "footings", ["E-LITE"] = "lighting and switches", ["E-POWR"] = "power points",
+        ["P-FIXT"] = "sanitary fittings", ["P-PIPE"] = "pipes and drains", ["M-HVAC"] = "air conditioning", ["L-SITE"] = "roads, paths, vehicles and other site work", ["L-PLNT"] = "trees and planting",
+        ["C-PROP"] = "property boundary", ["0"] = "block contents", ["S-SLAB"] = "slabs", ["A-FLOR-HRAL"] = "railings",
+        ["A-FLOR-CASE"] = "counters and cabinets", ["A-ANNO-IDEN"] = "tags", ["A-ANNO-SCHD"] = "schedule tables",
+        ["A-WALL-FNSH"] = "wall finish lines", ["A-FLOR-OPNG"] = "openings in slabs", ["A-FLOR-RAMP"] = "ramps", ["A-SITE-PRKG"] = "parking bays",
+        ["S-RBAR"] = "reinforcement", ["E-ANNO-IDEN"] = "electrical numbers", ["M-HVAC-DUCT"] = "ducts",
+        ["A-SITE-PROP"] = "plot boundary", ["A-SITE-GATE"] = "gates", ["A-AREA-PLTH"] = "plinth area outline"
     };
 
     /// <summary>What a standard layer is for, or nothing.</summary>
@@ -37,11 +37,11 @@ public sealed partial class Mcp
         """
 
 
-        Slabs go to S-SLAB, railings to A-HRAL, counters and cabinets to A-CASE, tags to A-ANNO-TAG, schedule tables to
+        Slabs go to S-SLAB, railings to A-FLOR-HRAL, counters and cabinets to A-FLOR-CASE, tags to A-ANNO-IDEN, schedule tables to
         A-ANNO-SCHD. Walls, doors, windows, rooms, columns, beams, stairs, grids, dimensions, text, leaders and LIBRARY symbols go to
         their own layers by themselves. LINE, PLINE, RECTANG, CIRCLE, ARC, ELLIPSE, SPLINE and INSERT go to the current
         layer, so give run_commands a tab or a layer for them: tab "Electrical" for wiring, tab "Plumbing" for pipes,
-        layer "A-FURN" for loose furniture drawn by hand, layer "L-SITE" for planting. Give level for another floor.
+        layer "A-FURN" for loose furniture drawn by hand, layer "L-PLNT" for planting. Give level for another floor.
         Put each discipline in its own call with its tab. LAYER Set inside a script changes the layer for what follows.
         """;
 

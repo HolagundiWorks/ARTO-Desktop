@@ -24,7 +24,7 @@ public sealed record SteelRun(string Member, string Mark, string Grade, decimal 
         foreach (var token in notes.Split(" · ").Where(t => t.StartsWith("BBS1|", StringComparison.Ordinal)).SelectMany(t => t.Split(';')))
         {
             var p = token.Split('|');
-            if (p.Length is not (13 or 14 or 15) || p[0] != "BBS1") throw new ArgumentException("Invalid Draft bar schedule. Sync again.");
+            if (p.Length is not (13 or 14 or 15) || p[0] != "BBS1") throw new ArgumentException("Invalid bar schedule. Sync again.");
             decimal D(int i) => decimal.Parse(p[i], NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
             int I(int i) => int.Parse(p[i], CultureInfo.InvariantCulture);
             yield return new(drawing + " / " + p[1], p[2], p[3], D(4), D(5), I(6), D(7), I(8), D(9), D(10), D(11), p[12], p.ElementAtOrDefault(13) ?? "", p.Length==15 && p[14].Length==65 ? p[14] : "");

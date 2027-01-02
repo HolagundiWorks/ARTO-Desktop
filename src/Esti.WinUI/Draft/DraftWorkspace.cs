@@ -50,12 +50,13 @@ internal sealed partial class DraftWorkspace
     private readonly Recovery recovery = new(Path.Combine(AgentSettings.Folder, "recovery"));
     private long keptVersion;
     private static readonly string SnapFile = Path.Combine(AgentSettings.Folder, "snaps.txt");
-    private static readonly string FirmFile = Path.Combine(AgentSettings.Folder, "firm.txt");
     private IReadOnlyList<string> keptSnaps = [];
 
     private readonly Window owner;
-    private readonly Action returnToProject;
-    private readonly Action openSheets;
+    private readonly Action returnToProject, openPricedBoq;
+    private readonly Action openSheets, editProject;
+    private readonly Func<byte[]?> companyLogo;
+    private Grid foot = null!;
     private Microsoft.UI.Dispatching.DispatcherQueue DispatcherQueue => root.DispatcherQueue;
     internal Grid View => root;
     internal bool Dirty => session.Drawing.Version != savedVersion;
@@ -64,6 +65,8 @@ internal sealed partial class DraftWorkspace
     internal async Task<bool> SaveForSwitch()
     {
         if (dialog) return false;
+        // A measurement under way changes nothing, so it is simply ended.
+        if (session.MeasureOnly) session.Cancel();
         if (session.Busy || agent.Busy)
         {
             session.Say("Finish the active command or press Esc before switching.");
@@ -99,11 +102,15 @@ internal sealed partial class DraftWorkspace
         recovery.Dispose();
     }
 
-    public DraftWorkspace(Window owner, string open, Action returnToProject, Action openSheets)
+    public DraftWorkspace(Window owner, string open, Action returnToProject, Action openPricedBoq, Action openSheets,
+        Action editProject, Func<byte[]?> companyLogo)
     {
         this.owner = owner;
         this.returnToProject = returnToProject;
+        this.openPricedBoq = openPricedBoq;
         this.openSheets = openSheets;
+        this.editProject = editProject;
+        this.companyLogo = companyLogo;
         var fontFile = Path.Combine(AppContext.BaseDirectory, "Assets", "NotoSans-Regular.ttf");
         var font = File.Exists(fontFile) ? SKTypeface.FromFile(fontFile) : null;
         canvas = new(session, font);
@@ -123,7 +130,6 @@ internal sealed partial class DraftWorkspace
                 else ShowLevel(name);
             }
         };
-        LoadFirm(session.Drawing);
         rightPane = new(session, Run);
         settingsBar = new(session, () => { Refresh(); input.Focus(FocusState.Programmatic); });
         session.Snaps = keptSnaps = SnapModes.Load(SnapFile);
@@ -132,6 +138,7 @@ internal sealed partial class DraftWorkspace
 
         session.Updated += Refresh;
         session.HostRequested += Host;
+        session.DetailsFrom = "Project details and Company profile, in Estimation";
         canvas.CursorMoved += point => { at = point; Status(); };
         canvas.ZoomChanged += () => zoom.Text = $"Zoom {canvas.ZoomLabel}";
         canvas.Used += () => input.Focus(FocusState.Programmatic);
@@ -145,8 +152,8 @@ internal sealed partial class DraftWorkspace
         // A window that closes normally has nothing to recover.
         closing = (_, _) => Close();
         owner.Closed += closing;
-        session.Say("ARTO Draft. Type a command (HELP lists them). Start with / to ask the AI.");
-        if (!agent.Listen()) session.Say("Another ARTO Draft window holds the agent connection.");
+        session.Say("ARTO. Type a command (HELP lists them). Start with / to ask the AI.");
+        if (!agent.Listen()) session.Say("Another ARTO drawing holds the agent connection.");
         root.Loaded += async (_, _) => { if (projectDatabase is null) await OpenFolder(open); };
         Refresh();
         root.Loaded += (_, _) => { canvas.Fit(); input.Focus(FocusState.Programmatic); };
@@ -168,6 +175,8 @@ internal sealed partial class DraftWorkspace
         zoom.FontFamily = font;
         zoom.FontSize = caption;
         input.FontFamily = font;
+        // Named, so that assistive technology has one container that stays the parent of all this as the drawing moves between modes.
+        AutomationProperties.SetName(root, "Drawing workspace");
         AutomationProperties.SetName(input, "Command");
         AutomationProperties.SetName(history, "Command history");
         AutomationProperties.SetLiveSetting(prompt, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
@@ -193,7 +202,7 @@ internal sealed partial class DraftWorkspace
         line.Children.Add(prompt);
         Grid.SetColumn(input, 1);
         line.Children.Add(input);
-        var attach = AttachButton();
+        attach = AttachButton();
         Grid.SetColumn(attach, 2);
         line.Children.Add(attach);
         historyScroll.Content = history;
@@ -202,7 +211,7 @@ internal sealed partial class DraftWorkspace
         stack.Children.Add(attachedRow);
         stack.Children.Add(line);
         status.VerticalAlignment = VerticalAlignment.Center;
-        var foot = new Grid { ColumnSpacing = 12 };
+        foot = new Grid { ColumnSpacing = 8, MinHeight = 24 };
         foot.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         foot.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         foot.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
@@ -211,11 +220,13 @@ internal sealed partial class DraftWorkspace
         foot.Children.Add(zoom);
         Grid.SetColumn(settingsBar, 2);
         foot.Children.Add(settingsBar);
+        foot.SizeChanged += (_, change) => settingsBar.Compact(change.NewSize.Width < 900);
         bar.Child = stack;
         canvas.Covered = () => bar.ActualHeight + bar.Margin.Bottom;
 
         root.RowDefinitions.Add(new() { Height = GridLength.Auto });
         root.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new() { Height = GridLength.Auto });
         root.RowDefinitions.Add(new() { Height = GridLength.Auto });
         // One rounded frame holds the drawing, its tabs above and below, and the panes at its sides. Its corners are
         // filled by the parts inside, which are rounded to match.
@@ -225,7 +236,7 @@ internal sealed partial class DraftWorkspace
             """);
         leftHost = new(leftPane, leftPane.Sections, true);
         rightHost = new(rightPane, rightPane.Sections, false);
-        var menu = Menu();
+        menu = Menu();
         root.Children.Add(menu);
         var tabs = new ScrollViewer
         {
@@ -278,7 +289,10 @@ internal sealed partial class DraftWorkspace
         Grid.SetRow(frame, 1);
         root.Children.Add(frame);
         foot.Margin = new(8, 2, 8, 2);
-        Grid.SetRow(foot, 2);
+        measureTools = MeasureTools();
+        Grid.SetRow(measureTools, 2);
+        root.Children.Add(measureTools);
+        Grid.SetRow(foot, 3);
         root.Children.Add(foot);
         root.RequestedTheme = ElementTheme.Light;
 
@@ -313,7 +327,7 @@ internal sealed partial class DraftWorkspace
     {
         var text = input.Text;
         hint = !session.Busy && !asking && text.Length > 0 && !text.Contains(' ')
-            ? string.Join("   ", Commands.Matching(text).Take(6).Select(c => c.Aliases.Length > 0 ? $"{c.Name} ({c.Aliases[0]})" : c.Name))
+            ? string.Join("   ", Commands.Matching(text).Where(session.Allows).Take(6).Select(c => c.Aliases.Length > 0 ? $"{c.Name} ({c.Aliases[0]})" : c.Name))
             : "";
         Status();
         // A sentence for the AI keeps its spaces.
@@ -397,7 +411,7 @@ internal sealed partial class DraftWorkspace
                 break;
             case VirtualKey.Tab when !control && !Down(VirtualKey.Shift):
                 if (input.Text.Length == 0) asking = !asking;
-                else if (Commands.Matching(input.Text).FirstOrDefault() is { } match)
+                else if (Commands.Matching(input.Text).FirstOrDefault(session.Allows) is { } match)
                 {
                     input.Text = match.Name;
                     input.SelectionStart = input.Text.Length;
@@ -421,30 +435,11 @@ internal sealed partial class DraftWorkspace
             case VirtualKey.Z when control: session.Cancel(); session.Undo(); break;
             case VirtualKey.Y when control: session.Cancel(); session.Redo(); break;
             case VirtualKey.S when control && !Down(VirtualKey.Shift): _ = Save(false); break;
-            case VirtualKey.O when control: _ = Import(); break;
+            case VirtualKey.O when control && !session.MeasureOnly: _ = Import(); break;
             case VirtualKey.P when control: session.Cancel(); session.Submit("PLOT"); break;
             default: handled = false; break;
         }
         args.Handled = handled;
-    }
-
-    private void LoadFirm(Drawing drawing)
-    {
-        try { Project.LoadFirm(FirmFile, drawing); }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            session.Say($"Could not read the firm details. {exception.Message}");
-        }
-    }
-
-    private void KeepFirm()
-    {
-        try { Project.SaveFirm(FirmFile, session.Drawing); }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            session.Say($"Could not keep the firm details. {exception.Message}");
-            Refresh();
-        }
     }
 
     private void KeepSnaps()
@@ -468,7 +463,8 @@ internal sealed partial class DraftWorkspace
         historyScroll.ChangeView(null, historyScroll.ScrollableHeight, null, true);
         prompt.Text = asking ? "Ask AI:" : session.Current?.WandType is not null ? session.Current.Message : session.PromptText;
         RefreshWand();
-        input.PlaceholderText = asking ? "Say what to draw or change" : "Command, or / and a request for the AI";
+        input.PlaceholderText = asking ? "Say what to draw or change"
+            : session.MeasureOnly ? "Choose a tool below. Type a name or a length when asked" : "Command, or / and a request for the AI";
         leftPane.Refresh();
         ShowProperties();
         settingsBar.Refresh();
@@ -676,7 +672,7 @@ internal sealed partial class DraftWorkspace
             if (recovery.Left() is { } left)
                 session.Say($"Unsaved work from {File.GetLastWriteTime(left):dd MMM HH:mm} was found. Type RECOVER to open it.");
             SuggestLayerMap();
-            if (skipped > 0) session.Say($"{skipped} objects of kinds ARTO Draft does not read are left out. " +
+            if (skipped > 0) session.Say($"{skipped} objects of kinds ARTO does not read are left out. " +
                 "Save creates a separate working drawing. The original stays intact.");
             canvas.Fit();
         }
@@ -714,7 +710,7 @@ internal sealed partial class DraftWorkspace
             using (var sheet = new MemoryStream())
             {
                 note = Cad.Plot.Pdf(session.Drawing, sheet, settings, plotFont, name,
-                    File.Exists(LogoFile) ? File.ReadAllBytes(LogoFile) : null);
+                    Logo());
                 await File.WriteAllBytesAsync(target, sheet.ToArray());
             }
             session.Say($"Plotted {Path.GetFileName(target)}: {note}");
@@ -733,10 +729,13 @@ internal sealed partial class DraftWorkspace
         if (designer is not null) { designer.Activate(); return; }
         var font = Path.Combine(AppContext.BaseDirectory, "Assets", "NotoSans-Regular.ttf");
         designer = new TitleBlockWindow(session.Drawing.Snapshot(), path, File.Exists(font) ? SKTypeface.FromFile(font) : null,
-            File.Exists(LogoFile) ? File.ReadAllBytes(LogoFile) : null, name =>
+            Logo(), name =>
             {
-                session.Drawing.Info[Cad.Plot.BlockKey] = name;
-                session.Drawing.Changed();
+                session.Change(drawing =>
+                {
+                    drawing.Info[Cad.Plot.BlockKey] = name;
+                    drawing.Changed();
+                });
                 Refresh();
             });
         designer.Closed += (_, _) => designer = null;

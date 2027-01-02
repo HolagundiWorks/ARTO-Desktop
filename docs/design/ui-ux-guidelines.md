@@ -9,7 +9,7 @@ These rules cover every app: ARTO, COBIT, BYLO Calc and the ARTO CAD Kit on Wind
 3. **Native controls.** Windows uses WinUI 3 with Fluent 2 behaviour. The phone keeps its current UI, Material 3. The PC page is plain HTML and CSS.
 4. **Carbon colours only.** Every colour is a role from the shared tokens. No Fluent, Material or Windows accent colour shows.
 5. **Noto Sans** is the only typeface, in the apps and in the PDFs they write.
-6. **Ultra compact.** Buttons are 28 high, text is 13, icons are 16. More work fits on a screen, and dense tables come before cards.
+6. **Ultra compact.** On Windows buttons, inputs and rows are 24 high and text is 12. On the phone and the PC page buttons are 28 and text is 13. Icons are 16. More work fits on a screen, and dense tables come before cards.
 7. **Fast.** Use the platform's own controls. No web views, custom-drawn controls, blurs or shadows on Windows.
 
 ## Design tokens
@@ -62,6 +62,7 @@ Noto Sans in one scale. The unit is DIP on Windows, sp on the phone and px on th
 | headline | 18 | The page title, or the one standout figure of a section |
 | display | 24 | A large reading on the phone, such as a result |
 
+- **Windows** is one step smaller: caption 11, body 12, title 13, headline 16.
 - **Weight.** Windows and the PC page use Regular for text and SemiBold for titles, table totals and the current item. The phone keeps its light look: 300 for text, 400 for labels and titles, 200 at 24.
 - **Figures** are Noto Sans too, right-aligned, with two decimals for quantities, rates and amounts. No monospaced face.
 - **Condensed** is only for the BYLO rule tables.
@@ -78,6 +79,8 @@ Noto Sans in one scale. The unit is DIP on Windows, sp on the phone and px on th
 | section | 16 | Between sections |
 | major | 24 | Around the parts of a wide page |
 
+On Windows group is 8, section 12 and major 16.
+
 Use 1 for rules and 2 for the fine padding inside controls. Prefer a divider to a wider gap, and a gap to a box.
 
 ### Size
@@ -85,15 +88,15 @@ Use 1 for rules and 2 for the fine padding inside controls. Prefer a divider to 
 | Part | Windows | Phone | PC page |
 | --- | --- | --- | --- |
 | Icon | 16 | 16 | 16 |
-| Button | 28 | 28 | 28 |
+| Button | 24 | 28 | 28 |
 | Button inside a table row | 24 | in a 36 row | 28 |
-| Input, combo box | 28 | 32 | 28 |
-| Table or list row | 28 | 36 | 28 |
+| Input, combo box | 24 | 32 | 28 |
+| Table or list row | 24 | 36 | 28 |
 | Touch target | not touch-first, 24 at least | 36 | 24 at least |
 | Top bar | the native title bar | 40 | 40 |
 | Corner | Fluent: 4 for controls, 8 for dialogs. Tables and tiles are square. | 8 | square |
 
-The Windows apps keep the **Command density** setting. Compact is the standard and the default. Standard (32) and Comfortable (40) stay for people who need larger targets.
+The Windows apps keep the **Command density** setting. Compact (24) is the standard and the default. 24 is the smallest target WCAG 2.2 AA allows, so nothing goes below it. Standard (32) and Comfortable (40) stay for people who need larger targets.
 
 ## One UX in every app
 

@@ -204,6 +204,19 @@ public sealed class OfficeDirectory(string? path = null)
         };
     }
 
+    /// <summary>The project with the company as the directory has it now. Every way of making or saving a project uses this.</summary>
+    public ProjectDetails WithCompany(ProjectDetails details)
+    {
+        var company = Read().Company;
+        return company.Name.Length == 0 ? details : details with
+        {
+            Profile = details.Profile with
+            {
+                Company = company.Name.Trim(), CompanyAddress = company.Address?.Trim() ?? "", CompanyDirectoryDetails = Snapshot(company).Trimmed()
+            }
+        };
+    }
+
     /// <summary>Full path of a stored logo, or null when none is set or the file is missing.</summary>
     public string? LogoPath(string? name)
     {

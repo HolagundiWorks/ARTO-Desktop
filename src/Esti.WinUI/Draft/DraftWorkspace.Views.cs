@@ -14,6 +14,7 @@ internal sealed partial class DraftWorkspace
     private readonly StackPanel disciplineTabs = new() { Orientation = Orientation.Horizontal, Spacing = -Flare };
     private readonly StackPanel levelTabs = new() { Orientation = Orientation.Horizontal, Spacing = -Flare };
     private readonly ToggleButton trace = Marked.Bold(new ToggleButton { Height = 24, MinHeight = 24, MinWidth = 0, Padding = new(8, 0, 8, 0) });
+    private Button? notesTab, editLevels;
     private string levelsShown = "-";
     // What the Trace button brings back: the floor and the discipline last chosen.
     private string traceFloor = "", traceDiscipline = "";
@@ -77,10 +78,10 @@ internal sealed partial class DraftWorkspace
             foreach (var tab in Disciplines.Tabs)
                 disciplineTabs.Children.Add(ViewTab(tab.Title, tab.Name, true, () => { Run(["TAB", tab.Name]); Refresh(); }));
             // Not a view of the drawing: it opens the notes and legends.
-            var notes = Shaped(new Button { Content = "Notes", Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0), Margin = new(Flare, 0, 0, 0) }, true);
-            AutomationProperties.SetName(notes, "Notes");
-            notes.Click += (_, _) => { Run(["NOTES"]); Refresh(); };
-            disciplineTabs.Children.Add(notes);
+            notesTab = Shaped(new Button { Content = "Notes", Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0), Margin = new(Flare, 0, 0, 0) }, true);
+            AutomationProperties.SetName(notesTab, "Notes");
+            notesTab.Click += (_, _) => { Run(["NOTES"]); Refresh(); };
+            disciplineTabs.Children.Add(notesTab);
             trace.FontSize = TextSizes.Body;
             trace.VerticalAlignment = VerticalAlignment.Center;
             AutomationProperties.SetName(trace, "Trace");
@@ -113,11 +114,12 @@ internal sealed partial class DraftWorkspace
             levelTabs.Children.Clear();
             levelTabs.Children.Add(ViewTab("Centre lines", Levels.Centre, false, () => ShowLevel(Levels.Centre)));
             foreach (var name in names.Where(Levels.IsFloor)) levelTabs.Children.Add(ViewTab(name, name, false, () => ShowLevel(name)));
-            var edit = Shaped(new Button { Content = "Edit levels…", Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0), Margin = new(Flare, 0, 0, 0) }, false);
-            edit.Click += (_, _) => ProjectDetails("Levels");
-            levelTabs.Children.Add(edit);
+            editLevels = Shaped(new Button { Content = "Edit levels…", Height = 24, MinHeight = 24, Padding = new(8, 0, 8, 0), Margin = new(Flare, 0, 0, 0) }, false);
+            editLevels.Click += (_, _) => ProjectDetails("Levels");
+            levelTabs.Children.Add(editLevels);
             foreach (var name in names.Where(Levels.IsView)) levelTabs.Children.Add(ViewTab(name, name, false, () => ShowLevel(name)));
         }
+        notesTab!.Visibility = editLevels!.Visibility = Drafting;
         // A drawing without levels is its ground floor.
         Open(levelTabs, drawing.Levels.Count > 0 ? drawing.CurrentLevel : "Ground");
     }

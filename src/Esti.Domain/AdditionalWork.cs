@@ -119,14 +119,14 @@ public sealed record AdditionalWork(string Id, int Number, string Contractor, st
     public static IReadOnlyList<AdditionalWork>? Validate(IReadOnlyList<AdditionalWork>? entries)
     {
         if (entries is null) return null;
-        if (entries.Count > MaximumPerProject) throw new ArgumentException($"A project may have up to {MaximumPerProject:N0} additional work requests.");
+        if (entries.Count > MaximumPerProject) throw new ArgumentException($"A project may have up to {MaximumPerProject:N0} deviation and extra item requests.");
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var numbers = new HashSet<(string, int)>();
         foreach (var entry in entries)
         {
             if (entry is null || string.IsNullOrWhiteSpace(entry.Id) || !ids.Add(entry.Id) || entry.Number < 1
                 || string.IsNullOrWhiteSpace(entry.Contractor) || !numbers.Add((entry.Contractor.ToUpperInvariant(), entry.Number)))
-                throw new ArgumentException("Each additional work request needs a contractor and its own number.");
+                throw new ArgumentException("Each deviation or extra item request needs a contractor and its own number.");
             if (!IsDate(entry.Date)) throw new ArgumentException("Enter the date as year-month-day.");
             if (string.IsNullOrWhiteSpace(entry.Subject) || string.IsNullOrWhiteSpace(entry.Reason))
                 throw new ArgumentException("Enter the subject and the reason.");

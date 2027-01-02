@@ -9,7 +9,7 @@ public sealed partial class ProjectWindow
 {
     private void ShowSteelComparison(MeasuredElement element, IReadOnlyList<ReinforcementQuantity> bars, ReinforcementQuantity selected)
     {
-        var page = Show("measured-elements", "Steel cuts and wastage", MeasuredElementBreadcrumbs());
+        var page = Show("measured-elements", "Bar cutting and wastage", MeasuredElementBreadcrumbs());
         page.Children.Add(Label($"{element.Name} · {selected.Bar.Mark} · {selected.TotalCount} × {selected.Bar.CuttingLengthMetres} m · {selected.TotalMassKg} kg"));
         page.Children.Add(Label("For procurement only. Use approved joint counts and allowances. Equal pieces per run, no mixing marks or scrap credit."));
         var fields = FormFields(page);

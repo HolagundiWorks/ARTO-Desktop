@@ -75,7 +75,7 @@ public static class Materials
             if (mine.Any(h => h.Level == of.Level && Walls.Within([.. h.Outline], middle))) return;
             made.Add(new HatchEntity(outline, material.Pattern, material.Millimetres * mm, 0) { Layer = Layer, Level = of.Level, Key = Mark });
         }
-        bool Sketch(Entity e) => e.Layer.StartsWith("SK-", StringComparison.OrdinalIgnoreCase);
+        bool Sketch(Entity e) => Disciplines.Sketch(e.Layer);
 
         foreach (var wall in drawing.Entities.OfType<WallEntity>().Where(w => !Sketch(w)))
         {

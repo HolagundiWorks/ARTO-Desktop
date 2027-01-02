@@ -86,7 +86,7 @@ public sealed partial class ProjectWindow
     private static readonly string[] RoleNames = ["Viewer", "Estimator", "Manager", "Administrator"];
 
     private void ShowShell(bool visible) =>
-        ShellMenu.Visibility = Sidebar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        ShellMenu.Visibility = MenuHost.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>At startup: nothing of the company is shown until someone signs in.</summary>
     private void RequireSignInAtStart()
@@ -182,7 +182,7 @@ public sealed partial class ProjectWindow
 
     private async void LockCompany(object sender, RoutedEventArgs args) => await Run(Lock);
 
-    /// <summary>The company, who is signed in and Lock, at the bottom of the side panel.</summary>
+    /// <summary>The company, at the head of the window, and who is signed in and Lock, at the foot of the window.</summary>
     private void UpdateAccountBar()
     {
         var name = "";
@@ -198,6 +198,7 @@ public sealed partial class ProjectWindow
             App.Log.Error("company", error);
         }
         CompanyName.Text = name.Length > 0 ? name : Path.GetFileName(company.Folder.TrimEnd(Path.DirectorySeparatorChar));
+        ToolTipService.SetToolTip(CompanyButton, $"{CompanyName.Text}. Open another company");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CompanyButton, $"Company {CompanyName.Text}. Open another company");
         UserName.Text = signedInUser is { } user ? $"{user.Name} · {user.Role}" : protectedCompany ? "Not signed in" : "Sign-in off";
         LockButton.Visibility = protectedCompany ? Visibility.Visible : Visibility.Collapsed;

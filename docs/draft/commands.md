@@ -1,10 +1,10 @@
-# Using ARTO Draft
+# Drafting in ARTO
 
-Draft is the 2D drawing workspace inside ARTO.
+Drafting is the mode of ARTO that draws and edits. Estimation shows the same drawing with its measuring tools only.
 
 ## Reinforcement sections
 
-On a rectangular beam, column or S-FOOT outline, or a slab, set **Section mark**, cover and **Bar layers** in Properties. Complete each layer with a unique mark, grade, face, diameter, count and approved cut length in mm. Enter shape, spacing and joint allowances as applicable. Entering **Count** selects a fixed count. A positive **Spacing** calculates count from clear span, diameter and cover, rounded up to intervals plus one. **Scheduled** displays the computed count, cut and mass. **Cut basis** uses the approved length by default. Width, depth and run deduct cover at both ends. A defined zone supplies its own run length. Link uses the rectangular centreline perimeter. Enter the signed cut adjustment for the approved hooks, bends and allowances when using a derived basis.
+On a rectangular beam, column or footing outline, or a slab, set **Section mark**, cover and **Bar layers** in Properties. Complete each layer with a unique mark, grade, face, diameter, count and approved cut length in mm. Enter shape, spacing and joint allowances as applicable. Entering **Count** selects a fixed count. A positive **Spacing** calculates count from clear span, diameter and cover, rounded up to intervals plus one. **Scheduled** displays the computed count, cut and mass. **Cut basis** uses the approved length by default. Width, depth and run deduct cover at both ends. A defined zone supplies its own run length. Link uses the rectangular centreline perimeter. Enter the signed cut adjustment for the approved hooks, bends and allowances when using a derived basis.
 
 For beams assign top hangers, main bottom steel, extra top or bottom bars and stirrups to separate layers. Zone start and length locate each set along the run. Set a column run for longitudinal ties and select Perimeter for an even distribution around four sides. Use separate storey members for changes between floors. Slabs support main, distribution, support and extra bars. Top Y and Bottom Y show the transverse layer. Footings support parallel-to-L and parallel-to-B bars, starters and R/F A through D. For stairs select the grade in the stair properties.
 
@@ -14,7 +14,9 @@ Run **Structure → Reinforcement section** (`BARSECTION` or `BSEC`), pick the m
 
 ## Start
 
-Open the project in ARTO, then select Draft. Choose Estimating to return, or Draft priced BOQ to review quantities.
+Open the project in ARTO, then choose **Drafting** at the bottom left. **Estimation** goes back to the project's pages, and **Quantities → Priced bill of quantities** opens the quantity review.
+
+Estimation accepts only the commands that read or measure the drawing: zoom, level and view settings, `DIST`, `AREA` and `TAKEOFF`. Anything else says to switch to Drafting.
 
 ## Command line
 
@@ -95,7 +97,7 @@ and give where the base point goes (0,0 by default). Layers go to the standard s
   the other layers from view and from plots; the drawing keeps them. It also picks the layer to draw on. `TAB` does the same
   from the command line.
 - The **Structural** tab shows walls, columns, beams, lintels and the grid. `BEAM` draws beams; `LINTEL` puts a lintel over
-  each door and window picked (or `ALL`), as thick as the wall and bearing 150 mm on each side, on layer S-LINT.
+  each door and window picked (or `ALL`), as thick as the wall and bearing 150 mm on each side, on layer S-LNTL.
 - **Trace**, in the bottom bar, turns on and off showing another floor, another discipline, or both, faded under what you are drawing. Choose
   which with a right-click on the drawing; the first time, the button takes the floor below. It can be snapped to but not
   changed. `LEVEL Trace` and `TRACE` do the same. While a command runs, a right-click is Enter.
@@ -117,16 +119,16 @@ and give where the base point goes (0,0 by default). Layers go to the standard s
 - The bottom tabs include **Centre lines**, the floors, and the sections and elevations. Each has its own drawing space.
 - **Edit levels** lists floors only. Choose **Elevation** or **Floor-to-floor height** to select the editable column. The other column updates as you type. The lowest floor sets the datum. Height entry uses the rise from the floor below, in the current drafting unit.
 - Create section and elevation tabs using `SECTION` and `ELEVATION` on the plan. The line of each floor carries its signed elevation, and the space between consecutive levels shows the floor-to-floor height. Centre lines have their own tab.
-- Each section and elevation shows the floor lines, names and signed elevations in metres on A-LEVL. Changing the levels updates the marks and regenerates views made from a view line.
-- **Centre lines** or `LEVEL Centre` opens the foundation plan. Use `LINE` on S-CENTRE for axes. Use `FOOTING` (`FTG`) to enter the width along X and length along Y, then pick one or more centres. Enter finishes the command. Footing outlines are on S-FOOT. The plan is separate from the floor schedule and building model.
+- Each section and elevation shows the floor lines, names and signed elevations in metres on A-ANNO-LEVL. Changing the levels updates the marks and regenerates views made from a view line.
+- **Centre lines** or `LEVEL Centre` opens the foundation plan. Use `LINE` on S-GRID-CNTR for axes. Use `FOOTING` (`FTG`) to enter the width along X and length along Y, then pick one or more centres. Enter finishes the command. Footing outlines are on S-FNDN. The plan is separate from the floor schedule and building model.
 
 ## Project details and title plate
 
 - File, Project details, or `PROJECT`, opens a window with the project, client and site, the
   drawing's title, number, revision, stage and signatures, and your firm's name, address, contacts and registration, with
   Previous and Next between the project, the drawing and the firm. Details already entered open read only; Edit changes them.
-- The firm's logo (PNG or JPEG) is chosen on the firm step and kept on this PC, not in the drawing.
-- They are saved in the drawing. The firm's details are also kept on this PC and filled into new drawings.
+- The project, client and company details and the logo come from ARTO and are read only here. **Change project details…** goes to them; the company and its logo are in **Company → Company profile**.
+- The drawing's own details are saved in the drawing.
 - Without a designed title block, a drawing that has any of them plots with a frame and a title plate down the right. Otherwise it has one title
   line at the foot.
 - In a script or from an agent, `PROJECT client.name Asha Rao` sets one field and `PROJECT ?` lists them.
@@ -190,7 +192,7 @@ In a split drawing set, the stair detail stays with its plan on a separate tab. 
 - `STAIREDIT` changes the sizes later. The plan and the section are drawn again where they stand.
 - The waist is measured square to the slope, from the inner corners of the steps. The CAD Kit's section measured it from the
   nosings, so its slab came out thinner than its quantities said.
-- `SCHEDULE Stairs` gives the concrete, shuttering and finish, and `SCHEDULE Bars` the main and distribution bars. The bars
+- `SCHEDULE Stairs` gives the concrete, formwork and finish, and `SCHEDULE Bars` the main and distribution bars. The bars
   are a first count, with 40 diameters of anchorage; the structural engineer decides them.
 - `LIFT`, `ESCALATOR` and `BALUSTRADE` work the same way: a form, a place, and `STAIREDIT` for changes.
 
@@ -447,7 +449,7 @@ the FSI). `AREATABLE` numbers closed shapes and lists their areas. `LINEGRID` dr
 - `SCHEDULE` (Quantities menu): openings, finishes, furniture and fixtures, kitchen units, walls, specifications and
   the area statement, columns, a structure summary, stairs, bars, levels, layers and the electrical ones, listed or placed on
   the drawing. A placed table does not change by itself: `SCHEDULE Update` counts them all again. **Export** saves one as an
-  Excel or CSV file, and `SCHEDULE Export` puts all of them in one Excel workbook. The area statement gives carpet and built-up
+  Excel or CSV file, and `SCHEDULE Export` puts all of them in one Excel workbook. The area statement gives carpet and plinth area
   areas, coverage, FSI and setbacks from the `BUILTUP` and `PLOTLINE` outlines.
 
 ## A project as separate drawings
@@ -466,7 +468,7 @@ A project opened from its folder for the first time is kept as separate files, n
 - `LEVEL New` makes the floor's file, and `LEVEL Copy` copies this floor's objects into another floor's file.
 - The architecture plan lies underneath the other disciplines as a reference, and is read again when their file opens.
 - `SECTION` and `ELEVATION` use the two ends of the line to make a file. It is drawn again when an architecture or
-  structural plan is saved: what is on A-SECT, A-ELEV and A-LEVL is replaced, and what you added on other layers stays.
+  structural plan is saved: what is on A-SECT, A-ELEV and A-ANNO-LEVL is replaced, and what you added on other layers stays.
 - `DRAWING Split` (File menu) turns a single drawing into these files and moves it into `Before split`. In ARTO the
   single drawing's quantities are emptied and each file sends its own, so rates entered against the old items do not
   carry over. Sections and elevations drawn before the split are not redrawn.
@@ -509,7 +511,7 @@ it draws its own afresh.
 
 Building → Circulation → Staircase opens the stair designer. Views → Project tree (`PROJECTTREE`) groups floors, sections, elevations, stair details, foundations and schedules. Filter by branch or drawing name and press Enter on a view to open it. Project → Floor levels (`FLOORS`) edits floor heights.
 
-Quantities → List takeoff reads the measurements from the active drawing. Bill of quantities (`SCHEDULE BOQ`) includes measured items, frame concrete and shuttering, and preliminary stair reinforcement. The bill can be placed or exported like other schedules. For a linked project, Draft also sends net slab concrete, slab soffit area and reinforcement mass by stair mark to the drawing takeoff in ARTO. Slab openings and shafts are deducted on the slab’s level. Reinforcement is summed before rounding. Use the Bars schedule for individual bar lengths and counts. Pricing is handled in ARTO. For split projects, each bill covers the currently open drawing.
+Quantities → List takeoff reads the measurements from the active drawing. Bill of quantities (`SCHEDULE BOQ`) includes measured items, frame concrete and formwork, and preliminary stair reinforcement. The bill can be placed or exported like other schedules. For a linked project, Draft also sends net slab concrete, slab soffit area and reinforcement mass by stair mark to the drawing takeoff in ARTO. Slab openings and shafts are deducted on the slab’s level. Reinforcement is summed before rounding. Use the Bars schedule for individual bar lengths and counts. Pricing is handled in ARTO. For split projects, each bill covers the currently open drawing.
 
 
 ## Extract tagged slab bays and bars
@@ -518,4 +520,4 @@ Open Draft and choose **Quantities → Extract slab bays and bars** or enter **P
 
 Draft infers rectangular bays from horizontal and vertical LINE faces around TEXT or MTEXT tags. Review each area before accepting. Interrupted lines, offsets, skew bays and unmarked openings can invalidate the inferred rectangle. Review native slab properties and TAKEOFF List. Only straight bottom mats are inferred. Enter approved extra bars, anchorage, bends and opening deductions separately.
 
-Save offers a separate copy under Draft working when unsupported DXF objects are skipped. ARTO reopens it under the same drawing identity. Keep the original intact. Reopen after concurrent changes. ARTO shows pending quantities under Draft priced BOQ. Freeze specifications and review SOR rates there before pricing.
+Save offers a separate copy under Draft working when unsupported DXF objects are skipped. ARTO reopens it under the same drawing identity. Keep the original intact. Reopen after concurrent changes. ARTO shows pending quantities under Priced bill of quantities. Freeze specifications and review SOR rates there before pricing.

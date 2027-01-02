@@ -147,13 +147,12 @@ public sealed partial class ProjectWindow
         ReportStatus($"Backed up the company and {count} project{(count == 1 ? "" : "s")} to {file}.");
     }
 
-    private void AddAdministrationItems(IList<object> items)
+    private void AddAdministrationItems(List<MenuEntry> items)
     {
         items.Add(Page("Database", "database"));
         items.Add(Page("Users and sign-in", "users"));
         items.Add(Page("Network sharing", "sharing"));
-        Separate(items);
-        items.Add(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true))));
+        items.Add(First(Command("New company…", null, async () => await Run(() => SwitchCompany(create: true)))));
         items.Add(Command("Back up company…", null, async () => await Run(BackUpCompany)));
         items.Add(Command("Restore company…", null, async () => await Run(RestoreCompany)));
     }

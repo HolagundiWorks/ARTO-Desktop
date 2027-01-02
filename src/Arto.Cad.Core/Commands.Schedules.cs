@@ -27,7 +27,7 @@ public static partial class Commands
             var place = new Prompt(Ask.Point, "Specify where the text goes") { From = tip, Preview = p => [Make(p)] };
             yield return place;
             if (place.Entered) yield break;
-            s.Drawing.Add(Make(place.Point) with { Layer = EnsureLayer(s, "A-ANNO-TAG", 7) });
+            s.Drawing.Add(Make(place.Point) with { Layer = EnsureLayer(s, "A-ANNO-IDEN", 7) });
         }
     }
 

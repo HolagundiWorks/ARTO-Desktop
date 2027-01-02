@@ -146,7 +146,7 @@ public sealed class RaBillTests : IDisposable
         Reports.ReportWriter.Write(schedule, agreementReport);
         using (var workbook = new ClosedXML.Excel.XLWorkbook(schedule))
         {
-            var sheet = workbook.Worksheet("Agreement schedule");
+            var sheet = workbook.Worksheet("Schedule of quantities");
             Assert.Equal(186d, sheet.Cell(5, 6).GetDouble());
             Assert.Equal(180d, sheet.Cell(5, 7).GetDouble());
             Assert.Equal(218d, sheet.Cell(6, 7).GetDouble());                // blank override pays the SOR rate

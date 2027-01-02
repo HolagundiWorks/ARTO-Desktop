@@ -395,10 +395,10 @@ public sealed partial class ProjectWindow
         if (priced.Lines.Count > 0) page.Children.Add(PricingTable(priced));
         if (!readOnly && !draft.Approved && issue is null && draft.Items.Count > 0)
         {
-            var rateItem = new ComboBox { Header = "Rate analysis work item", ItemsSource = draft.Items,
+            var rateItem = new ComboBox { Header = "Work item for analysis of rates", ItemsSource = draft.Items,
                 DisplayMemberPath = "Description", SelectedIndex = 0 };
             page.Children.Add(rateItem);
-            page.Children.Add(Action("Edit rate analysis", () =>
+            page.Children.Add(Action("Edit analysis of rates", () =>
             {
                 if (rateItem.SelectedItem is DraftItem item) EditRate(estimate, draft, item, resources);
                 return Task.CompletedTask;
@@ -498,7 +498,7 @@ public sealed partial class ProjectWindow
     {
         var file = projectPath!;
         var owner = project!;
-        var page = Show("rate-analysis", "Rate analysis",
+        var page = Show("rate-analysis", "Analysis of rates",
             [.. EstimateBreadcrumbs(), new("Measurements", () => ShowDraft(estimate)),
                 new("Pricing and issue", () => ShowPrice(estimate))], estimateTabContext: estimate);
         page.Children.Add(Label(item.Description));
@@ -621,11 +621,11 @@ public sealed partial class ProjectWindow
             EstimatePricing.Calculate(change, resources);
             SaveDraftTracked(estimate, draft, change);
             ShowPrice(estimate);
-            ReportStatus("Rate analysis saved.");
+            ReportStatus("Analysis of rates saved.");
             return Task.CompletedTask;
         };
         SetFormActions(Action("Cancel", () => { ShowPrice(estimate); return Task.CompletedTask; }),
-            Action("Save rate analysis", SaveEditor, true));
+            Action("Save analysis of rates", SaveEditor, true));
     }
 
     private static decimal ParseNumber(string text, string label) => decimal.TryParse(text.Trim(),

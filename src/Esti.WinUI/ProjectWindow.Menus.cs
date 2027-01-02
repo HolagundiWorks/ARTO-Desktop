@@ -6,11 +6,10 @@ using Microsoft.UI.Xaml.Input;
 
 namespace Esti.WinUI;
 
-/// <summary>The shell: main menus are the tabs along the top, and the open tab's items fill the side panel.</summary>
+/// <summary>The shell: main menus are the tabs along the top, and the open tab's items fill the floating side pane.</summary>
 public sealed partial class ProjectWindow
 {
-    private readonly List<(NavigationViewItem Item, Func<bool> Enabled)> menuStates = [];
-    private readonly Dictionary<string, Action> menuCommands = [];
+    private readonly MenuPane sidebar = new();
     private string? shownMenu;
     private string? helpTopic;
 
@@ -28,17 +27,15 @@ public sealed partial class ProjectWindow
     private void ShowMenu(string menu)
     {
         shownMenu = menu;
-        Sidebar.MenuItems.Clear();
-        menuStates.Clear();
-        menuCommands.Clear();
-        Fill(menu, Sidebar.MenuItems);
+        sidebar.Show(Entries(menu));
     }
 
-    private void Fill(string menu, IList<object> items)
+    private List<MenuEntry> Entries(string menu)
     {
-        if (menu == "Help") { AddHelpItems(items); return; }
+        var items = new List<MenuEntry>();
         switch (menu)
         {
+            case "Help": AddHelpItems(items); break;
             case "File": AddFileItems(items); break;
             case "Company": AddCompanyItems(items); break;
             case "Project": AddProjectItems(items); break;
@@ -49,33 +46,25 @@ public sealed partial class ProjectWindow
                 break;
             default: AddReferenceItems(items); break;
         }
+        return items;
     }
 
-    private static void Separate(IList<object> items) => items.Add(new NavigationViewItemSeparator());
-
-    private NavigationViewItem Submenu(string title, bool expanded, params (string Title, string Section)[] pages)
-    {
-        var group = Group(title);
-        foreach (var (name, section) in pages) group.MenuItems.Add(Page(name, section, section == "zoning" || IsReferencePage(section) ? null : () => HasWorkbook));
-        group.IsExpanded = expanded;
-        return group;
-    }
+    private MenuEntry Submenu(string title, params (string Title, string Section)[] pages) => Group(title, [.. pages.Select(page =>
+        Page(page.Title, page.Section, page.Section == "zoning" || IsReferencePage(page.Section) ? null : () => HasWorkbook))]);
 
     private static bool IsReferencePage(string section) => section is "materials" or "branded-works" or "is-standards"
         || section.StartsWith("rates:", StringComparison.Ordinal);
 
     /// <summary>Everything that opens, saves or closes, in the same order in ARTO and COBIT.</summary>
-    private void AddFileItems(IList<object> items)
+    private void AddFileItems(List<MenuEntry> items)
     {
         if (IsClient)
         {
             items.Add(Command("New project", "Ctrl+N", () => NewProject(this, new RoutedEventArgs())));
             items.Add(Command("Projects on the server", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
-            Separate(items);
-            items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
+            items.Add(First(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null)));
             items.Add(Command("Close project", "Ctrl+W", () => CloseProject(this, new RoutedEventArgs()), () => HasWorkbook));
-            Separate(items);
-            items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
+            items.Add(First(Page("Settings", "settings", shortcut: "Ctrl+,")));
             items.Add(Command("Exit", "Alt+F4", async () => await CloseWhenReady()));
             return;
         }
@@ -83,84 +72,74 @@ public sealed partial class ProjectWindow
         if (IsBuilder) items.Add(Command("Open tender…", null, async () => await Run(OpenTender)));
         items.Add(Command("Add existing project…", "Ctrl+O", () => OpenProject(this, new RoutedEventArgs())));
         if (!IsBuilder) items.Add(Command("Open project read-only…", null, () => OpenReadOnly(this, new RoutedEventArgs())));
-        Separate(items);
-        items.Add(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null));
+        items.Add(First(Command("Save", "Ctrl+S", () => SaveProject(this, new RoutedEventArgs()), () => SaveEditor is not null)));
         if (!IsBuilder) items.Add(Command("Duplicate project…", "Ctrl+Shift+S", () => DuplicateProject(this, new RoutedEventArgs()),
             () => HasWorkbook && !readOnly));
         items.Add(Command("Close project", "Ctrl+W", () => CloseProject(this, new RoutedEventArgs()),
             () => HasWorkbook || SaveEditor is not null));
-        Separate(items);
-        items.Add(Page("Office server", "office-server"));
+        items.Add(First(Page("Office server", "office-server")));
         if (IsBuilder) items.Add(Page("Phone", "phone"));
-        Separate(items);
-        items.Add(Page("Settings", "settings", shortcut: "Ctrl+,"));
+        items.Add(First(Page("Settings", "settings", shortcut: "Ctrl+,")));
         items.Add(Command("Exit", "Alt+F4", async () => await CloseWhenReady()));
     }
 
     /// <summary>What runs across all projects, then the registers.</summary>
-    private void AddCompanyItems(IList<object> items)
+    private void AddCompanyItems(List<MenuEntry> items)
     {
         if (IsClient)
         {
             items.Add(Page("Projects", "projects"));
-            Separate(items);
         }
         else
         {
-            items.Add(Page("Dashboard", "home"));
+            items.Add(First(Page("Dashboard", "home")));
             items.Add(Page("Projects", "projects"));
             items.Add(Page("Tenders", "company-tenders"));
             items.Add(Page("Transmittals", "company-documents"));
             if (IsBuilder) items.Add(Page("Schedule", "company-schedule"));
-            Separate(items);
         }
-        items.Add(Page("Company profile", CompanySection));
+        items.Add(First(Page("Company profile", CompanySection)));
         items.Add(Page("Clients", "Clients"));
         if (!IsBuilder) items.Add(Page("Contractors", "Contractors"));
         if (!IsBuilder && SuiteApps.Find(SuiteApp.Office, AppContext.BaseDirectory) is not null)
         {
-            Separate(items);
-            items.Add(Command("ARTO Office", null, async () => await Run(() => { OpenOffice(); return Task.CompletedTask; })));
+            items.Add(First(Command("ARTO Office", null, async () => await Run(() => { OpenOffice(); return Task.CompletedTask; }))));
         }
     }
 
     /// <summary>A project's modules in the order the work is done.</summary>
-    private void AddProjectItems(IList<object> items)
+    private void AddProjectItems(List<MenuEntry> items)
     {
         items.Add(Page("Project dashboard", "dashboard", () => HasWorkbook));
-        items.Add(Submenu("Setup", true, ("Project details", "details"), ("Project zoning", "project-zoning"), ("Building and levels", "levels")));
-        var quantities = Submenu("Quantities", false, ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
-            ("Measured elements", "measured-elements"), ("Room finishes", "room-finishes"));
-        quantities.MenuItems.Add(Command("Drawing takeoff", null, async () => await Run(OpenTakeoff), () => HasWorkbook && !readOnly));
-        if (!IsBuilder) quantities.MenuItems.Add(Page("Draft priced BOQ", "draft-boq", () => HasWorkbook));
-        items.Add(quantities);
-        items.Add(Submenu("Estimating", false, ("Quantity mapper", "mapper"), ("Estimates", "estimates"), ("Tenders and bids", "tenders"),
-            ("Agreement schedule", "agreement")));
-        items.Add(Submenu("Execution", false, IsBuilder
-            ? [("Schedule", "schedule"), ("Materials needed", "material-needs"), ("From site", "site"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]
-            : [("From site", "site"), ("RA bills", "billing"), ("Additional work", "additional-work"), ("Transmittals", "transmittals")]));
+        items.Add(Submenu("Setup", ("Project details", "details"), ("Project zoning", "project-zoning"), ("Building and levels", "levels")));
+        if (!IsBuilder) items.Add(Page("Measure", "measure", () => CanMeasure));
+        List<MenuEntry> quantities = [.. Submenu("Quantities", ("Scope of work", "elements"), ("Level specifications", "level-specifications"),
+            ("Measured elements", "measured-elements"), ("Room finish schedule", "room-finishes")).Items!];
+        quantities.Add(Command("Drawing takeoff", null, async () => await Run(OpenTakeoff), () => HasWorkbook && !readOnly));
+        if (!IsBuilder) quantities.Add(Page("Priced bill of quantities", "draft-boq", () => HasWorkbook));
+        items.Add(Group("Quantities", quantities));
+        items.Add(Submenu(IsBuilder ? "Estimating" : "Estimates", ("Quantity mapper", "mapper"), ("Estimates", "estimates"), ("Tenders and bids", "tenders"),
+            ("Schedule of quantities", "agreement")));
+        items.Add(Submenu(IsBuilder ? "Execution" : "Bills", IsBuilder
+            ? [("Schedule", "schedule"), ("Material requirement", "material-needs"), ("Site records", "site"), ("RA bills", "billing"), ("Deviations and extra items", "additional-work"), ("Transmittals", "transmittals")]
+            : [("Site records", "site"), ("RA bills", "billing"), ("Deviations and extra items", "additional-work"), ("Transmittals", "transmittals")]));
     }
 
     /// <summary>Rates first, then catalogues and regulations.</summary>
-    private void AddReferenceItems(IList<object> items)
+    private void AddReferenceItems(List<MenuEntry> items)
     {
         if (IsBuilder) items.Add(Page("My rate lists", "my-rates"));
-        var rateCard = Group("PWD rates");
-        foreach (var (title, category) in new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),
-            ("Labour", "Labour"), ("Hire charges", "Hire charges") })
-            rateCard.MenuItems.Add(Page(title, $"rates:{category}"));
-        rateCard.IsExpanded = true;
-        items.Add(rateCard);
+        items.Add(Group("PWD schedule of rates", [.. new[] { ("Materials", "Materials"), ("Work items", "Works"), ("Notes", "Notes"),
+            ("Labour", "Labour"), ("Hire charges", "Hire charges") }.Select(rate => Page(rate.Item1, $"rates:{rate.Item2}"))]));
         items.Add(Page("Market rates", "market-rates"));
         items.Add(Page("Mapped items", "mapped-items"));
         items.Add(Page("Resource library", "library"));
-        Separate(items);
-        if (IsBuilder) { items.Add(Page("IS standards", "is-standards")); return; }
-        items.Add(Submenu("Catalogues", false, ("Branded materials", "materials"), ("Branded works", "branded-works")));
-        items.Add(Submenu("Regulations", true, ("Zoning", "zoning"), ("IS standards", "is-standards")));
+        if (IsBuilder) { items.Add(First(Page("IS standards", "is-standards"))); return; }
+        items.Add(First(Submenu("Catalogues", ("Branded materials", "materials"), ("Branded works", "branded-works"))));
+        items.Add(Submenu("Regulations", ("Zoning", "zoning"), ("IS standards", "is-standards")));
     }
 
-    private void AddHelpItems(IList<object> items)
+    private void AddHelpItems(List<MenuEntry> items)
     {
         if (IsBuilder) items.Add(Topic("COBIT guide", "COBIT guide", "F1"));
         else items.Add(Topic("Quick start", "Quick start", "F1"));
@@ -169,11 +148,8 @@ public sealed partial class ProjectWindow
             items.Add(Topic("User manual", "User manual"));
             items.Add(Topic("Keyboard shortcuts", "Keyboard shortcuts"));
         }
-        Separate(items);
-        var more = Group("More help topics");
-        foreach (var topic in new[] { "Install and migrate", "Backup and recovery", "Troubleshooting", "What's new", "Privacy" })
-            more.MenuItems.Add(Topic(topic, topic));
-        items.Add(more);
+        items.Add(First(Group("More help topics", [.. new[] { "Install and migrate", "Backup and recovery", "Troubleshooting", "What's new", "Privacy" }
+            .Select(topic => Topic(topic, topic))])));
         items.Add(Page("Support and about", "support"));
     }
 
@@ -185,53 +161,33 @@ public sealed partial class ProjectWindow
         ["Projects list"] = "list", ["ARTO Office"] = "money", ["Projects on the server"] = "list", ["Settings"] = "settings", ["Exit"] = "logout",
         ["Dashboard"] = "dashboard", ["Project details"] = "information", ["Project zoning"] = "map",
         ["Building and levels"] = "building", ["Scope of work"] = "list--checked", ["Level specifications"] = "layers",
-        ["Measured elements"] = "ruler", ["Room finishes"] = "floorplan", ["Estimates"] = "calculator",
-        ["Tenders and bids"] = "partnership", ["Agreement schedule"] = "license", ["RA bills"] = "receipt", ["From site"] = "list--checked", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Additional work"] = "license", ["Transmittals"] = "document", ["Contract and rates"] = "license",
-        ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Suppliers"] = "partnership", ["Materials needed"] = "box", ["Items and warehouses"] = "catalog",
+        ["Measured elements"] = "ruler", ["Room finish schedule"] = "floorplan", ["Estimates"] = "calculator",
+        ["Tenders and bids"] = "partnership", ["Schedule of quantities"] = "license", ["RA bills"] = "receipt", ["Site records"] = "list--checked", ["Users and sign-in"] = "partnership", ["Lock"] = "license", ["Deviations and extra items"] = "license", ["Transmittals"] = "document", ["Priced bill of quantities"] = "calculator",
+        ["Company profile"] = "enterprise", ["Schedule"] = "list--checked", ["Purchase orders"] = "receipt", ["Stock"] = "box", ["Suppliers"] = "partnership", ["Material requirement"] = "box", ["Items and warehouses"] = "catalog",
         ["My rate lists"] = "money", ["COBIT guide"] = "help", ["Clients"] = "user--multiple", ["Contractors"] = "tools",
         ["Quantity mapper"] = "link", ["Mapped items"] = "category", ["Materials"] = "box", ["Work items"] = "list", ["Notes"] = "document",
         ["Labour"] = "user--multiple", ["Hire charges"] = "tools",
         ["Zoning"] = "map", ["Branded materials"] = "box", ["Branded works"] = "category", ["Resource library"] = "catalog",
-        ["IS standards"] = "book", ["PWD rates"] = "money", ["Market rates"] = "money",
+        ["IS standards"] = "book", ["PWD schedule of rates"] = "money", ["Market rates"] = "money",
         ["Quick start"] = "help", ["User manual"] = "book", ["Keyboard shortcuts"] = "keyboard",
-        ["More help topics"] = "information", ["Back up company…"] = "save", ["Restore company…"] = "upload", ["Network sharing"] = "partnership", ["Office server"] = "enterprise", ["Phone"] = "link", ["Setup"] = "information", ["Quantities"] = "ruler",
+        ["More help topics"] = "information", ["Back up company…"] = "save", ["Restore company…"] = "upload", ["Network sharing"] = "partnership", ["Office server"] = "enterprise", ["Phone"] = "link", ["Setup"] = "information", ["Quantities"] = "list--checked", ["Measure"] = "ruler", ["Bills"] = "receipt",
         ["Estimating"] = "calculator", ["Execution"] = "receipt", ["Catalogues"] = "catalog", ["Regulations"] = "book", ["Database"] = "catalog", ["Drawing takeoff"] = "ruler", ["Support and about"] = "information"
     };
 
-    private static NavigationViewItem Group(string text) => new()
-        { Content = text, SelectsOnInvoked = false, Icon = MenuIcons.TryGetValue(text, out var icon) ? CarbonActionIcons.NavigationIcon(icon) : null };
+    private static string MenuIcon(string text) => MenuIcons.GetValueOrDefault(text, "document");
 
-    private NavigationViewItem Page(string text, string tag, Func<bool>? enabled = null, string? shortcut = null)
-    {
-        var item = new NavigationViewItem { Content = text, Tag = tag };
-        if (MenuIcons.TryGetValue(text, out var icon)) item.Icon = CarbonActionIcons.NavigationIcon(icon);
-        AutomationProperties.SetName(item, text);
-        if (shortcut is not null) ToolTipService.SetToolTip(item, shortcut);
-        if (enabled is not null) menuStates.Add((item, enabled));
-        return item;
-    }
+    private static MenuEntry First(MenuEntry entry) => entry with { First = true };
 
-    private NavigationViewItem Command(string text, string? shortcut, Action run, Func<bool>? enabled = null)
-    {
-        var item = Page(text, "command:" + text, enabled, shortcut);
-        item.SelectsOnInvoked = false;
-        menuCommands["command:" + text] = run;
-        return item;
-    }
+    private static MenuEntry Group(string text, IReadOnlyList<MenuEntry> items) => new(text, MenuIcon(text), "", null, Items: items);
 
-    private NavigationViewItem Topic(string text, string topic, string? shortcut = null)
-    {
-        var item = Page(text, "help:" + topic, shortcut: shortcut);
-        menuCommands["help:" + topic] = () => OpenHelp(topic);
-        return item;
-    }
+    private MenuEntry Page(string text, string page, Func<bool>? enabled = null, string? shortcut = null) =>
+        new(text, MenuIcon(text), page, () => { if (!dialogOpen) Go(page); }, enabled, shortcut);
 
-    private void InvokeMenuItem(NavigationView sender, NavigationViewItemInvokedEventArgs args)
-    {
-        if (dialogOpen || args.InvokedItemContainer is not NavigationViewItem { Tag: string tag }) return;
-        if (menuCommands.TryGetValue(tag, out var run)) run();
-        else Go(tag);
-    }
+    private MenuEntry Command(string text, string? shortcut, Action run, Func<bool>? enabled = null) =>
+        new(text, MenuIcon(text), "", () => { if (!dialogOpen) run(); }, enabled, shortcut);
+
+    private MenuEntry Topic(string text, string topic, string? shortcut = null) =>
+        new(text, MenuIcon(text), "help:" + topic, () => { if (!dialogOpen) OpenHelp(topic); }, null, shortcut);
 
     private async void SelectMenu(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
@@ -286,21 +242,13 @@ public sealed partial class ProjectWindow
         {
             if (shownMenu != menu) ShowMenu(menu);
             ShellMenu.SelectedItem = ShellMenu.Items.First(item => (string)item.Tag == menu);
-            var all = Sidebar.MenuItems.OfType<NavigationViewItem>()
-                .SelectMany(item => item.MenuItems.OfType<NavigationViewItem>().Prepend(item));
-            // Open the group that holds the page, so that its selection shows.
-            foreach (var group in Sidebar.MenuItems.OfType<NavigationViewItem>())
-                if (group.MenuItems.OfType<NavigationViewItem>().Any(item => item.Tag as string == tag)) group.IsExpanded = true;
-            Sidebar.SelectedItem = all.FirstOrDefault(item => item.Tag as string == tag);
+            sidebar.Select(tag);
         }
         finally { syncingSidebar = false; }
         RefreshMenus();
     }
 
-    private void RefreshMenus()
-    {
-        foreach (var (item, enabled) in menuStates) item.IsEnabled = enabled();
-    }
+    private void RefreshMenus() => sidebar.Refresh();
 
     private async void Go(string section) => await NavigateToSection(section);
 

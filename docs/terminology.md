@@ -9,7 +9,7 @@ One name for one thing, in both apps, their reports and the guides. Menu items, 
 | Main PC | Server | The PC that holds the company and shares it. |
 | Drawing takeoff | ARTO Takeoff | The window that measures DXF drawings into the open project. |
 | Office server | Database, cloud | What ARTO and COBIT connect to: the main PC with sharing on. |
-| From site | Site inbox, sync | The records and running bills that ARTO, the phone app, sent for a project. |
+| Site records | From site, site inbox, sync | The records and running bills that ARTO, the phone app, sent for a project. |
 | Take out, send back | Check out, sync | Reserving a server project to edit it, and returning it. |
 | Company profile | Company settings | The firm's name, registrations, logo and engineers. |
 | Project file | Workbook | The `.esti` file of one project. "Excel workbook" is only an export. |
@@ -20,7 +20,8 @@ One name for one thing, in both apps, their reports and the guides. Menu items, 
 | Tender, bid | Quote | The invitation, and one bidder's answer to it. |
 | Bidder | | A firm answering a tender. |
 | Contractor | | The firm doing the work under an agreement. |
-| Agreement schedule | Contract and rates | The frozen contractor rates. |
+| Estimation, Drafting | Estimating, Draft, ARTO Draft | The two modes of a project: to measure and price, and to draw and edit. |
+| Schedule of quantities | Agreement schedule, contract and rates | The frozen contractor rates. |
 | RA bill | Running bill | A running account bill. |
 | Transmittal | Document register | A record of documents sent or received. |
 | Rate card | RateCard | The schedule of rates and its versions. |
@@ -28,3 +29,22 @@ One name for one thing, in both apps, their reports and the guides. Menu items, 
 
 Buttons start with a verb. A command that opens a dialog or page before acting ends with "…". Headings, menus and buttons use
 sentence case.
+
+## Drafting, measurement and billing
+
+These follow the published standard where there is one. Codes of library symbols keep their form, so drawings that use them stay readable.
+
+| Use | Not | Source |
+| --- | --- | --- |
+| Formwork | Shuttering | IS 1200 (Part 5) |
+| Plinth area, carpet area | Built-up area, super built-up area | IS 3861 |
+| Bar bending schedule: location, mark, size, number, length, shape | Steel list | IS 2502, table I |
+| Schedule of doors and windows, Mark | Schedule of openings, Type | IS 962 |
+| `12 DT 20`, a door 12 modules of 100 mm wide and 20 high | 1200 × 2000 alone | IS 4021, clause 6.3 |
+| Priced bill of quantities, analysis of rates | Draft priced BOQ, rate analysis | CPWD practice |
+| Deviations and extra items | Additional work | CPWD practice |
+| RA bill, measurement book, abstract | Progress bill | CPWD practice |
+
+The door designation is given only for single and double leaf swing doors in whole modules.
+
+Layers are named discipline, major group and minor group (`A-FLOR-STRS`, `S-FNDN`, `M-HVAC-DUCT`), as in the AIA CAD Layer Guidelines. The full list is `LayerMap.Standard`. India has no national layer standard. `A-AREA-PLTH`, `A-FLOR-RAMP`, `S-GRID-CNTR` and `X-SKCH` follow the pattern but are ARTO's own.

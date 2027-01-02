@@ -235,7 +235,7 @@ public static class Takeoff
             var concrete = (decimal)Math.Round(slabs.Sum(s => s.Concrete), 4);
             var soffit = (decimal)Math.Round(slabs.Sum(s => s.Soffit), 4);
             if (concrete > 0) yield return Row("Slabs concrete", "m3", concrete, outline, layers, "Net slab area less openings × slab thickness");
-            if (soffit > 0) yield return Row("Slabs shuttering", "m2", soffit, outline, layers, "Slab soffit area less openings");
+            if (soffit > 0) yield return Row("Slabs formwork", "m2", soffit, outline, layers, "Slab soffit area less openings");
         }
         foreach (var (mark, stair, answers, count) in StructureSchedules.Stairs(drawing))
         {
@@ -244,9 +244,9 @@ public static class Takeoff
             var layers = StairDesign.Steel(answers, stair).Select((b,i) =>
                 new BarLayer(b.Where,mark+"-"+(i+1),answers["SteelGrade"],(decimal)b.Diameter,b.Count*count,
                     (decimal)b.Length*1000,(decimal)b.Spacing,Shape:b.What).Token(mark,"Stair"));
-            if (steel > 0) yield return Row($"Stair {mark} reinforcement", "kg", steel, where, "A-STRS", string.Join(';',layers));
-            yield return Row($"Stair {mark} concrete", "m3", (decimal)Math.Round(stair.Concrete * count, 4), where, "A-STRS", stair.Folded ? "Folded slab + landing" : "Waist + steps + landing");
-            yield return Row($"Stair {mark} shuttering", "m2", (decimal)Math.Round(stair.Shuttering * count, 4), where, "A-STRS", "Soffit + risers + edges");
+            if (steel > 0) yield return Row($"Stair {mark} reinforcement", "kg", steel, where, "A-FLOR-STRS", string.Join(';',layers));
+            yield return Row($"Stair {mark} concrete", "m3", (decimal)Math.Round(stair.Concrete * count, 4), where, "A-FLOR-STRS", stair.Folded ? "Folded slab + landing" : "Waist + steps + landing");
+            yield return Row($"Stair {mark} formwork", "m2", (decimal)Math.Round(stair.Shuttering * count, 4), where, "A-FLOR-STRS", "Soffit + risers + edges");
         }
         foreach (var room in entities.OfType<RoomEntity>())
         {

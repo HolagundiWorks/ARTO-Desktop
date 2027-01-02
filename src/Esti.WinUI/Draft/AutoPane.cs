@@ -18,28 +18,31 @@ internal sealed partial class AutoPane : UserControl
 {
     public const double Strip = 32;
     private readonly FrameworkElement body;
+    private readonly StackPanel strip;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer timer;
     private bool inside, held;
 
-    /// <param name="left">On the left of the window, so the strip is the outer edge.</param>
-    public AutoPane(FrameworkElement pane, IReadOnlyList<PaneSection> sections, bool left)
-    {
-        body = pane;
-        // Clear of the tabs over and under the drawing, and as tall as what it holds.
-        body.Margin = new(0, 36, 0, 36);
-        body.VerticalAlignment = VerticalAlignment.Top;
-        body.Visibility = Visibility.Collapsed;
+    public static StackPanel NewStrip() => new() { Spacing = 2, Padding = new(4), Width = Strip };
 
-        var strip = new StackPanel { Spacing = 2, Padding = new(4), Width = Strip };
+    /// <summary>An icon of the strip, which stays marked while what it stands for is in use.</summary>
+    public static ToggleButton StripButton(string icon, string title)
+    {
+        var button = Marked.Bold(new ToggleButton
+        {
+            Content = Icons.Get(icon), Width = 24, Height = 24, MinWidth = 0, MinHeight = 0, Padding = new(0), BorderThickness = new(0)
+        });
+        AutomationProperties.SetName(button, title);
+        ToolTipService.SetToolTip(button, title);
+        return button;
+    }
+
+    /// <param name="left">On the left of the window, so the strip is the outer edge.</param>
+    public AutoPane(FrameworkElement pane, IReadOnlyList<PaneSection> sections, bool left) : this(pane, NewStrip(), left)
+    {
         foreach (var section in sections)
         {
-            var button = Marked.Bold(new ToggleButton
-            {
-                Content = Icons.Get(section.Icon), Width = 24, Height = 24, MinWidth = 0, MinHeight = 0, Padding = new(0),
-                IsChecked = section.Body.IsExpanded, BorderThickness = new(0)
-            });
-            AutomationProperties.SetName(button, section.Title);
-            ToolTipService.SetToolTip(button, section.Title);
+            var button = StripButton(section.Icon, section.Title);
+            button.IsChecked = section.Body.IsExpanded;
             // A press on the open tab leaves it open.
             button.Click += (_, _) => { button.IsChecked = true; Open(section); };
             // Only the section in use is in the pane; the strip is the way to the others.
@@ -65,6 +68,17 @@ internal sealed partial class AutoPane : UserControl
                 button.Visibility = section.Body.IsEnabled ? Visibility.Visible : Visibility.Collapsed);
             strip.Children.Add(button);
         }
+    }
+
+    /// <param name="strip">The icons, which their owner fills and answers for.</param>
+    public AutoPane(FrameworkElement pane, StackPanel strip, bool left)
+    {
+        this.strip = strip;
+        body = pane;
+        // Clear of the tabs over and under the drawing, and as tall as what it holds.
+        body.Margin = new(0, 36, 0, 36);
+        body.VerticalAlignment = VerticalAlignment.Top;
+        body.Visibility = Visibility.Collapsed;
         // The strip floats just inside the drawing's side.
         var edge = Pane.Floating(strip);
         edge.VerticalAlignment = VerticalAlignment.Top;
@@ -88,12 +102,17 @@ internal sealed partial class AutoPane : UserControl
     public void OnShown(Action<bool> tell) =>
         body.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => tell(body.Visibility == Visibility.Visible));
 
+    public void Open()
+    {
+        timer.Stop();
+        body.Visibility = Visibility.Visible;
+    }
+
     /// <summary>Opens the pane at a section.</summary>
     public void Open(PaneSection section)
     {
-        timer.Stop();
         Visibility = Visibility.Visible;
-        body.Visibility = Visibility.Visible;
+        Open();
         section.Body.IsExpanded = true;
         // After the pane has been laid out, so that there is somewhere to scroll to.
         DispatcherQueue.TryEnqueue(() => section.Body.StartBringIntoView());

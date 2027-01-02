@@ -51,7 +51,7 @@ public sealed partial class Mcp
 
     private static JsonArray PromptList() => new(Guides.Select(g => (JsonNode)new JsonObject
     {
-        ["name"] = g.Name, ["title"] = g.Title, ["description"] = g.Title + " in ARTO Draft.",
+        ["name"] = g.Name, ["title"] = g.Title, ["description"] = g.Title + " in ARTO.",
         ["arguments"] = new JsonArray(new JsonObject { ["name"] = "brief", ["description"] = "What is wanted", ["required"] = false })
     }).ToArray());
 
@@ -59,7 +59,7 @@ public sealed partial class Mcp
     {
         var guide = Guides.FirstOrDefault(g => g.Name == name);
         if (guide.Name is null) throw new ArgumentException($"Unknown prompt {name}.");
-        var text = $"{guide.Title} on the drawing open in ARTO Draft.\n{(brief.Length > 0 ? $"The brief: {brief}\n" : "")}\nWork like this:\n{guide.Text}";
+        var text = $"{guide.Title} on the drawing open in ARTO.\n{(brief.Length > 0 ? $"The brief: {brief}\n" : "")}\nWork like this:\n{guide.Text}";
         return new JsonObject
         {
             ["description"] = guide.Title,

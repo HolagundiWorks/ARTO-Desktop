@@ -131,7 +131,7 @@ public sealed partial class SqliteProjectWorkbook
 
     private static AgreementSchedule[] ReadSchedules(SqliteConnection connection, SqliteTransaction transaction) =>
         connection.Query<string>("SELECT payload FROM agreement_schedule", transaction: transaction)
-            .Select(payload => JsonSerializer.Deserialize<AgreementSchedule>(payload) ?? throw new InvalidDataException("Invalid agreement schedule."))
+            .Select(payload => JsonSerializer.Deserialize<AgreementSchedule>(payload) ?? throw new InvalidDataException("Invalid schedule of quantities."))
             .ToArray();
 
     // The bill's frozen agreement, with the contractor's approved additional work.
