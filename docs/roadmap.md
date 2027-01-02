@@ -2,6 +2,10 @@
 
 This roadmap uses the consolidated handbook’s ordering. Phase 1 builds project and resource infrastructure, Phase 2 makes measurements usable, and Phase 3 delivers the traditional estimating workflow before drawing takeoff. Existing estimate records are part of the foundation. Each phase closes with an observable result. Dates and performance thresholds depend on implementation evidence.
 
+## Combined ARTO workspace
+
+Verified locally through Launcher. One ARTO window switches between Draft, Estimating and Draft priced BOQ. A saved DXF reopened with the same pending slab and steel quantities. No separate Draft process or importer is required. Live frozen pricing of the complete imported frame remains open.
+
 ## Reinforcement procurement
 
 [Steel cuts and wastage](user/manual.md) compares lapping and mechanical joints per approved bar mark. The synthetic 2BHK beam opened through Launcher gave four stock bars for laps and two for threaded couplers, a difference of INR 1,240. Automated tests cover the calculation, rejected inputs and PDF and Excel generation. The [project cutting plan](decisions/0063-project-steel.md) reuses compatible remnants. The [linked steel update](decisions/0064-linked-steel.md) refreshes Draft sections, placed bar tables, ARTO quantities and saved draft bill rows. After the Launcher test edits, 16 marks totalled 1,305.40 kg. Lapping required 166 stock bars and threaded coupling required 137. The saved B1 row measured 181.73 kg and INR 10,903.80. These are synthetic checks. Engineering approval, automatic splice placement and persistent scrap inventory remain outside the calculator.

@@ -89,7 +89,7 @@ public sealed partial class ProjectWindow : Window
     private async void GuardClose(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
     {
         if (busy) { args.Cancel = true; return; }
-        if (hasPendingEdit?.Invoke() != true && officeServer is null) return;
+        if (hasPendingEdit?.Invoke() != true && officeServer is null && editor?.Dirty != true) return;
         args.Cancel = true;
         await CloseWhenReady();
     }
@@ -97,7 +97,7 @@ public sealed partial class ProjectWindow : Window
     /// <summary>Asks about unsaved changes and sharing, then closes. Close() alone asks nothing.</summary>
     private async Task CloseWhenReady()
     {
-        if (busy || !await CanLeave() || !await CanStopSharing($"close {ProductName}")) return;
+        if (busy || (editor is not null && !await editor.ConfirmClose()) || !await CanLeave() || !await CanStopSharing($"close {ProductName}")) return;
         hasPendingEdit = null;
         StopSharing();
         Close();

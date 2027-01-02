@@ -271,7 +271,6 @@ internal sealed partial class MainWindow : Window
         foreach (var (app, label, colour) in new[]
         {
             (SuiteApp.Arto, "ARTO", ColorHelper.FromArgb(255, 0x15, 0x80, 0x3D)),
-            (SuiteApp.Draft, "Draft", ColorHelper.FromArgb(255, 0x1D, 0x4E, 0xD8)),
             (SuiteApp.Sheets, "Sheets", ColorHelper.FromArgb(255, 0x1D, 0x4E, 0xD8)),
             (SuiteApp.Model, "Model", ColorHelper.FromArgb(255, 0xC2, 0x41, 0x0C))
         })

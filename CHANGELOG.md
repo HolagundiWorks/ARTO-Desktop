@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- ARTO now hosts Draft and Estimating in the same project window. Open ARTO from Launcher and choose Draft. Switch directly to the BOQ to review pending quantities.
+
 - Preview pending Draft quantities and bar rows before specification freeze. Pricing still requires frozen SOR mappings.
 
 - Linked reinforcement edits now refresh the open cutting plan, Draft-priced BOQ and saved draft bill rows. Changed grades, diameters and removed marks require bill review.

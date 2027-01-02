@@ -30,6 +30,7 @@ public sealed partial class ProjectWindow
     private void SyncProjectTabs(bool? enabled = null)
     {
         RefreshMenus();
+        WorkspaceSwitch.Visibility = !IsBuilder && HasWorkbook && !readOnly ? Visibility.Visible : Visibility.Collapsed;
         if (enabled is { } show) projectTabsEnabled = show;
         var section = HasWorkbook && projectTabsEnabled && ProjectTab(activeSection) == "estimates" ? EstimateTab : null;
         syncingProjectTabs = true;

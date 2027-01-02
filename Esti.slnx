@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Arto.Billing.Core/Arto.Billing.Core.csproj" />
     <Project Path="src/Arto.Billing/Arto.Billing.csproj" />
+    <Project Path="src/Arto.Cad.Core/Arto.Cad.Core.csproj" />
     <Project Path="src/Arto.Launcher/Arto.Launcher.csproj" />
     <Project Path="src/Arto.Office/Arto.Office.csproj" />
     <Project Path="src/Esti.Application/Esti.Application.csproj" />
@@ -13,6 +14,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Arto.Billing.Tests/Arto.Billing.Tests.csproj" />
+    <Project Path="tests/Arto.Cad.Tests/Arto.Cad.Tests.csproj" />
     <Project Path="tests/Esti.Infrastructure.Tests/Esti.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

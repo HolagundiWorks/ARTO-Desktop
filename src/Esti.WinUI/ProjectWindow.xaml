@@ -27,8 +27,21 @@
         </Grid.KeyboardAccelerators>
         <TitleBar x:Name="ShellTitleBar" Title="ARTO" Visibility="Collapsed"
                   IsPaneToggleButtonVisible="False" />
-        <SelectorBar x:Name="ShellMenu" Grid.Row="1" Margin="8,0" SelectionChanged="SelectMenu"
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="DrawingProject" Visibility="Collapsed" Style="{StaticResource WorkspaceCaption}"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <StackPanel x:Name="WorkspaceSwitch" Grid.Column="1" Orientation="Horizontal" Visibility="Collapsed">
+                <Button x:Name="BackToBoq" Visibility="Collapsed" Click="OpenDrawingBoq" Content="Draft priced BOQ" />
+                <Button x:Name="SwitchDrawing" Click="ToggleDrawing" Content="Draft" />
+            </StackPanel>
+            <SelectorBar x:Name="ShellMenu" Margin="8,0" SelectionChanged="SelectMenu"
                      AutomationProperties.Name="Application menu" />
+        </Grid>
+        <Grid x:Name="DrawingHost" Grid.Row="2" Grid.RowSpan="2" Visibility="Collapsed" />
         <NavigationView x:Name="Sidebar" Grid.Row="2" PaneDisplayMode="LeftCompact" CompactPaneLength="40"
                         IsPaneOpen="False" PaneOpening="ShowPaneEnds" PaneClosing="HidePaneEnds" IsSettingsVisible="False" IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="False"

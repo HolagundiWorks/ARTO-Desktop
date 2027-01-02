@@ -2,13 +2,17 @@
 
 The recoverable baseline is commit `f57f342`, tagged `v0.1.0-beta.1`. The branch started from a clean working tree with 270 tracked files. The WPF production entry point is `src/Esti.Desktop/App.xaml.cs`. The side-by-side WinUI entry point is `src/Esti.WinUI/App.xaml.cs`. Baseline locked restore and Release compilation passed with zero warnings, and all 122 tests passed.
 
+## Integrated drawing workspace
+
+The WinUI executable starts in `src/Esti.WinUI/Draft/Program.cs` and launches the existing ARTO application or its local MCP bridge. The project window owns the editor. Drawing calculations, DXF handling and the licensed symbol library live in `src/Arto.Cad.Core`. Tests live in `tests/Arto.Cad.Tests`. See [ADR 0065](decisions/0065-integrated-draft.md).
+
 ## Inventory and relocation plan
 
 | Baseline path | Ownership and consumers | Destination |
 | --- | --- | --- |
 | `src/` | Domain, application contracts, persistence, reports, desktop hosts and WPF design resources. MSBuild and both installers consume these projects. | Retain project boundaries and names. Update the WinUI help filename map with its bundled documents. |
 | `tests/`, `tools/`, `samples/` | xUnit unit and integration coverage, developer benchmarks and synthetic SOR import data. | Retain. Installer and UI smoke checks move with their packaging scripts. |
-| `cad-kit/` | ARTO CAD Kit, the AutoCAD, BricsCAD and ZWCAD plug-in that is ARTO's only drawing input. Forked from TOQ-CAD-KIT (MIT). It has its own `Directory.Build.props`, builds separately from `Esti.slnx` and ships as a bundle through `-CadKitBundle`. | Retain. See [ADR 0026](decisions/0026-esti-cad-kit-drawing-input.md). |
+| `cad-kit/` | ARTO CAD Kit, the AutoCAD, BricsCAD and ZWCAD plug-in for external CAD takeoff. Forked from TOQ-CAD-KIT (MIT). It has its own `Directory.Build.props`, builds separately from `Esti.slnx` and ships as a bundle through `-CadKitBundle`. | Retain. See [ADR 0026](decisions/0026-esti-cad-kit-drawing-input.md). |
 | `installer/` | NSIS, publish, SBOM, checksum and smoke tooling used by maintainers and CI. | `packaging/` |
 | `ESTi-brand-kit/` | Original, exported and reference brand resources used by the WPF and WinUI hosts, installer and browser mockup. | `assets/brand/` |
 | `Esti_SOR_CSV/` | Local RateCard input for both hosts, tests and browser mockup generation. | Retain input contract. Catalogue redistribution remains an explicit release gate. |

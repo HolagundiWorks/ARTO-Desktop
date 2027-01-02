@@ -115,7 +115,7 @@ A link from a wall takes length × height of every wall row, including drawing t
 
 ### Draft priced BOQ
 
-Open the project in Launcher, sync the drawing in Draft, and open **Project → Quantities → Draft priced BOQ** in ARTO. Before freezing, expand **Review measurements** to check pending quantities by drawing and unit. This preview creates no estimate. Freeze project specifications before pricing. Select a frozen, priced SOR item for each pending drawing type and choose **Save mappings**. Check the selected description, unit and rate. The floor-area choice applies to all room-area rows. Use explicit finish takeoffs when rooms require different finishes.
+Choose **Open in ARTO** in Launcher. Select **Draft** inside the project window. Use Ctrl+S to save the DXF. Finish any active command or press Esc. **Estimating** saves drawing changes and returns to the previous page. **Draft priced BOQ** saves and opens the quantity review directly. The same review is available from **Project → Quantities → Draft priced BOQ**. Before freezing, expand **Review measurements** to check pending quantities by drawing and unit. This preview creates no estimate. Freeze project specifications before pricing. Select a frozen, priced SOR item for each pending drawing type and choose **Save mappings**. Check the selected description, unit and rate. The floor-area choice applies to all room-area rows. Use explicit finish takeoffs when rooms require different finishes.
 
 Changing quantities updates the BOQ with the saved mappings. New or changed type definitions appear for review. Use **Review saved mappings** to revise an assignment. Once all types are mapped, choose **Export priced BOQ** for the Excel report and measurement detail.
 
@@ -157,7 +157,7 @@ ARTO opens editors and workspaces inside its main window. Choose **Back** or pre
 
 ## ARTO Launcher
 
-The suite setup installs ARTO Launcher with ARTO, ARTO Draft, ARTO Sheets and ARTO Office. Projects are created and chosen there. The launcher is a small panel by the taskbar; its tray icon shows it again, and **…** holds the rest.
+The suite setup installs ARTO Launcher with ARTO with Draft, ARTO Sheets and ARTO Office. Projects are created and chosen there. The launcher is a small panel by the taskbar; its tray icon shows it again, and **…** holds the rest.
 
 **ARTO Office**, in the launcher's **…** menu, keeps the company's details, third parties, contracts, and a register of letters received and sent. It files attachments but sends nothing. **Dashboard** shows filings due, items to be billed, contracts near their end and letters due for follow-up.
 
@@ -168,7 +168,7 @@ The suite setup installs ARTO Launcher with ARTO, ARTO Draft, ARTO Sheets and AR
  In a company with users, only a manager or administrator can open it. Its database is not encrypted: keep the company folder off network shares.
 
 - **New project** asks for the project name, code and site; the client's name, address and contact; then the units and the folder. It makes one project folder holding the project file and the folders Drawings, Documents, Estimates, Site, Visualisation and Correspondence, with the drawing database in Drawings, already linked.
-- Choose a project and select **Open in ARTO**, **Open in ARTO Draft** or **Open in ARTO Sheets**. All three work on the same project, and changes pass between them without setting anything up. **Model** opens the same project in ARTO Model, when it is installed.
+- Choose a project and select **Open in ARTO** or **Open in ARTO Sheets**. Both work on the same project, and changes pass between them without setting anything up. **Model** opens the same project in ARTO Model, when it is installed.
 - **Model views on sheets**: each time the model is saved, ARTO Model writes its top view, four elevations, a 3D view and your saved views into `Drawings\Model views`. In ARTO Sheets, drag one from **Drag onto the sheet**, or choose **Insert > Model view**. Top views, elevations and parallel saved views print to scale; perspective views are fitted to their box. **Refresh** (F5) in ARTO Sheets reads the drawings and model views again; **Refresh** in ARTO Model raises the building again from the latest ARTO Draft plans and writes the views.
 - **Edit details…** changes the name, site and client, and sends them to the drawings. Units cannot be changed. Close the project in ARTO before editing it here.
 - **Add existing…** lists a `.esti` file from elsewhere; it gets a drawing folder the first time a drawing app opens it. Choose a `.artodb` file instead to make a project of a folder of drawings that has none. The drawings stay where they are. **Remove from list** leaves its files.
@@ -188,7 +188,7 @@ One office PC that stays on is the **server**: it holds the company, its users a
 
 **On each client** (tick **This PC is a client of an ARTO server** in the setup): enter the address, port, your user name and password. The first time, compare the fingerprint with the server's before saying it matches. The password is asked each time and not stored.
 
-- Clients create, edit and open the same projects. The files are not copied: ARTO, ARTO Draft and ARTO Sheets work on them in the shared folder.
+- Clients create, edit and open the same projects. The files are not copied: ARTO and ARTO Sheets work on them in the shared folder.
 - The server's company name, rates, logos and mapped items are brought to each client's ARTO. A client with records of its own is asked first, and they are copied aside.
 - **Users…** works from a client too: an administrator manages accounts, everyone changes their own password.
 - **Server…** also shows recent activity and backs up the company records and project files. Back up the projects folder for the drawings.
@@ -197,7 +197,7 @@ One office PC that stays on is the **server**: it holds the company, its users a
 
 When someone already has a project open in an app, the launcher says who and asks before opening it too; two people changing one drawing overwrite each other. Sign-in and roles control the launcher, not the files: who can open or change the shared folder is set with Windows permissions.
 
-With the launcher installed, ARTO and ARTO Sheets opened by themselves start the launcher. ARTO Draft still opens by itself for loose drawings. The next section, and the project lists described later, apply to COBIT and to ARTO without the launcher.
+With the launcher installed, ARTO and ARTO Sheets opened by themselves start the launcher. Draft runs in the ARTO window. Import DXF from the Draft File menu. The next section, and the project lists described later, apply to COBIT and to ARTO without the launcher.
 
 ## Create and open a project
 

@@ -123,7 +123,7 @@ public static class ProjectFolders
     /// project's drawing folder already is used. Otherwise the project gets a folder of its own, so that a file lying in
     /// a general folder never takes over the drawings there.
     /// </summary>
-    public static string Ensure(SqliteProjectWorkbook workbook, string file)
+    public static string Ensure(Esti.Application.IProjectWorkbook workbook, string file)
     {
         var project = workbook.OpenReadOnly(file).Project;
         // An already linked project is left to ARTO to keep in step, since ARTO may have it open.
@@ -143,7 +143,7 @@ public static class ProjectFolders
     /// Links a project to the drawing database of a folder, making the database when there is none, and writes the
     /// project's details into it. A project that is already linked to a database that is there is only brought up to date.
     /// </summary>
-    public static Project Link(SqliteProjectWorkbook workbook, string file, Project project, string folder)
+    public static Project Link(Esti.Application.IProjectWorkbook workbook, string file, Project project, string folder)
     {
         if (project.Details.Profile.Sync is not { File: var linked } || !System.IO.File.Exists(linked))
         {

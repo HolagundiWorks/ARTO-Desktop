@@ -90,3 +90,4 @@ The handbook provides suggestions for these choices. Existing use of multiple es
 - [ADR 0062 · Steel cuts and wastage](0062-steel-cuts.md) defines procurement comparisons.
 - [ADR 0063 · Project steel cutting and section snapshots](0063-project-steel.md) covers offcut reuse, Draft exchange and billing.
 - [ADR 0064 · Live section and draft bill updates](0064-linked-steel.md) records linked bar edits and review rules.
+- [ADR 0065 · Integrated drawing workspace](0065-integrated-draft.md) supersedes the separate Draft launcher target.
